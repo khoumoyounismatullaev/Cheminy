@@ -6,8 +6,15 @@
   M.PRESETS = [
     { title: 'Lofi: радио для учёбы', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
     { title: 'Lofi: расслабляющее радио', url: 'https://www.youtube.com/watch?v=5qap5aO4i9A' },
-    { title: 'Synthwave: радио', url: 'https://www.youtube.com/watch?v=4xDzrJKXOOY' }
-    /* Сюда добавляются ещё варианты в таком же виде: { title: 'Название', url: 'ссылка YouTube' }. Нужно 10. */
+    { title: 'Synthwave: радио', url: 'https://www.youtube.com/watch?v=4xDzrJKXOOY' },
+    { title: 'Трек 4', url: 'https://www.youtube.com/watch?v=u0Riy2fTBvU' },
+    { title: 'Трек 5', url: 'https://www.youtube.com/watch?v=IYd1-cPwQCk' },
+    { title: 'Трек 6', url: 'https://www.youtube.com/watch?v=f8u6riOK3Qk' },
+    { title: 'Трек 7', url: 'https://www.youtube.com/watch?v=Id4mjy6viLA' },
+    { title: 'Трек 8', url: 'https://www.youtube.com/watch?v=3mNYh_27x5k' },
+    { title: 'Трек 9', url: 'https://www.youtube.com/watch?v=7gtIh5dF9Xk' },
+    { title: 'Трек 10', url: 'https://www.youtube.com/watch?v=S-dRotOi01Q' }
+    /* Чтобы добавить вариант: { title: 'Название', url: 'ссылка YouTube' }. */
   ];
   var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, collapsed = false, title = '', vol = 60, bar = null;
 
