@@ -156,7 +156,31 @@
           return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 84) + '<span>' + x.label + '</span></button>';
         }).join('') + '</div>';
       }).join('') + '</div>';
+    h += musicCard();
     paint(shell('#/profile', h));
+  }
+  function musicCard() {
+    var on = MUSIC.isOn(), pl = MUSIC.isPlaying(), lk = MUSIC.isLocked();
+    return '<div class="card" style="margin-top:18px" id="musiccard"><h3>Музыка</h3><p class="muted small" style="margin:6px 0 0">Вставьте ссылку на видео или плейлист YouTube. Музыка играет прямо на сайте, по умолчанию она выключена.</p>' +
+      '<div id="msg5" style="margin-top:10px"></div><form data-form="music" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Ссылка</span><input name="url" value="' + esc(ME.music_url || '') + '" placeholder="https://www.youtube.com/watch?v=…" maxlength="300"' + (lk ? ' disabled' : '') + '></label>' +
+      '<button class="btn" type="submit"' + (lk ? ' disabled' : '') + '>' + (on ? 'Сменить и включить' : 'Включить') + '</button></form>' +
+      '<p class="muted small" style="margin:8px 0 0">Некоторые видео защищены авторскими правами или запрещены для встраивания: такая ссылка может не проиграться. Если в видео есть реклама, она тоже прозвучит вместе с музыкой.</p>' +
+      '<div class="row" style="margin-top:12px">' + (ME.music_url && !on ? '<button class="btn ghost" data-act="musicOn">Включить сохранённую</button>' : '') + (on ? '<button class="btn ghost" data-act="musicOff"' + (lk ? ' disabled' : '') + '>Выключить музыку</button>' : '') + (ME.music_url ? '<button class="btn ghost" data-act="musicDel"' + (lk ? ' disabled' : '') + '>Убрать ссылку</button>' : '') + '</div>' +
+      (MUSIC.PRESETS.length ? '<h4 style="margin:18px 0 8px">Готовые варианты</h4><div class="row">' + MUSIC.PRESETS.map(function (x, i) { return '<button class="btn sm ghost" data-act="musicPreset" data-i="' + i + '"' + (lk ? ' disabled' : '') + '>' + esc(x.title) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function musicStart(url) {
+    var m = document.getElementById('msg5'); if (m) m.innerHTML = '';
+    if (!MUSIC.play(url)) return;
+    API.setMusic(url).then(refresh).catch(fail);
+  }
+  MUSIC.onerror = function (t) { var m = document.getElementById('msg5'); if (m) m.innerHTML = '<div class="notice err">' + esc(t) + '</div>'; else toast(t); };
+  MUSIC.onchange = function () { var c = document.getElementById('musiccard'); if (c && !c.contains(document.activeElement)) { var n = document.createElement('div'); n.innerHTML = musicCard(); c.replaceWith(n.firstChild); } };
+  /* Перед тестом: если музыка играет, спрашиваем; во время теста плеер заблокирован. */
+  function musicGate(next) {
+    if (!MUSIC.isPlaying()) return next();
+    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = '<div class="card mdlg-in" role="dialog" aria-modal="true"><h3>Музыка играет</h3><p>Во время теста музыку нельзя будет выключить или переключить. Подумайте.</p><div class="row" style="margin-top:14px"><button class="btn" data-g="off">Выключить музыку</button><button class="btn ghost" data-g="keep">Оставить как есть</button></div></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click', function (e) { var g = e.target.dataset && e.target.dataset.g; if (!g) return; if (g === 'off') MUSIC.stop(); o.remove(); next(); });
   }
   function pageStudentHome() {
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
@@ -607,6 +631,7 @@
   /* ---------- маршрутизация ---------- */
   function route() {
     quizGuard();
+    MUSIC.lock(/^#\/topic\/\d+\/run/.test(location.hash));
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), a = parts[0] || '';
     if (recovery) return pageNewPass();
     if (!ME) {
@@ -665,12 +690,16 @@
     splashGo: splashGo,
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast('Аватар изменён'); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
-    logout: function () { API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
+    logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     demoLogin: function (el) { API.loginAs(el.dataset.id).then(function () { return init(true); }).then(function () { go('#/'); }); },
     demoReset: function () { if (confirm('Сбросить все демо-данные до начальных?')) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     markRead: function (el) { API.markRead(parseInt(el.dataset.id, 10)).then(refresh).then(function () { toast('Тема отмечена как прочитанная'); }).catch(fail); },
-    runStart: function (el) { var ok = document.getElementById('rulesok'); if (!ok || !ok.checked) return toast('Отметьте, что прочитали правила.'); startRun(parseInt(el.dataset.id, 10)); },
+    runStart: function (el) { var ok = document.getElementById('rulesok'); if (!ok || !ok.checked) return toast('Отметьте, что прочитали правила.'); musicGate(function () { startRun(parseInt(el.dataset.id, 10)); }); },
+    musicOn: function () { musicStart(ME.music_url); },
+    musicOff: function () { MUSIC.stop(); },
+    musicDel: function () { MUSIC.stop(); API.setMusic('').then(refresh).catch(fail); },
+    musicPreset: function (el) { musicStart(MUSIC.PRESETS[+el.dataset.i].url); },
     runResume: function (el) { var tid = parseInt(el.dataset.id, 10); run = loadRun(tid); if (!run) return pageTestIntro(tid); go('#/topic/' + tid + '/run'); },
     goq: function (el) { var n = parseInt(el.dataset.n, 10); if (!run || n < 1 || n > run.items.length) return; run.cur = n; saveRun(); pageRun(run.tid); },
     pickAns: function (el) { var it = run.items[run.cur - 1], i = parseInt(el.dataset.i, 10); if (run.answers[it.n] === i) delete run.answers[it.n]; else run.answers[it.n] = i; saveRun(); pageRun(run.tid); },
@@ -717,6 +746,7 @@
     newpass: function (f) { API.updatePassword(f.get('password')).then(function () { recovery = false; return init(true); }).then(function () { go('#/'); toast('Пароль изменён'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast('Запрос отправлен'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast('Цель добавлена'); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    music: function (f) { musicStart(f.get('url')); },
     fbmsg: function (f, form) { API.sendFeedback({ kind: 'message', text: f.get('text') }).then(refresh).then(function () { toast('Сообщение отправлено администратору'); }).catch(function (e) { var m = document.getElementById('msg1'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     fbidea: function (f) { API.sendFeedback({ kind: 'idea', text: f.get('text'), showName: !!f.get('showname') }).then(refresh).then(function () { toast('Спасибо! Идея отправлена'); }).catch(function (e) { var m = document.getElementById('msg2'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     fbprop: function (f) { API.addProposal(f.get('text'), f.get('author')).then(refresh).then(function () { toast('Предложение опубликовано'); }).catch(function (e) { var m = document.getElementById('msg3'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },

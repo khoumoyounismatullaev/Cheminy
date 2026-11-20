@@ -260,6 +260,8 @@
       db.groups.push({ id: uid(), name: name, created_at: new Date().toISOString() }); save(); return ok();
     };
     A.setAvatar = function (id) { var db = load(), m = me(db); if (!m) return fail('Войдите в аккаунт.'); m.avatar = String(id || '').slice(0, 30); save(); return ok(); };
+    A.setMusic = function (url) { var db = load(), m = me(db); if (!m) return fail('Войдите в аккаунт.'); m.music_url = String(url || '').trim().slice(0, 300) || null; save(); return ok(); };
+    A.clearMusic = function (uid) { var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === uid; })[0]; if (!m || m.role !== 'admin') return fail('Нет доступа.'); if (s) s.music_url = null; save(); return ok(); };
     A.setGroup = function (sid, gid) {
       var db = load(), s = db.profiles.filter(function (p) { return p.id === sid; })[0]; if (s) s.group_id = gid || null; save(); return ok();
     };
@@ -430,6 +432,8 @@
       });
     };
     A.setAvatar = function (id) { return sb.rpc('set_avatar', { p_avatar: String(id || '').slice(0, 30) }).then(function (r) { chk(r); }); };
+    A.setMusic = function (url) { return sb.rpc('set_music', { p_url: String(url || '').trim().slice(0, 300) }).then(function (r) { chk(r); }); };
+    A.clearMusic = function (uid) { return sb.rpc('admin_clear_music', { p_user: uid }).then(function (r) { chk(r); }); };
     A.setGroup = function (sid, gid) { return sb.from('profiles').update({ group_id: gid || null }).eq('id', sid).then(function (r) { chk(r); }); };
     A.decideLink = function (id, status) { return sb.from('parent_links').update({ status: status }).eq('id', id).then(function (r) { chk(r); }); };
     A.requestChild = function (code) {

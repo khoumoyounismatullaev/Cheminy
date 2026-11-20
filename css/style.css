@@ -328,3 +328,15 @@ textarea{resize:vertical;line-height:1.5}
 .cdg{font-size:12px;opacity:.85}
 .cdx{position:absolute;top:4px;right:6px;border:0;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
 .year12>.mini{margin:0;align-self:stretch}
+/* музыкальный плеер */
+.musicbar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:40;width:min(560px,calc(100% - 24px));background:var(--ink);color:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.mb-in{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.mb-yt{position:absolute;width:160px;height:90px;left:-9999px;top:0;overflow:hidden}
+.mb-ic{font-size:18px;opacity:.8}.mb-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700}
+.mb-b{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:10px;min-width:34px;height:34px;cursor:pointer;font-size:14px}
+.mb-b:disabled,.mb-vol:disabled{opacity:.4;cursor:not-allowed}
+.mb-vol{width:80px;min-height:0;accent-color:#fff}
+.musicbar.min .mb-title,.musicbar.min .mb-vol,.musicbar.min [data-m=next],.musicbar.min [data-m=pp]{display:none}.musicbar.min{width:auto;left:auto;right:12px;transform:none}
+.mb-lock{font-size:12px;padding:0 12px 8px;opacity:.85}
+@media (max-width:640px){.mb-vol{display:none}.musicbar{bottom:60px}}
+.mdlg{position:fixed;inset:0;background:rgba(10,30,28,.55);z-index:80;display:grid;place-items:center;padding:16px}.mdlg-in{max-width:420px}
