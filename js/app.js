@@ -364,12 +364,16 @@
     h += '</div>';
     if (g) {
       var wrongN = g.rows.filter(function (x) { return !x.ok; }).length;
+      h += '<div class="sqs resq">' + g.rows.map(function (row) {
+        var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip'));
+        return '<button class="sq ' + st + (row.n === 31 ? ' sep' : '') + '" data-act="scroll" data-id="rq' + row.n + '" aria-label="Вопрос ' + row.n + ': ' + ({ ok: 'верно', part: 'частично', no: 'неверно', skip: 'нет ответа' })[st] + '">' + row.n + '</button>';
+      }).join('') + '</div><p class="muted small" style="margin:-6px 0 14px"><span class="lg ok"></span> верно <span class="lg part"></span> частично <span class="lg no"></span> неверно <span class="lg skip"></span> нет ответа</p>';
       h += '<div class="sec-h"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="' + (resFilter === 'all' ? 'on' : '') + '" href="javascript:void 0" data-act="resFilter" data-v="all">Все (' + g.rows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + '" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (' + wrongN + ')</a></div></div>';
       d.items.forEach(function (it, i) {
         var row = g.rows[i]; if (resFilter === 'bad' && row.ok) return;
         var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip')), a = d.answers[it.n];
         var stTxt = { ok: 'верно', part: 'частично', no: 'неверно', skip: 'нет ответа' }[st];
-        h += '<div class="card rq nocopy ' + st + '"><div class="rqh"><span class="rqn">' + it.n + '</span><span class="chip ' + (st === 'ok' ? 'ok' : st === 'no' ? 'bad' : st === 'part' ? 'pc-y' : '') + '">' + stTxt + ' · ' + row.got + ' из ' + row.max + '</span><span class="muted small">' + (it.kind === 'open' ? 'открытый вопрос' : ({ 1: 'лёгкий', 2: 'средний', 3: 'сложный' })[it.level]) + '</span></div><div class="rqt">' + esc(it.text) + '</div>';
+        h += '<div class="card rq nocopy ' + st + '" id="rq' + it.n + '"><div class="rqh"><span class="rqn">' + it.n + '</span><span class="chip ' + (st === 'ok' ? 'ok' : st === 'no' ? 'bad' : st === 'part' ? 'pc-y' : '') + '">' + stTxt + ' · ' + row.got + ' из ' + row.max + '</span><span class="muted small">' + (it.kind === 'open' ? 'открытый вопрос' : ({ 1: 'лёгкий', 2: 'средний', 3: 'сложный' })[it.level]) + '</span></div><div class="rqt">' + esc(it.text) + '</div>';
         if (it.kind === 'closed') {
           h += '<div class="ropts">' + it.opts.map(function (o, k) {
             var mine = a === k, right = k === it.right;
