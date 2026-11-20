@@ -35,7 +35,7 @@
   function ribbon() { return ''; }
   function authShell(inner, opt) {
     opt = opt || {};
-    return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + __('<span class="wordmark">Химия с нуля</span></a>') +
+    return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + __('<span class="wordmark">Химия</span></a>') +
       (opt.noLogin ? '<span></span>' : __('<a class="link" href="#/role">← Выбрать роль</a>')) + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
@@ -52,7 +52,7 @@
     if (r !== 'parent' || D.exams.length) nav += nvl('#/exams', __('Экзамены'), cur) + nvl('#/journal', __('Журнал'), cur);
     nav += '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur) + nvl('#/contact', __('Связь с администратором'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[r];
-    return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + __('<span><b>Химия с нуля</b><small>Cheminy</small></span></a>') +
+    return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>') +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + __('</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>') +
       '<main class="main">' + (banner || '') + main + '</main></div>' + ribbon();
   }
@@ -239,7 +239,7 @@
     var ok = D.links.some(function (l) { return l.status === 'approved'; });
     var h = __('<section class="hero"><span class="label">Кабинет родителя</span><h1>') + (ok ? __('Успехи ребёнка') : __('Ждём подтверждения')) + '</h1><p>' +
       (ok ? __('Здесь видно, какие темы прочитаны, как пройдены тесты и когда ребёнок заходил на сайт.') : __('Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.')) + '</p></section>';
-    if (!ok) h += __('<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия с нуля» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>');
+    if (!ok) h += __('<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>');
     paint(shell('#/', h + childrenBlock(ME.id, true)));
   }
 
@@ -856,7 +856,7 @@
   function pageInfo() {
     var r = ME.role;
     function dt(q, a) { return '<details class="faq"><summary>' + q + '</summary><div>' + a + '</div></details>'; }
-    var about = dt(__('Что такое «Химия с нуля»?'), __('Это учебный сайт по химии для тех, кто начинает с самого начала: темы с понятными объяснениями, тесты, экзамены, журнал успеваемости, группа и общение с учителем.')) + dt(__('Кто мы и в чём наша цель?'), __('Мы команда Cheminy: те, кто любит химию и хочет, чтобы её понимал каждый. Наша цель: сделать химию простой, понятной и интересной, помочь ученику шаг за шагом дойти от основ до уверенных знаний, а учителю и родителю дать удобный способ видеть успехи и поддерживать ученика. Содержание сайта проверяется специалистом по химии, а мы постоянно улучшаем сайт по вашим идеям.'));
+    var about = dt(__('Что такое «Химия»?'), __('Это учебный сайт по химии для тех, кто начинает с самого начала: темы с понятными объяснениями, тесты, экзамены, журнал успеваемости, группа и общение с учителем.')) + dt(__('Кто мы и в чём наша цель?'), __('Мы команда Cheminy: те, кто любит химию и хочет, чтобы её понимал каждый. Наша цель: сделать химию простой, понятной и интересной, помочь ученику шаг за шагом дойти от основ до уверенных знаний, а учителю и родителю дать удобный способ видеть успехи и поддерживать ученика. Содержание сайта проверяется специалистом по химии, а мы постоянно улучшаем сайт по вашим идеям.'));
     var body = '';
     if (r === 'student') body = dt(__('Как проходить темы и тесты?'), __('Откройте «Темы», прочитайте урок и пройдите тест. Результат сразу виден в «Профиле» и в «Журнале». Чем лучше результат, тем выше ваш процент.')) +
       dt(__('Что такое экзамен?'), __('Экзамен создаёт учитель. Когда он открыт, вы проходите его один раз. Результат появится после того, как учитель его опубликует. Учитель может проверить ответы вручную.')) +
@@ -883,7 +883,7 @@
     var mine = D.feedback.filter(function (f) { return f.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     var props = D.feedback.filter(function (f) { return f.proposal; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     var h = __('<span class="label">Обратная связь</span><h1>Связь с администратором</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Здесь вы можете связаться с администратором: задать вопрос, сообщить об ошибке или пожаловаться, а также предложить идею, как сделать сайт лучше. Все сообщения и идеи читает команда Cheminy.</p>') +
-      __('<div class="card"><h3>Чат с администратором</h3><p class="muted small" style="margin:6px 0 12px">Напишите администратору прямо на сайте, он ответит здесь же. Можно и по почте.</p><div class="row"><button class="btn" data-act="dmAdmin">') + (ME.role === 'admin' ? __('Открыть сообщения') : __('Открыть чат с администратором')) + '</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent(__('Химия с нуля: сообщение администратору')) + '&body=' + encodeURIComponent(__('Здравствуйте!\n\n\n— ') + nm(ME) + ' (' + ME.email + ')') + __('">Написать на почту</a></div><p class="muted small" style="margin:12px 0 0">Почта администратора: <b>') + ADMIN_MAIL + '</b></p></div>' +
+      __('<div class="card"><h3>Чат с администратором</h3><p class="muted small" style="margin:6px 0 12px">Напишите администратору прямо на сайте, он ответит здесь же. Можно и по почте.</p><div class="row"><button class="btn" data-act="dmAdmin">') + (ME.role === 'admin' ? __('Открыть сообщения') : __('Открыть чат с администратором')) + '</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent(__('Химия: сообщение администратору')) + '&body=' + encodeURIComponent(__('Здравствуйте!\n\n\n— ') + nm(ME) + ' (' + ME.email + ')') + __('">Написать на почту</a></div><p class="muted small" style="margin:12px 0 0">Почта администратора: <b>') + ADMIN_MAIL + '</b></p></div>' +
       __('<div class="card"><h3>Поделитесь идеями</h3><p class="muted small" style="margin:6px 0 12px">Что добавить или изменить на сайте? Можно подписать идею своим именем, тогда в случае интереса мы укажем вас как автора.</p><div id="msg2"></div>') +
       __('<form data-form="fbidea"><label class="field"><span>Ваша идея</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Опишите идею своими словами"></textarea></label>') +
       __('<label class="check" style="margin-bottom:14px"><input type="checkbox" name="showname" checked> <span>Подписать идею моим именем (') + esc(nm(ME)) + __(')</span></label><button class="btn" type="submit">Отправить идею</button></form></div>');

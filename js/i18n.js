@@ -40,7 +40,7 @@
     location.reload();
   };
   document.documentElement.lang = lang;
-  document.title = __('Химия с нуля') + ' · Cheminy';
+  document.title = __('Химия') + ' · Cheminy';
   function bar() {
     var b = document.createElement('div'); b.className = 'langbar'; b.id = 'langbar'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Language');
     b.innerHTML = [['uz', 'UZ'], ['ru', 'RU'], ['en', 'EN']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === lang ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>'; }).join('');
