@@ -354,7 +354,7 @@
   }
   function refreshSq() { var s = document.getElementById('sqs'); if (s) s.innerHTML = sqHtml(); var c = document.getElementById('runans'); if (c) c.textContent = 'Отвечено: ' + answeredCount() + ' из ' + run.items.length; }
 
-  function finishRun(timeout) {
+  function finishRun(timeout, left) {
     if (!run) return;
     clearInterval(runTimer);
     var r = run, now = new Date(), startedMs = new Date(r.started).getTime();
@@ -362,7 +362,7 @@
     var dur = Math.min(Math.round((now.getTime() - startedMs) / 1000), r.limitMin * 60);
     var finished = timeout ? new Date(startedMs + r.limitMin * 60000).toISOString() : now.toISOString();
     if (timeout) dur = r.limitMin * 60;
-    API.saveAttempt({ topic_id: r.tid, score: g.score, total: g.max, started_at: r.started, finished_at: finished, duration_sec: dur, limit_min: r.limitMin, detail: { items: r.items, answers: r.answers, overrides: {}, timeout: !!timeout } })
+    API.saveAttempt({ topic_id: r.tid, score: g.score, total: g.max, started_at: r.started, finished_at: finished, duration_sec: dur, limit_min: r.limitMin, detail: { items: r.items, answers: r.answers, overrides: {}, timeout: !!timeout, left: !!left, exits: r.exits || 0 } })
       .then(function (id) { dropRun(r.tid); run = null; return API.loadAll().then(function (d) { D = d; ME = d.me; go('#/result/' + id); }); })
       .catch(function (e) { toast(API.niceError(e) + ' Ответы сохранены на этом устройстве, попробуйте завершить ещё раз.'); });
   }
@@ -380,7 +380,7 @@
     var dur = r.duration_sec != null ? r.duration_sec : null;
     h += '<div class="card resbig"><div class="rbtop"><div class="score">' + score + '<small> из ' + max + '</small></div><span class="chip big pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span></div>' +
       '<div class="reslist"><div><span>Начало</span><b>' + (r.started_at ? fullDt(r.started_at) : '—') + '</b></div><div><span>Окончание</span><b>' + (r.finished_at ? fullDt(r.finished_at) : '—') + '</b></div>' +
-      '<div><span>Потрачено времени</span><b>' + (dur != null ? TS.fmtDur(dur) + (r.limit_min ? ' из ' + r.limit_min + ' мин' : '') : '—') + '</b></div><div><span>Как завершён</span><b>' + (d && d.timeout ? 'по истечении времени' : 'учеником') + '</b></div></div>';
+      '<div><span>Потрачено времени</span><b>' + (dur != null ? TS.fmtDur(dur) + (r.limit_min ? ' из ' + r.limit_min + ' мин' : '') : '—') + '</b></div><div><span>Как завершён</span><b>' + (d && d.left ? 'Вышел во время теста' : d && d.timeout ? 'по истечении времени' : 'учеником') + '</b></div></div>';
     if (g) {
       var lv = [['Лёгкие', 1], ['Средние', 2], ['Сложные', 3]];
       h += '<div class="stats" style="margin-top:18px">' + lv.map(function (x) { return '<div class="stat"><div class="n">' + g.byLevel[x[1]].got + ' <small>из ' + g.byLevel[x[1]].max + '</small></div><div class="t">' + x[0] + ' (закрытые)</div></div>'; }).join('') +
@@ -530,6 +530,24 @@
     cdTimer = setInterval(function () { var g = cdGoal(), el = document.getElementById('cdt'); if (g && el) el.textContent = cdText(g); }, 1000);
   }
 
+  /* ---------- выходы со страницы во время теста или экзамена: первый выход предупреждение, второй завершает ---------- */
+  var EXIT_LIMIT = 2, exitAway = false;
+  function exitTarget() {
+    if (run && /^#\/topic\/\d+\/run/.test(location.hash)) return { get: function () { return run.exits || 0; }, set: function (n) { run.exits = n; saveRun(); }, end: function () { finishRun(false, true); } };
+    if (exRun && /^#\/exam\/[^/]+\/run/.test(location.hash)) return { get: function () { return exRun.exits || 0; }, set: function (n) { exRun.exits = n; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} }, end: function () { exFinish(exRun.id, true); } };
+    return null;
+  }
+  function onLeave() { if (exitAway) return; var t = exitTarget(); if (!t) return; exitAway = true; t.set(t.get() + 1); }
+  function onBack() {
+    if (!exitAway) return; exitAway = false; var t = exitTarget(); if (!t) return; var n = t.get();
+    if (n >= EXIT_LIMIT) { toast('Вы вышли со страницы второй раз. Работа завершена, решённые ответы засчитаны.'); t.end(); return; }
+    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = '<div class="card mdlg-in" role="alertdialog"><h3>Вы вышли со страницы</h3><p>Это первое предупреждение. Если выйти ещё раз, работа завершится сама, а решённые вопросы будут засчитаны.</p><div class="row" style="margin-top:14px"><button class="btn">Понятно</button></div></div>';
+    document.body.appendChild(o); o.querySelector('button').onclick = function () { o.remove(); };
+  }
+  document.addEventListener('visibilitychange', function () { document.hidden ? onLeave() : onBack(); });
+  window.addEventListener('blur', function () { setTimeout(function () { if (!document.hasFocus()) onLeave(); }, 150); });
+  window.addEventListener('focus', onBack);
+
   /* ---------- экзамены и журнал ---------- */
   var exRun = null, exTimer = null;
   function pcChip(p) { return '<span class="chip pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span>'; }
@@ -597,27 +615,27 @@
     var tick = function () { var t = document.getElementById('extl'); if (!t) { clearInterval(exTimer); return; } var s = exTimeLeft(); t.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); if (s <= 0) { clearInterval(exTimer); exFinish(id); } };
     clearInterval(exTimer); exTimer = setInterval(tick, 1000); tick();
   }
-  function exFinish(id) {
+  function exFinish(id, left) {
     var r = exRun; if (!r || r.id !== id) return;
     var e = exById(id), c = [], o = [], i;
     document.querySelectorAll('[data-exc]').forEach(function (x) { r.c[+x.dataset.exc] = x.value; }); document.querySelectorAll('[data-exo]').forEach(function (x) { r.o[+x.dataset.exo] = x.value; });
     for (i = 0; i < e.n_closed; i++) c.push(r.c[i] || ''); for (i = 0; i < e.n_open; i++) o.push(r.o[i] || '');
     clearInterval(exTimer);
-    API.submitExam(id, { c: c, o: o }, r.started).then(function () { try { localStorage.removeItem('cheminy_ex_' + ME.id + '_' + id); } catch (x) {} exRun = null; return refresh(); }).then(function () { go('#/exams'); toast('Экзамен сдан. Результат появится после публикации.'); }).catch(fail);
+    API.submitExam(id, { c: c, o: o, left: !!left, exits: r.exits || 0 }, r.started).then(function () { try { localStorage.removeItem('cheminy_ex_' + ME.id + '_' + id); } catch (x) {} exRun = null; return refresh(); }).then(function () { go('#/exams'); toast('Экзамен сдан. Результат появится после публикации.'); }).catch(fail);
   }
   function pageExamResults(id) {
     if (!isStaff()) return go('#/'); var e = exById(id); if (!e) return go('#/exams');
     var sts = D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; });
-    var h = '<span class="label">Результаты</span><h1>' + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + ' · группа ' + esc(gName(e.group_id)) + ' · ' + (e.published ? 'опубликован' : 'не опубликован') + '</p><div class="card" style="margin-top:16px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Результат</th><th></th></tr></thead><tbody>' +
-      sts.map(function (s) { var a = exAtt(e.id, s.id); return '<tr><td>' + esc(nm(s)) + '</td><td>' + (a ? pcChip(a.score / a.total * 100) + ' <span class="muted small">' + a.score + ' из ' + a.total + '</span>' : '<span class="muted">не сдал(а)</span>') + '</td><td>' + (a ? '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + s.id + '">Открыть</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    var h = '<span class="label">Результаты</span><h1>' + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + ' · группа ' + esc(gName(e.group_id)) + ' · ' + (e.published ? 'опубликован' : 'не опубликован') + '</p>' + (e.published ? '' : '<div class="row" style="margin:14px 0"><a class="btn ghost" href="#/exam/' + e.id + '/edit">Изменить ключ ответов</a><button class="btn" data-act="exRegrade" data-id="' + e.id + '">Перепроверить все работы</button></div><p class="muted small">Откройте работу ученика, чтобы засчитать или снять балл вручную. После публикации ключ менять нельзя, но ручные правки остаются доступны.</p>') + '<div class="card" style="margin-top:16px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Результат</th><th></th></tr></thead><tbody>' +
+      sts.map(function (s) { var a = exAtt(e.id, s.id); return '<tr><td>' + esc(nm(s)) + '</td><td>' + (a ? pcChip(a.score / a.total * 100) + ' <span class="muted small">' + a.score + ' из ' + a.total + '</span>' : '<span class="muted">не сдал(а)</span>') + (a && a.answers && a.answers.left ? ' <span class="chip warn">вышел во время экзамена</span>' : '') + '</td><td>' + (a ? '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + s.id + '">Открыть</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     paint(shell('#/exams', h));
   }
   function pageExamReview(id, uid) {
     var e = exById(id), a = e && exAtt(id, uid), s = pById(uid) || {}; if (!e || !a || !a.detail) return go('#/exams');
     var staff = isStaff(), p = a.score / a.total * 100;
     var h = '<span class="label">Разбор экзамена</span><h1>' + esc(e.title) + '</h1><p class="muted">' + esc(nm(s)) + ' · начал(а): ' + new Date(a.started_at).toLocaleString('ru-RU') + ' · закончил(а): ' + new Date(a.finished_at).toLocaleString('ru-RU') + ' · потрачено: ' + TS.fmtDur(Math.round((new Date(a.finished_at) - new Date(a.started_at)) / 1000)) + '</p>' +
-      '<div class="card" style="margin-top:14px">' + pcChip(p) + ' <b style="margin-left:8px">' + a.score + ' из ' + a.total + '</b><div class="resqs" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px">' + a.detail.map(function (d, i) { return '<span class="resq ' + (d.ok ? 'ok' : (d.given ? 'no' : 'skip')) + '">' + (i + 1) + '</span>'; }).join('') + '</div></div><div class="card" style="margin-top:12px"><div class="tblwrap"><table class="tbl"><thead><tr><th>№</th><th>Ответ</th><th>Верный ответ</th><th></th></tr></thead><tbody>' +
-      a.detail.map(function (d, i) { return '<tr><td>' + (i + 1) + '</td><td>' + (d.given ? esc(d.given) : '<span class="muted">нет ответа</span>') + '</td><td>' + esc(d.correct) + '</td><td>' + (staff ? '<button class="btn sm ghost" data-act="exItem" data-a="' + a.id + '" data-i="' + i + '" data-v="' + (d.ok ? 0 : 1) + '">' + (d.ok ? 'Снять балл' : 'Засчитать') + '</button> ' : '') + '<span class="chip ' + (d.ok ? 'ok' : 'bad') + '">' + (d.ok ? 'верно' : 'ошибка') + '</span></td></tr>'; }).join('') + '</tbody></table></div></div><p style="margin-top:14px"><a class="btn ghost" href="javascript:history.back()">Назад</a></p>';
+      '<div class="card" style="margin-top:14px">' + (a.answers && a.answers.left ? '<div class="notice warn" style="margin-bottom:10px">Вышел(а) во время экзамена: работа завершена автоматически, решённые ответы засчитаны.</div>' : '') + pcChip(p) + ' <b style="margin-left:8px">' + a.score + ' из ' + a.total + '</b><div class="resqs" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px">' + a.detail.map(function (d, i) { return '<span class="resq ' + (d.ok ? 'ok' : (d.given ? 'no' : 'skip')) + '">' + (i + 1) + '</span>'; }).join('') + '</div></div><div class="card" style="margin-top:12px"><div class="tblwrap"><table class="tbl"><thead><tr><th>№</th><th>Ответ</th><th>Верный ответ</th><th></th></tr></thead><tbody>' +
+      a.detail.map(function (d, i) { return '<tr><td>' + (i + 1) + '</td><td>' + (d.given ? esc(d.given) : '<span class="muted">нет ответа</span>') + '</td><td>' + esc(d.correct) + '</td><td>' + (staff ? '<button class="btn sm ghost" data-act="exItem" data-a="' + a.id + '" data-i="' + i + '" data-v="' + (d.ok ? 0 : 1) + '">' + (d.ok ? 'Снять балл' : 'Засчитать') + '</button> ' : '') + '<span class="chip ' + (d.ok ? 'ok' : 'bad') + '">' + (d.ok ? 'верно' : 'ошибка') + '</span></td></tr>'; }).join('') + '</tbody></table></div></div><div class="row" style="margin-top:14px">' + (staff ? '<button class="btn ghost" data-act="exRegrade" data-id="' + e.id + '" data-a="' + a.id + '">Перепроверить по ключу</button>' : '') + '<a class="btn ghost" href="javascript:history.back()">Назад</a></div>';
     paint(shell('#/exams', h));
   }
   var jgroup = null;
@@ -839,6 +857,7 @@
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
     exPublish: function (el) { if (confirm('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?')) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast('Опубликовано'); }).catch(fail); },
     exDel: function (el) { if (confirm('Удалить экзамен вместе с результатами? Вы уверены?')) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
+    exRegrade: function (el) { if (confirm(el.dataset.a ? 'Перепроверить эту работу по ключу? Ручные правки в ней будут сброшены. Вы уверены?' : 'Перепроверить все работы по текущему ключу? Ручные правки будут сброшены. Вы уверены?')) API.regradeExam(el.dataset.id, el.dataset.a || null).then(refresh).then(function () { toast('Работы перепроверены'); }).catch(fail); },
     exItem: function (el) { API.setExamItem(el.dataset.a, +el.dataset.i, el.dataset.v === '1').then(refresh).catch(fail); },
     goalDel: function (el) { if (confirm('Удалить цель?')) API.deleteGoal(el.dataset.id).then(refresh).catch(fail); },
     goalTimer: function (el) { API.setGoalTimer(el.dataset.id || null).then(refresh).then(function () { toast(el.dataset.id ? 'Таймер включён' : 'Таймер выключен'); }).catch(fail); },

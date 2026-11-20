@@ -124,3 +124,29 @@ begin
   update public.exam_attempts set detail = d, score = sc where id = p_attempt;
 end $$;
 grant execute on function public.set_exam_item(uuid, int, boolean) to authenticated;
+
+-- перепроверка по текущему ключу (сбрасывает ручные правки): одной работы или всех работ экзамена
+create or replace function public.regrade_exam(p_exam uuid, p_attempt uuid default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare e public.exams; k public.exam_keys; a public.exam_attempts; i int; got text; ok boolean; sc int; det jsonb;
+begin
+  select * into e from public.exams where id = p_exam;
+  if not found or not public.can_manage_group(e.group_id) then raise exception 'Нет доступа'; end if;
+  select * into k from public.exam_keys where exam_id = p_exam;
+  for a in select * from public.exam_attempts where exam_id = p_exam and (p_attempt is null or id = p_attempt) loop
+    sc := 0; det := '[]';
+    for i in 0 .. e.n_closed - 1 loop
+      got := upper(coalesce(a.answers->'c'->>i, '')); ok := got <> '' and got = upper(k.closed->>i);
+      if ok then sc := sc + 1; end if;
+      det := det || jsonb_build_array(jsonb_build_object('k','c','n',i+1,'given',got,'correct',k.closed->>i,'ok',ok));
+    end loop;
+    for i in 0 .. e.n_open - 1 loop
+      got := public.exam_norm(a.answers->'o'->>i);
+      ok := got <> '' and exists (select 1 from jsonb_array_elements_text(k.open->i) x where public.exam_norm(x) = got);
+      if ok then sc := sc + 1; end if;
+      det := det || jsonb_build_array(jsonb_build_object('k','o','n',i+1,'given',a.answers->'o'->>i,'correct',k.open->i->>0,'ok',ok));
+    end loop;
+    update public.exam_attempts set detail = det, score = sc, total = e.n_closed + e.n_open where id = a.id;
+  end loop;
+end $$;
+grant execute on function public.regrade_exam(uuid, uuid) to authenticated;

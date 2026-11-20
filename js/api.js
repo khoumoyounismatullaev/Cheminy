@@ -220,6 +220,12 @@
       var a = gradeExam(e, db.exam_keys[id], { id: uid(), exam_id: id, user_id: m.id, answers: answers, started_at: started, finished_at: new Date().toISOString() });
       db.exam_attempts.push(a); save(); return ok(a.id);
     };
+    A.regradeExam = function (id, aid) {
+      var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0];
+      if (!m || (m.role !== 'teacher' && m.role !== 'admin') || !e) return fail('Нет доступа.');
+      db.exam_attempts.forEach(function (a) { if (a.exam_id === id && (!aid || a.id === aid)) gradeExam(e, db.exam_keys[id], a); });
+      save(); return ok();
+    };
     A.setExamItem = function (aid, idx, val) {
       var db = load(), a = db.exam_attempts.filter(function (x) { return x.id === aid; })[0], m = me(db); if (!a || !m || (m.role !== 'teacher' && m.role !== 'admin')) return fail('Нет доступа.');
       a.detail[idx].ok = !!val; a.score = a.detail.filter(function (d) { return d.ok; }).length; save(); return ok();
@@ -478,6 +484,7 @@
     A.deleteExam = function (id) { return sb.from('exams').delete().eq('id', id).then(function (r) { chk(r); }); };
     A.publishExam = function (id, on) { return sb.from('exams').update({ published: !!on }).eq('id', id).then(function (r) { chk(r); }); };
     A.submitExam = function (id, answers, started) { return sb.rpc('submit_exam', { p_exam: id, p_answers: answers, p_started: started }).then(function (r) { return chk(r); }); };
+    A.regradeExam = function (id, aid) { return sb.rpc('regrade_exam', { p_exam: id, p_attempt: aid || null }).then(function (r) { chk(r); }); };
     A.setExamItem = function (aid, idx, val) { return sb.rpc('set_exam_item', { p_attempt: aid, p_index: idx, p_ok: !!val }).then(function (r) { chk(r); }); };
     A.addGoal = function (o) {
       var text = String(o.text || '').trim(); if (!text) return Promise.reject(new Error('Напишите цель.'));
