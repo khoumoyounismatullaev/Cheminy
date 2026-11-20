@@ -444,7 +444,7 @@
     h += '</div>';
     if (g) {
       var wrongN = g.rows.filter(function (x) { return !x.ok; }).length;
-      h += '<div class="sqs resq">' + g.rows.map(function (row) {
+      h += '<div class="sqs resqs">' + g.rows.map(function (row) {
         var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip'));
         return '<button class="sq ' + st + (row.n === 31 ? ' sep' : '') + '" data-act="scroll" data-id="rq' + row.n + __('" aria-label="Вопрос ') + row.n + ': ' + ({ ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') })[st] + '">' + row.n + '</button>';
       }).join('') + __('</div><p class="muted small" style="margin:-6px 0 14px"><span class="lg ok"></span> верно <span class="lg part"></span> частично <span class="lg no"></span> неверно <span class="lg skip"></span> нет ответа</p>');

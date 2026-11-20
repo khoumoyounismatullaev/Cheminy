@@ -300,7 +300,7 @@ a.me:hover{background:var(--surface2)}
 @media (prefers-color-scheme:dark){.sq.part{background:#3d3416;color:#f0cf6a}.sq.skip{background:#26302f;border-color:#3b4a49;color:#a9b8b6}}
 .lg{display:inline-block;width:12px;height:12px;border-radius:4px;margin:0 4px 0 10px;vertical-align:-1px}
 .lg.ok{background:var(--good)}.lg.no{background:var(--bad)}.lg.part{background:var(--gold)}.lg.skip{background:#b9c3c3}
-.resq{margin-top:22px}
+.resqs{margin-top:22px}
 textarea{resize:vertical;line-height:1.5}
 .proptext{margin:8px 0 12px;font-size:16px;line-height:1.55;white-space:pre-wrap}
 .prop{border-left:6px solid var(--brand)}

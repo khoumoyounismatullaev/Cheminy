@@ -3,7 +3,21 @@
 (function () {
   var LANGS = ['uz', 'ru', 'en'], lang = 'ru', D = { uz: {}, en: {} };
   try { var s = localStorage.getItem('cheminy_lang'); if (LANGS.indexOf(s) >= 0) lang = s; } catch (e) {}
-  var I = window.I18N = { lang: lang, loc: { ru: 'ru-RU', uz: 'uz-UZ', en: 'en-GB' }[lang] };
+  var I = window.I18N = { lang: lang, loc: { ru: 'ru-RU', uz: 'en-GB', en: 'en-GB' }[lang] };
+  /* В узбекском браузерные данные не знают названий месяцев, поэтому берём формат en-GB и подменяем названия месяцев. */
+  if (lang === 'uz') {
+    var ML = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        MU = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+        MS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+    ['toLocaleString', 'toLocaleDateString'].forEach(function (fn) {
+      var orig = Date.prototype[fn];
+      Date.prototype[fn] = function () {
+        var r = orig.apply(this, arguments);
+        for (var i = 0; i < 12; i++) r = r.replace(ML[i], MU[i]).replace(new RegExp('\\b' + ML[i].slice(0, 3) + '(t)?\\b'), MS[i]);
+        return r;
+      };
+    });
+  }
   I.add = function (l, arr, vals) { for (var i = 0; i < arr.length; i++) if (vals[i]) D[l][arr[i]] = vals[i]; };
   I.has = function (s) { return lang === 'ru' || D[lang][s] != null; };
   I.dict = D;
