@@ -49,8 +49,9 @@
       nav += __('<div class="nav-h">Материалы</div>') + nvl('#/topics', __('Темы'), cur);
     }
     if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', __('Группа'), cur);
-    if (r !== 'parent' || D.exams.length) nav += nvl('#/exams', __('Экзамены'), cur) + nvl('#/journal', __('Журнал'), cur);
-    nav += '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur) + nvl('#/contact', __('Связь с администратором'), cur);
+    var lockedSt = r === 'student' && !ME.group_id;
+    if (!lockedSt && (r !== 'parent' || D.exams.length)) nav += nvl('#/exams', __('Экзамены'), cur) + nvl('#/journal', __('Журнал'), cur);
+    nav += (lockedSt ? '' : '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur)) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur) + nvl('#/contact', __('Связь с администратором'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[r];
     return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>') +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + __('</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>') +
@@ -174,11 +175,19 @@
         wait ? __('<p class="muted small" style="margin:12px 0 0">Менять данные можно раз в 3 дня. Следующая возможность: ') + nextOk.toLocaleDateString(I18N.loc) + '.</p>' :
         __('<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="chgOpen">Изменить</button></div><form data-form="chgreq" id="chgform" hidden style="margin-top:12px"><div class="row"><label class="field" style="flex:1;min-width:160px"><span>Имя</span><input name="first" required maxlength="60" value="') + esc(ME.first_name || '') + __('"></label><label class="field" style="flex:1;min-width:160px"><span>Фамилия</span><input name="last" required maxlength="60" value="') + esc(ME.last_name || '') + __('"></label></div><label class="field"><span>Почта</span><input type="email" name="email" required maxlength="120" value="') + esc(ME.email) + __('"></label><p class="muted small">Изменение отправится администратору на проверку. Менять данные можно раз в 3 дня. Новая почта подтверждается письмом.</p><button class="btn" type="submit">Отправить запрос</button></form>')) +
       (chs.filter(function (c) { return c.status === 'rejected'; })[0] && !pend ? __('<p class="muted small" style="margin:12px 0 0">Последний запрос был отклонён. Если это ошибка, напишите администратору.</p>') : '') + '</div>' +
+      (ME.role === 'student' || ME.role === 'teacher' || ME.role === 'parent' ? phoneCard() : '') +
       __('<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>');
     h += __('<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"') + (ME.hide_online ? '' : ' checked') + __('> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>');
     h += musicCard();
     h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
     paint(shell('#/profile', h));
+  }
+  function phoneCard() {
+    var ps = phoneState(ME);
+    return '<div class="card" style="margin-top:18px"><h3>' + __('Телефон') + '</h3>' +
+      (ps === 'ok' ? '<div class="listrow"><span class="muted">' + __('Номер') + '</span><b>' + esc(phoneFmt(ME.phone)) + ' <span class="chip ok">' + __('подтверждён') + '</span></b></div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="phoneOpen">' + __('Изменить') + '</button></div>' :
+       ps === 'manual' ? '<div class="notice info" style="margin-top:10px">' + __('Запрос на ручное подтверждение отправлен. Ждём учителя или администратора.') + '</div>' :
+       '<p class="muted small" style="margin:6px 0 0">' + __('Номер не добавлен. Подтвердите его кодом из Telegram.') + '</p><div class="row" style="margin-top:12px"><button class="btn sm" data-act="phoneOpen">' + __('Добавить телефон') + '</button></div>') + '</div>';
   }
   function musicCard() {
     var on = MUSIC.isOn(), pl = MUSIC.isPlaying(), lk = MUSIC.isLocked();
@@ -209,11 +218,56 @@
   }
   function pendingStudent() {
     var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + __('!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>');
+    h += stepper(ME);
     h += '<div class="cols"><div><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted">' + esc(GENERAL.intro) + '</p>' +
       GENERAL.cards.map(function (c) { return '<div class="def" style="margin-bottom:12px"><b>' + esc(c.h) + '</b>' + esc(c.p) + '</div>'; }).join('') + '</div>' +
       __('<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">') + esc(ME.parent_code || '') + '</div></div></aside></div>';
     return h;
   }
+
+
+  /* ---------- телефон и лента шагов ---------- */
+  function phoneFmt(p) { var d = String(p || '').replace(/\D/g, ''); return d.length === 12 ? '+' + d.slice(0, 3) + ' ' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8, 10) + ' ' + d.slice(10) : (p || ''); }
+  function phoneState(u) { return u.phone_verified_at ? 'ok' : u.phone_manual ? 'manual' : 'none'; }
+  function stepper(u) {
+    var ps = phoneState(u), hasG = !!u.group_id;
+    var st2 = ps === 'ok' ? 'done' : 'cur', st3 = hasG ? 'done' : (ps === 'ok' ? 'cur' : 'wait');
+    var d2 = ps === 'ok' ? esc(phoneFmt(u.phone)) + __(' · подтверждён') : ps === 'manual' ? __('Ждём, пока учитель или администратор подтвердит номер') : __('Укажите номер телефона: код придёт в Telegram');
+    var btn2 = ps === 'none' ? '<button class="btn sm" data-act="phoneOpen">' + __('Подтвердить номер') + '</button>' : '';
+    return __('<div class="card stepper"><h3>Ваш путь к занятиям</h3><ol>') +
+      '<li class="done"><i>✓</i><div><b>' + __('Регистрация') + '</b><span>' + __('Аккаунт создан') + '</span></div></li>' +
+      '<li class="' + st2 + '"><i>' + (st2 === 'done' ? '✓' : '2') + '</i><div><b>' + __('Подтверждение телефона') + '</b><span>' + d2 + '</span>' + btn2 + '</div></li>' +
+      '<li class="' + st3 + '"><i>' + (st3 === 'done' ? '✓' : '3') + '</i><div><b>' + __('Одобрение администратором') + '</b><span>' + (hasG ? __('Вы в группе') : __('Администратор добавит вас в группу, и откроются темы и тесты')) + '</span></div></li></ol></div>';
+  }
+  var ph = null;
+  function phoneClose() { var o = document.getElementById('phov'); if (o) o.remove(); ph = null; }
+  function phoneRender() {
+    var o = document.getElementById('phov'); if (!ph) return;
+    if (!o) { o = document.createElement('div'); o.id = 'phov'; o.className = 'ph-ov'; document.body.appendChild(o); }
+    var demo = API.mode === 'demo', h = '<div class="ph-card" role="dialog" aria-modal="true"><button type="button" class="ph-x" data-act="phoneClose" aria-label="' + __('Закрыть') + '">×</button>';
+    var err = ph.err ? '<div class="notice err" style="margin:10px 0">' + esc(ph.err) + '</div>' : '';
+    if (ph.step === 'enter') {
+      h += '<span class="label">' + (ph.mode === 'change' ? __('Изменить телефон') : __('Добавить телефон')) + '</span><h2>' + __('Ваш номер телефона') + '</h2><p class="muted small">' + __('Код подтверждения придёт в Telegram от нашего бота. Номер должен быть привязан к вашему Telegram.') + '</p>' + err +
+        '<label class="field"><span>' + __('Телефон') + '</span><input id="phin" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" value="' + esc(ph.phone || '+998 ') + '" autocomplete="tel"></label>' +
+        '<button type="button" class="btn block" data-act="phoneStart">' + __('Получить код в Telegram') + '</button>' +
+        '<p class="ph-small">' + __('Нет Telegram или номера в нём?') + ' <a href="#" data-act="phoneManual">' + __('Подтвердить вручную') + '</a></p>';
+    } else if (ph.step === 'code') {
+      h += '<span class="label">' + __('Шаг 2 из 2') + '</span><h2>' + __('Введите код из Telegram') + '</h2>' + err;
+      if (demo) h += '<div class="notice info"><b>' + __('Демо-режим.') + '</b> ' + __('Бот ещё не подключён, поэтому код показан здесь: ') + '<b class="ph-code">' + esc(ph.demoCode) + '</b></div>';
+      else h += '<ol class="ph-steps"><li>' + __('Нажмите «Открыть Telegram» и запустите бота (кнопка Start).') + '</li><li>' + __('Нажмите «Поделиться номером»: бот проверит, что номер ваш.') + '</li><li>' + __('Бот пришлёт 6-значный код. Введите его ниже.') + '</li></ol><p><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://t.me/' + esc(ph.bot) + '?start=' + esc(ph.token) + '">' + __('Открыть Telegram') + '</a></p>';
+      h += '<label class="field"><span>' + __('Код') + ' (' + esc(phoneFmt(ph.phone)) + ')</span><input id="phcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456"></label>' +
+        '<button type="button" class="btn block" data-act="phoneCheck">' + __('Подтвердить') + '</button>' +
+        '<p class="ph-small"><a href="#" data-act="phoneStart">' + __('Отправить код заново') + '</a> · <a href="#" data-act="phoneBack">' + __('Изменить номер') + '</a></p>';
+    } else if (ph.step === 'manual') {
+      h += '<span class="label">' + __('Запрос отправлен') + '</span><h2>' + __('Ждём подтверждения') + '</h2><p class="muted">' + __('Учитель или администратор проверит ваш номер и подтвердит его вручную. Это может занять некоторое время, сайт пока можно читать.') + '</p><button type="button" class="btn block" data-act="phoneClose">' + __('Понятно') + '</button>';
+    } else {
+      h += '<span class="label">' + __('Готово') + '</span><h2>' + __('Номер подтверждён') + ' ✓</h2><p class="muted">' + esc(phoneFmt(ph.phone)) + '</p><button type="button" class="btn block" data-act="phoneClose">' + __('Закрыть') + '</button>';
+    }
+    o.innerHTML = h + '</div>';
+    var f = o.querySelector('input'); if (f) f.focus();
+  }
+  function phoneErr(e) { if (ph) { ph.err = API.niceError(e); phoneRender(); } }
+  function phoneVal() { var i = document.getElementById('phin'); if (i) ph.phone = i.value; return ph.phone; }
 
   /* ---------- родитель ---------- */
   function childrenBlock(parentId, own) {
@@ -507,12 +561,21 @@
   }
   function stBody() { var l = filteredStudents(); return l.length ? l.map(stRow).join('') : __('<tr><td colspan="6" class="muted">Никого не найдено.</td></tr>'); }
   function pageAdminStudents() {
-    var unassigned = ME.role === 'admin' ? studentsOnly().filter(function (s) { return !s.group_id; }) : [];
+    var unassigned = studentsOnly().filter(function (s) { return !s.group_id; }), canGrp = D.groups.length > 0, canPh = ME.role === 'admin' || (ME.role === 'teacher' && (ME.teacher_all || D.teacherGroups.length));
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
     var h = '<span class="label">' + (ME.role === 'admin' ? __('Панель администратора') : __('Панель учителя')) + __('</span><h1>Ученики</h1>');
     if (unassigned.length) {
-      h += __('<div class="card hl" style="margin:18px 0"><h3>Новые ученики без группы (') + unassigned.length + ')</h3>' + (D.groups.length ? '' : __('<div class="notice info" style="margin-top:12px">Сначала создайте группу в разделе «Группы».</div>')) +
-        unassigned.map(function (s) { return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + __('</div></div><div class="acts"><span class="muted small">почта подтверждена</span><select aria-label="Группа">') + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '"' + (D.groups.length ? '' : ' disabled') + __('>Добавить</button></div></div>'); }).join('') + '</div>';
+      var rowU = function (s) {
+        var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
+        return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + '</div><div style="margin-top:6px">' + chip + '</div></div><div class="acts">' +
+          (ps === 'manual' && canPh ? '<button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button><button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="0">' + __('Отклонить') + '</button>' : '') +
+          (canGrp ? '<select aria-label="' + __('Группа') + '">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '">' + __('Добавить в группу') + '</button>' : '') + '</div></div>';
+      };
+      var phOk = unassigned.filter(function (s) { return s.phone_verified_at; }).length;
+      h += __('<div class="card hl" style="margin:18px 0"><h3>Новые ученики без группы (') + unassigned.length + __(')</h3><p class="muted small" style="margin:4px 0 0">Телефон подтвердили: ') + phOk + __(' из ') + unassigned.length + '.</p>' +
+        (ME.role === 'admin' && !D.groups.length ? __('<div class="notice info" style="margin-top:12px">Сначала создайте группу в разделе «Группы».</div>') : '') +
+        (ME.role === 'teacher' && !canGrp ? __('<div class="notice info" style="margin-top:12px">Добавлять учеников в группы можно только с правом от администратора. Вы видите новых учеников, но группу назначить не можете.</div>') : '') +
+        unassigned.map(rowU).join('') + '</div>';
     }
     h += __('<div class="card" style="margin-top:18px"><div class="toolbar"><input id="fq" type="search" placeholder="Поиск по имени или почте" value="') + esc(filt.q) + __('"><select id="fg"><option value="">Все группы</option>') + opts + '<option value="none"' + (filt.g === 'none' ? ' selected' : '') + __('>Без группы</option></select><select id="fs"><option value="name">По имени</option><option value="seen"') + (filt.sort === 'seen' ? ' selected' : '') + __('>Давно не заходили</option><option value="read"') + (filt.sort === 'read' ? ' selected' : '') + __('>Больше прочитано</option></select></div>') +
       __('<div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Группа</th><th>Прочитано тем</th><th>Последний тест</th><th>Заходил</th><th></th></tr></thead><tbody id="stb">') + stBody() + '</tbody></table></div></div>';
@@ -1137,6 +1200,7 @@
     }
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
+    if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
     if (a === 'profile') return pageProfile();
     if (a === 'result') return pageResult(parts[1]);
     if (a === 'info') return pageInfo();
@@ -1254,6 +1318,13 @@
     fbPublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: true, status: 'done' }).then(refresh).then(function () { toast(__('Идея вынесена на голосование')); }).catch(fail); },
     fbUnpublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: false }).then(refresh).then(function () { toast(__('Идея снята с голосования')); }).catch(fail); },
     saveMinutes: function () { var v = document.getElementById('mins').value; API.setTestMinutes(v).then(refresh).then(function () { toast(__('Время теста сохранено')); }).catch(fail); },
+    phoneOpen: function () { ph = { step: 'enter', phone: ME.phone || '', err: '', mode: ME.phone_verified_at ? 'change' : 'add' }; phoneRender(); },
+    phoneClose: function () { var re = ph && (ph.step === 'done' || ph.step === 'manual'); phoneClose(); if (re) refresh(); },
+    phoneBack: function () { ph.step = 'enter'; ph.err = ''; phoneRender(); },
+    phoneStart: function () { phoneVal(); ph.err = ''; API.phoneStart(ph.phone).then(function (r) { ph.phone = r.phone; ph.demoCode = r.demoCode; ph.bot = r.bot; ph.token = r.token; ph.step = 'code'; phoneRender(); }).catch(phoneErr); },
+    phoneCheck: function () { var c = document.getElementById('phcode'); API.phoneConfirm(c ? c.value : '').then(function () { ph.step = 'done'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
+    phoneManual: function () { phoneVal(); API.phoneManual(ph.phone).then(function () { ph.step = 'manual'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
+    phoneApprove: function (el) { API.phoneApprove(el.dataset.id, el.dataset.v === '1').then(refresh).then(function () { toast(__('Готово')); }).catch(fail); },
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
     removeFromGroup: function (el) { if (confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
     decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? __('Доступ подтверждён') : __('Доступ закрыт')); }).catch(fail); },
@@ -1358,6 +1429,23 @@
         if (d.exam.status !== 'live') API.loadAll().then(function (n) { D = n; ME = n.me; }).catch(function () {});
       }).catch(function () {});
     });
+  }, 5000);
+  /* администратор и учитель сразу узнают, что зарегистрировался новый ученик и что он подтвердил телефон */
+  setInterval(function () {
+    if (!ME || !isStaff() || document.hidden || /^#\/exam\/[^/]+\/(live|run)/.test(location.hash)) return;
+    API.loadAll().then(function (d) {
+      var key = 'cheminy_newst_' + d.me.id, prev = null, cur = {}, first;
+      try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} first = !prev;
+      d.profiles.filter(function (p) { return p.role === 'student' && !p.group_id; }).forEach(function (p) {
+        cur[p.id] = p.phone_verified_at ? 'ph' : 'reg';
+        if (first) return;
+        if (!prev[p.id]) toast(__('Новый ученик: ') + nm(p) + (p.phone_verified_at ? __('. Телефон подтверждён.') : __('. Телефон пока не подтверждён.')));
+        else if (prev[p.id] === 'reg' && cur[p.id] === 'ph') toast(nm(p) + __(' подтвердил(а) телефон. Можно добавить в группу.'));
+      });
+      try { localStorage.setItem(key, JSON.stringify(cur)); } catch (e) {}
+      var changed = JSON.stringify(cur) !== JSON.stringify(prev || {}); D = d; ME = d.me;
+      if (changed && !first && /^#\/admin\/?$/.test(location.hash)) pageAdminStudents();
+    }).catch(function () {});
   }, 5000);
   setInterval(function () { if (ME && API.session) API.session().catch(function () {}); }, 60000);
   var ready = false;

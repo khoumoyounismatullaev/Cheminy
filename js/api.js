@@ -44,7 +44,7 @@
           P('s2', 'student', __('Рустам'), __('Каюмов'), 'rustam@demo.cheminy', { group_id: g, parent_code: 'RUS4M9', last_seen: ago(3) }),
           P('s3', 'student', __('Мария'), __('Ким'), 'maria@demo.cheminy', { group_id: g, parent_code: 'MAR8Q3', last_seen: ago(9) }),
           P('s4', 'student', __('Дилноза'), __('Расулова'), 'dilnoza@demo.cheminy', { parent_code: 'DIL5X6', last_seen: ago(0, 3) }),
-          P('s5', 'student', __('Жасур'), __('Турсунов'), 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6) }),
+          P('s5', 'student', __('Жасур'), __('Турсунов'), 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6), phone: '+998901234567', phone_verified_at: ago(0, 5) }),
           P('p1', 'parent', __('Гульнара'), __('Каримова'), 'gulnara@demo.cheminy', { last_seen: ago(2) }),
           P('p2', 'parent', __('Бахтиёр'), __('Каримов'), 'bahtiyor@demo.cheminy', { last_seen: ago(0, 2) })
         ],
@@ -213,7 +213,7 @@
         studentIds = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id && gids.indexOf(p.group_id) >= 0; }).map(function (p) { return p.id; });
         out.links = db.links.filter(function (l) { return studentIds.indexOf(l.student_id) >= 0; });
         parentIds = out.links.map(function (l) { return l.parent_id; });
-        out.profiles = db.profiles.filter(function (p) { return p.id === m.id || studentIds.indexOf(p.id) >= 0 || parentIds.indexOf(p.id) >= 0; });
+        out.profiles = db.profiles.filter(function (p) { return p.id === m.id || studentIds.indexOf(p.id) >= 0 || parentIds.indexOf(p.id) >= 0 || (p.role === 'student' && !p.group_id); });
         out.teacherGroups = db.teacher_groups.filter(function (x) { return x.teacher_id === m.id; });
       } else if (m.role === 'parent') {
         out.links = db.links.filter(function (l) { return l.parent_id === m.id; });
@@ -525,7 +525,41 @@
     A.setMusic = function (url) { var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.')); m.music_url = String(url || '').trim().slice(0, 300) || null; save(); return ok(); };
     A.clearMusic = function (uid) { var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === uid; })[0]; if (!m || m.role !== 'admin') return fail(__('Нет доступа.')); if (s) s.music_url = null; save(); return ok(); };
     A.setGroup = function (sid, gid) {
-      var db = load(), s = db.profiles.filter(function (p) { return p.id === sid; })[0]; if (s) s.group_id = gid || null; save(); return ok();
+      var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === sid; })[0];
+      if (!m || (m.role !== 'admin' && m.role !== 'teacher')) return fail(__('Нет доступа.'));
+      if (m.role === 'teacher') { var tg = teacherGroups(db, m); if (!s || (gid && tg.indexOf(gid) < 0) || (s.group_id && tg.indexOf(s.group_id) < 0)) return fail(__('У вас нет прав на эту группу. Права даёт администратор.')); }
+      if (s) s.group_id = gid || null; save(); return ok();
+    };
+    /* телефон: код приходит из Telegram-бота; в демо-режиме бот изображаем и показываем код на экране */
+    function normPhone(v) { var d = String(v || '').replace(/[^\d+]/g, ''); if (/^\d{9}$/.test(d)) d = '+998' + d; if (/^998\d{9}$/.test(d)) d = '+' + d; return /^\+998\d{9}$/.test(d) ? d : null; }
+    function phoneTaken(db, m, ph) { return db.profiles.some(function (p) { return p.id !== m.id && p.phone === ph && p.phone_verified_at; }); }
+    A.phoneStart = function (phone) {
+      var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.'));
+      var ph = normPhone(phone); if (!ph) return fail(__('Введите номер в формате +998 XX XXX XX XX.'));
+      if (phoneTaken(db, m, ph)) return fail(__('Этот номер уже привязан к другому аккаунту.'));
+      var code = String(Math.floor(100000 + Math.random() * 900000)); if (!db.phone_ver) db.phone_ver = {};
+      db.phone_ver[m.id] = { phone: ph, code: code, exp: Date.now() + 300000, tries: 0 }; save();
+      return ok({ phone: ph, bot: 'cheminy_bot', token: uid(), demoCode: code });
+    };
+    A.phoneConfirm = function (code) {
+      var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.'));
+      var v = (db.phone_ver || {})[m.id]; if (!v) return fail(__('Сначала запросите код.'));
+      if (Date.now() > v.exp) return fail(__('Код устарел. Запросите новый.'));
+      if (v.tries >= 5) return fail(__('Слишком много попыток. Запросите новый код.'));
+      if (String(code || '').trim() !== v.code) { v.tries++; save(); return fail(__('Неверный код.')); }
+      m.phone = v.phone; m.phone_verified_at = new Date().toISOString(); m.phone_manual = null; m.phone_pending = null; delete db.phone_ver[m.id]; save(); return ok();
+    };
+    A.phoneManual = function (phone) {
+      var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.'));
+      var ph = normPhone(phone); if (!ph) return fail(__('Введите номер в формате +998 XX XXX XX XX.'));
+      if (phoneTaken(db, m, ph)) return fail(__('Этот номер уже привязан к другому аккаунту.'));
+      m.phone_pending = ph; m.phone_manual = new Date().toISOString(); save(); return ok();
+    };
+    A.phoneApprove = function (sid, yes) {
+      var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === sid; })[0];
+      if (!m || !s || (m.role !== 'admin' && !(m.role === 'teacher' && (m.teacher_all || teacherGroups(db, m).length)))) return fail(__('Нет доступа.'));
+      if (yes && s.phone_pending) { s.phone = s.phone_pending; s.phone_verified_at = new Date().toISOString(); s.phone_by = m.id; }
+      s.phone_manual = null; s.phone_pending = null; save(); return ok();
     };
     A.decideLink = function (id, status) {
       var db = load(), l = db.links.filter(function (x) { return x.id === id; })[0]; if (l) l.status = status; save(); return ok();
@@ -757,7 +791,11 @@
     A.setAvatar = function (id) { return sb.rpc('set_avatar', { p_avatar: String(id || '').slice(0, 30) }).then(function (r) { chk(r); }); };
     A.setMusic = function (url) { return sb.rpc('set_music', { p_url: String(url || '').trim().slice(0, 300) }).then(function (r) { chk(r); }); };
     A.clearMusic = function (uid) { return sb.rpc('admin_clear_music', { p_user: uid }).then(function (r) { chk(r); }); };
-    A.setGroup = function (sid, gid) { return sb.from('profiles').update({ group_id: gid || null }).eq('id', sid).then(function (r) { chk(r); }); };
+    A.setGroup = function (sid, gid) { return sb.rpc('assign_group', { p_student: sid, p_group: gid || null }).then(function (r) { chk(r); }); };
+    A.phoneStart = function (phone) { return sb.rpc('phone_start', { p_phone: String(phone || '') }).then(function (r) { var d = chk(r); return { phone: d.phone, bot: d.bot, token: d.token }; }); };
+    A.phoneConfirm = function (code) { return sb.rpc('phone_confirm', { p_code: String(code || '').trim() }).then(function (r) { chk(r); }); };
+    A.phoneManual = function (phone) { return sb.rpc('phone_manual', { p_phone: String(phone || '') }).then(function (r) { chk(r); }); };
+    A.phoneApprove = function (sid, yes) { return sb.rpc('phone_approve', { p_user: sid, p_ok: !!yes }).then(function (r) { chk(r); }); };
     A.decideLink = function (id, status) { return sb.from('parent_links').update({ status: status }).eq('id', id).then(function (r) { chk(r); }); };
     A.requestChild = function (code) {
       return sb.rpc('request_child', { p_code: code }).then(function (r) { if (chk(r) !== 'ok') throw new Error(__('Код ребёнка не найден.')); });

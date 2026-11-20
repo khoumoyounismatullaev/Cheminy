@@ -1,0 +1,60 @@
+/* Telegram-бот подтверждения телефона. Работает на Netlify сам по себе, ноутбук включать не нужно.
+   Telegram вызывает эту функцию (вебхук), когда кто-то пишет боту.
+   Переменные окружения в Netlify: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY. Их нельзя класть в код сайта. */
+const T = {
+  ru: {
+    hi: 'Здравствуйте! Нажмите кнопку ниже, чтобы поделиться номером: я проверю, что он ваш.', share: '📱 Поделиться номером',
+    bad: 'Ссылка устарела. Вернитесь на сайт и нажмите «Получить код в Telegram» ещё раз.', start: 'Откройте бота по кнопке на сайте, чтобы получить код.',
+    own: 'Можно поделиться только своим номером. Нажмите кнопку ниже.', nomatch: 'Этот номер не совпадает с введённым на сайте. Вернитесь на сайт и проверьте номер.',
+    code: (c) => 'Ваш код: ' + c + '\nВведите его на сайте. Он действует 5 минут.'
+  },
+  uz: {
+    hi: 'Assalomu alaykum! Raqamni ulashish uchun pastdagi tugmani bosing: uning sizniki ekanini tekshiraman.', share: '📱 Raqamni ulashish',
+    bad: 'Havola eskirgan. Saytga qaytib, «Telegramda kod olish» tugmasini yana bosing.', start: 'Kod olish uchun saytdagi tugma orqali botni oching.',
+    own: 'Faqat oʻz raqamingizni ulashish mumkin. Pastdagi tugmani bosing.', nomatch: 'Bu raqam saytda kiritilgan raqamga mos kelmadi. Saytga qaytib raqamni tekshiring.',
+    code: (c) => 'Kodingiz: ' + c + '\nUni saytga kiriting. Kod 5 daqiqa amal qiladi.'
+  },
+  en: {
+    hi: 'Hello! Tap the button below to share your number: I will check that it is yours.', share: '📱 Share number',
+    bad: 'The link has expired. Go back to the site and tap "Get a code in Telegram" again.', start: 'Open the bot with the button on the site to get a code.',
+    own: 'You can only share your own number. Tap the button below.', nomatch: 'This number does not match the one entered on the site. Go back and check the number.',
+    code: (c) => 'Your code: ' + c + '\nEnter it on the site. It is valid for 5 minutes.'
+  }
+};
+const lang = (u) => { const l = String((u && u.language_code) || '').slice(0, 2); return T[l] ? l : 'ru'; };
+
+async function tg(method, body) {
+  const r = await fetch('https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN + '/' + method, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+async function rpc(fn, args) {
+  const r = await fetch(process.env.SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST', headers: { 'content-type': 'application/json', apikey: process.env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + process.env.SUPABASE_SERVICE_KEY }, body: JSON.stringify(args)
+  });
+  if (!r.ok) throw new Error('rpc ' + fn + ' ' + r.status);
+  return r.json();
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod !== 'POST') return { statusCode: 200, body: 'ok' };
+  if (event.headers['x-telegram-bot-api-secret-token'] !== process.env.TELEGRAM_WEBHOOK_SECRET) return { statusCode: 401, body: 'no' };
+  let upd; try { upd = JSON.parse(event.body); } catch (e) { return { statusCode: 200, body: 'ok' }; }
+  const m = upd.message; if (!m || !m.from || m.chat.type !== 'private') return { statusCode: 200, body: 'ok' };
+  const t = T[lang(m.from)], chat = m.chat.id;
+  try {
+    if (m.text && m.text.startsWith('/start')) {
+      const token = m.text.split(/\s+/)[1];
+      if (!token) { await tg('sendMessage', { chat_id: chat, text: t.start }); return { statusCode: 200, body: 'ok' }; }
+      const phone = await rpc('bot_claim', { p_token: token, p_tg: m.from.id });
+      if (!phone) { await tg('sendMessage', { chat_id: chat, text: t.bad }); return { statusCode: 200, body: 'ok' }; }
+      await tg('sendMessage', { chat_id: chat, text: t.hi, reply_markup: { keyboard: [[{ text: t.share, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+    } else if (m.contact) {
+      if (m.contact.user_id !== m.from.id) { await tg('sendMessage', { chat_id: chat, text: t.own }); return { statusCode: 200, body: 'ok' }; }
+      const code = await rpc('bot_contact', { p_tg: m.from.id, p_phone: '+' + String(m.contact.phone_number).replace(/\D/g, '') });
+      await tg('sendMessage', { chat_id: chat, text: code ? t.code(code) : t.nomatch, reply_markup: { remove_keyboard: true } });
+    } else {
+      await tg('sendMessage', { chat_id: chat, text: t.start });
+    }
+  } catch (e) { console.error(e.message); }
+  return { statusCode: 200, body: 'ok' };
+};

@@ -426,3 +426,23 @@ details.m3dbox>summary::-webkit-details-marker{display:none}
 details.m3dbox>summary:hover{background:var(--mint)}
 details.m3dbox .m3-hide{display:none}details.m3dbox[open] .m3-show{display:none}details.m3dbox[open] .m3-hide{display:inline}
 details.m3dbox[open]>summary{margin-bottom:6px}
+
+/* лента шагов и окно телефона */
+.stepper{margin:0 0 22px}
+.stepper ol{list-style:none;margin:14px 0 0;padding:0;position:relative}
+.stepper li{display:flex;gap:14px;align-items:flex-start;padding:0 0 18px;position:relative}
+.stepper li:last-child{padding-bottom:0}
+.stepper li:not(:last-child)::before{content:"";position:absolute;left:17px;top:36px;bottom:2px;width:2px;background:var(--line)}
+.stepper li.done:not(:last-child)::before{background:var(--brand)}
+.stepper li>i{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--surface2);color:var(--muted);border:2px solid var(--line)}
+.stepper li.done>i{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.stepper li.cur>i{border-color:var(--brand);color:var(--brand);background:var(--surface)}
+.stepper li b{display:block}.stepper li span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.stepper li .btn{margin-top:10px}
+.ph-ov{position:fixed;inset:0;background:rgba(10,20,30,.55);display:grid;place-items:center;z-index:200;padding:16px}
+.ph-card{background:var(--surface);color:var(--ink);border-radius:22px;padding:26px;max-width:440px;width:100%;max-height:92vh;overflow:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.ph-x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:28px;line-height:1;color:var(--muted);cursor:pointer}
+.ph-small{font-size:12px;color:var(--muted);margin:14px 0 0;text-align:center}
+.ph-small a{color:var(--muted);text-decoration:underline}
+.ph-steps{padding-left:20px;margin:10px 0;color:var(--muted);font-size:14px}
+.ph-code{font-family:var(--mono);font-size:20px;letter-spacing:.12em}
