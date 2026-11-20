@@ -498,6 +498,8 @@
     A.session = function () {
       return sb.auth.getSession().then(function (r) {
         var s = r.data && r.data.session; if (!s) return null;
+        /* Язык писем (подтверждение, смена почты, восстановление пароля) берётся из данных пользователя: держим его равным выбранному на сайте. */
+        if ((s.user.user_metadata || {}).lang !== I18N.lang) sb.auth.updateUser({ data: { lang: I18N.lang } }).then(function () {}, function () {});
         return sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle().then(function (q) {
           if (q.error || !q.data) return null;
           sb.rpc('touch_seen').then(function () {});
@@ -509,7 +511,7 @@
     A.signUp = function (o) {
       return sb.auth.signUp({
         email: String(o.email).trim(), password: o.password,
-        options: { emailRedirectTo: authCallbackUrl(), data: { role: o.role, first_name: o.first, last_name: o.last, child_code: o.childCode || '' } }
+        options: { emailRedirectTo: authCallbackUrl(), data: { role: o.role, first_name: o.first, last_name: o.last, child_code: o.childCode || '', lang: I18N.lang } }
       }).then(function (r) {
         var d = chk(r);
         if (d.user && d.user.identities && d.user.identities.length === 0) throw new Error(__('Эта почта уже зарегистрирована. Попробуйте войти.'));
