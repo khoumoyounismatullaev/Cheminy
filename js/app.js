@@ -435,7 +435,7 @@
     var dur = r.duration_sec != null ? r.duration_sec : null;
     h += '<div class="card resbig"><div class="rbtop"><div class="score">' + score + __('<small> из ') + max + '</small></div><span class="chip big pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span></div>' +
       __('<div class="reslist"><div><span>Начало</span><b>') + (r.started_at ? fullDt(r.started_at) : '—') + __('</b></div><div><span>Окончание</span><b>') + (r.finished_at ? fullDt(r.finished_at) : '—') + '</b></div>' +
-      __('<div><span>Потрачено времени</span><b>') + (dur != null ? TS.fmtDur(dur) + (r.limit_min ? __(' из ') + r.limit_min + __(' мин') : '') : '—') + __('</b></div><div><span>Как завершён</span><b>') + (d && d.left ? __('Вышел во время теста') : d && d.timeout ? __('по истечении времени') : __('учеником')) + '</b></div></div>';
+      __('<div><span>Потрачено времени</span><b>') + (dur != null ? TS.fmtDur(dur, true) + (r.limit_min ? __(' из ') + r.limit_min + __(' мин') : '') : '—') + __('</b></div><div><span>Как завершён</span><b>') + (d && d.left ? __('Вышел во время теста') : d && d.timeout ? __('по истечении времени') : __('учеником')) + '</b></div></div>';
     if (g) {
       var lv = [[__('Лёгкие'), 1], [__('Средние'), 2], [__('Сложные'), 3]];
       h += '<div class="stats" style="margin-top:18px">' + lv.map(function (x) { return '<div class="stat"><div class="n">' + g.byLevel[x[1]].got + __(' <small>из ') + g.byLevel[x[1]].max + '</small></div><div class="t">' + x[0] + __(' (закрытые)</div></div>'); }).join('') +

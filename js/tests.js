@@ -92,6 +92,6 @@ window.TESTS = (function () {
   /* Цвет результата: от 86% зелёный, 66–85,9 жёлтый, 30–65,9 красный, меньше 30 серый */
   X.band = function (p) { return p >= 86 ? 'g' : p >= 66 ? 'y' : p >= 30 ? 'r' : 'n'; };
   X.fmtPct = function (p) { var t = (Math.round(p * 10) / 10).toString(); return (window.I18N && I18N.lang === 'en' ? t : t.replace('.', ',')) + '%'; };
-  X.fmtDur = function (sec) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + __(' мин ') + (s < 10 ? '0' : '') + s + __(' с'); };
+  X.fmtDur = function (sec, full) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + __(' мин ') + (s < 10 ? '0' : '') + s + (full ? ' ' + __('секунд') : __(' с')); };
   return X;
 })();
