@@ -18,7 +18,7 @@
       };
     });
   }
-  I.add = function (l, arr, vals) { for (var i = 0; i < arr.length; i++) if (vals[i]) D[l][arr[i]] = vals[i]; };
+  I.add = function (l, arr, vals) { cache = {}; for (var i = 0; i < arr.length; i++) if (vals[i]) D[l][arr[i]] = vals[i]; };
   I.has = function (s) { return lang === 'ru' || D[lang][s] != null; };
   I.dict = D;
   /* Переводятся куски текста между тегами и кавычками, поэтому html-разметка внутри фраз не страдает. */
