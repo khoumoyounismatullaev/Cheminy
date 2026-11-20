@@ -277,17 +277,26 @@
 
   function defLink(term) { var l = __(' — это '); if (I18N.lang === 'en') { var p = term.replace(/<[^>]*>/g, '').trim(); if (/ and |s$/i.test(p) && !/(ss|us|ics)$/i.test(p)) l = ' are '; } return l; }
   function capFirst(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+  /* рисунок и 3D-модель под блоком темы (js/figs.js) */
+  function figDec(h) { return I18N.lang === 'ru' ? h : h.replace(/>([^<]+)</g, function (m, t) { return '>' + t.replace(/(\d),(\d)/g, '$1.$2') + '<'; }); }
+  function figBlk(tid, kind, i) {
+    var f = window.FIGS && FIGS[tid] && FIGS[tid][kind] && FIGS[tid][kind][i]; if (!f) return '';
+    var h = '<figure class="bf">' + figDec(__(f.s)) + '<figcaption>' + figDec(__(f.cap)) + '</figcaption></figure>';
+    if (f.m) h += '<div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div>';
+    return h;
+  }
+  function $app_root() { return document.getElementById('app'); }
   function pageTopic(tid) {
     var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics');
     var pr = prog(ME.id), isRead = pr.read.indexOf(tid) >= 0, own = ME.role === 'student';
     var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.id + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') +
       '<div class="secnav">' + SECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
-    h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + defLink(d.t) + d.d) + '</p></div>'; }).join('') + '</div></section>';
-    h += __('<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>') + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p></div></div>'; }).join('') + '</section>';
-    h += __('<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>') + t.examples.map(function (e, i) { return __('<div class="ex"><span class="label">Пример ') + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p></div>'; }).join('') + '</section>';
+    h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d, i) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + defLink(d.t) + d.d) + '</p>' + figBlk(tid, 'defs', i) + '</div>'; }).join('') + '</div></section>';
+    h += __('<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>') + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p>' + figBlk(tid, 'steps', i) + '</div></div>'; }).join('') + '</section>';
+    h += __('<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>') + t.examples.map(function (e, i) { return __('<div class="ex"><span class="label">Пример ') + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p>' + figBlk(tid, 'examples', i) + '</div>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>') + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>Вывод</h2><ul>') + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
-    h += __('<section class="sec" id="s-more"><span class="label">6</span><h2>Дополнительно</h2>') + t.extra.map(function (x) { return '<details class="extra"><summary>' + x.h + '</summary><p>' + x.p + '</p></details>'; }).join('') + '</section>';
+    h += __('<section class="sec" id="s-more"><span class="label">6</span><h2>Дополнительно</h2>') + t.extra.map(function (x, i) { return '<details class="extra"><summary>' + x.h + '</summary><p>' + x.p + '</p>' + figBlk(tid, 'extra', i) + '</details>'; }).join('') + '</section>';
     var gate = own && !isRead;
     if (gate) {
       rd = { id: tid, scrolled: false, secs: parseInt(sessionStorageGet('cheminy_rt_' + ME.id + '_' + tid) || '0', 10), ok: {}, qs: pickQs(t) };
@@ -299,6 +308,7 @@
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') +
       __('<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>');
     paint(shell('#/topics', h));
+    if (window.M3D) { M3D.scan($app_root()); [].forEach.call(document.querySelectorAll('details.extra'), function (d) { d.addEventListener('toggle', function () { if (d.open && window.M3D) M3D.scan(d); }); }); }
     if (gate) readStart();
     if (own) API.openTopic(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
   }
