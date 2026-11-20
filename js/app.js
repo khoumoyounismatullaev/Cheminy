@@ -282,14 +282,14 @@
   function figBlk(tid, kind, i) {
     var f = window.FIGS && FIGS[tid] && FIGS[tid][kind] && FIGS[tid][kind][i]; if (!f) return '';
     var h = '<figure class="bf">' + figDec(__(f.s)) + '<figcaption>' + figDec(__(f.cap)) + '</figcaption></figure>';
-    if (f.m) h += '<div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div>';
+    if (f.m) h += '<details class="m3dbox"><summary><span class="m3-show">🧊 ' + __('Показать 3D-модель') + '</span><span class="m3-hide">' + __('Скрыть 3D-модель') + '</span></summary><div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div></details>';
     return h;
   }
   function $app_root() { return document.getElementById('app'); }
   function pageTopic(tid) {
     var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics');
     var pr = prog(ME.id), isRead = pr.read.indexOf(tid) >= 0, own = ME.role === 'student';
-    var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.id + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') +
+    var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.id + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') + '<div class="row" style="margin:0 0 10px"><button type="button" class="btn ghost sm" id="all3d">' + __('Показать все 3D-модели') + '</button></div>' +
       '<div class="secnav">' + SECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
     h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d, i) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + defLink(d.t) + d.d) + '</p>' + figBlk(tid, 'defs', i) + '</div>'; }).join('') + '</div></section>';
     h += __('<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>') + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p>' + figBlk(tid, 'steps', i) + '</div></div>'; }).join('') + '</section>';
@@ -308,7 +308,11 @@
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') +
       __('<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>');
     paint(shell('#/topics', h));
-    if (window.M3D) { M3D.scan($app_root()); [].forEach.call(document.querySelectorAll('details.extra'), function (d) { d.addEventListener('toggle', function () { if (d.open && window.M3D) M3D.scan(d); }); }); }
+    if (window.M3D) {
+      var all3 = document.getElementById('all3d'), bx = function () { return [].slice.call(document.querySelectorAll('details.m3dbox')); };
+      bx().forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) M3D.scan(d); }); });
+      if (all3) all3.onclick = function () { var open = all3.dataset.s !== '1'; all3.dataset.s = open ? '1' : ''; all3.textContent = __(open ? 'Скрыть все 3D-модели' : 'Показать все 3D-модели'); bx().forEach(function (d) { d.open = open; }); };
+    }
     if (gate) readStart();
     if (own) API.openTopic(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
   }
