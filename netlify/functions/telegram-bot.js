@@ -36,7 +36,18 @@ async function rpc(fn, args) {
 }
 
 exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') return { statusCode: 200, body: 'ok' };
+  if (event.httpMethod !== 'POST') {
+    const q = event.queryStringParameters || {};
+    if (q.setup === '1') {
+      const sec = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+      const info = { TELEGRAM_BOT_TOKEN: !!process.env.TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET: !!sec, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY };
+      if (!info.TELEGRAM_BOT_TOKEN || !sec) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ok: false, problem: 'missing variable in Netlify', vars: info }) };
+      const host = (event.headers || {}).host || 'cheminy.netlify.app';
+      let res; try { res = await tg('setWebhook', { url: 'https://' + host + '/.netlify/functions/telegram-bot', secret_token: sec, drop_pending_updates: true }); } catch (e) { res = { error: e.message }; }
+      return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ telegram: res, vars: info }) };
+    }
+    return { statusCode: 200, body: 'ok' };
+  }
   const hdr = String((event.headers || {})['x-telegram-bot-api-secret-token'] || '').trim();
   const want = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
   if (!want || hdr !== want) {
