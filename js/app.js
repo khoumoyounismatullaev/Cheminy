@@ -51,6 +51,7 @@
       if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
       nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
     }
+    if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', 'Группа', cur);
     if (r !== 'parent' || D.exams.length) nav += nvl('#/exams', 'Экзамены', cur) + nvl('#/journal', 'Журнал', cur);
     nav += nvl('#/calendar', 'Календарь', cur) + nvl('#/contact', 'Связь и идеи', cur) + nvl('#/profile', 'Профиль', cur);
     var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[r];
@@ -157,6 +158,7 @@
           return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 84) + '<span>' + x.label + '</span></button>';
         }).join('') + '</div>';
       }).join('') + '</div>';
+    h += '<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"' + (ME.hide_online ? '' : ' checked') + '> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>';
     h += musicCard();
     paint(shell('#/profile', h));
   }
@@ -663,6 +665,49 @@
     paint(shell('#/journal', h));
   }
 
+  /* ---------- группа: участники и чат ---------- */
+  var grp = { gid: null, tab: 'members', members: [], chat: { messages: [], mutes: [] }, timer: null, prefill: '' };
+  function isOnline(p) { return p.last_seen && Date.now() - new Date(p.last_seen).getTime() < 5 * 60000; }
+  function onChip(p) { return p.last_seen ? '<span class="chip ' + (isOnline(p) ? 'ok' : '') + '">' + (isOnline(p) ? 'Онлайн' : 'Офлайн') + '</span>' : ''; }
+  function rulesKey() { return 'cheminy_chatrules_' + ME.id; }
+  function rulesOk() { try { return localStorage.getItem(rulesKey()) === '1'; } catch (e) { return false; } }
+  function groupIds() { return isStaff() ? D.groups.map(function (g) { return g.id; }) : (ME.group_id ? [ME.group_id] : []); }
+  function pageGroup() {
+    if (ME.role === 'parent') return go('#/');
+    var ids = groupIds();
+    if (!ids.length) { paint(shell('#/group', '<h1>Группа</h1><div class="card flat" style="margin-top:14px"><p class="muted" style="margin:0">Раздел появится, когда администратор добавит вас в группу.</p></div>')); return; }
+    if (ids.indexOf(grp.gid) < 0) grp.gid = ids[0];
+    Promise.all([API.groupMembers(grp.gid), API.loadChat(grp.gid)]).then(function (r) { grp.members = r[0]; grp.chat = r[1]; drawGroup(); }).catch(fail);
+  }
+  function msgHtml(m) {
+    var staff = isStaff(), own = m.user_id === ME.id, isT = m.author_role !== 'student', muted = grp.chat.mutes.indexOf(m.user_id) >= 0;
+    return '<div class="msg' + (own ? ' own' : '') + (m.reported && staff ? ' rep' : '') + '">' + AVATARS.img({ avatar: m.avatar, role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (isT ? ' <span class="chip brand">' + (m.author_role === 'admin' ? 'администратор' : 'учитель') + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span>' + (m.reported && staff ? ' <span class="chip bad">жалоба</span>' : '') + '</div><div class="mt">' + esc(m.text) + '</div>' +
+      '<div class="ma">' + (!own ? '<button class="lnk" data-act="msgReport" data-id="' + m.id + '">Пожаловаться</button>' : '') + (own || staff ? '<button class="lnk" data-act="msgDel" data-id="' + m.id + '">Удалить</button>' : '') + (staff && !own && !isT ? '<button class="lnk" data-act="msgMute" data-u="' + m.user_id + '" data-on="' + (muted ? 0 : 1) + '">' + (muted ? 'Разрешить писать' : 'Отключить от чата') + '</button>' : '') + '</div></div></div>';
+  }
+  function chatListHtml() { return grp.chat.messages.length ? grp.chat.messages.map(msgHtml).join('') : '<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>'; }
+  function drawGroup() {
+    var ids = groupIds(), teachers = grp.members.filter(function (p) { return p.role === 'teacher'; }), studs = grp.members.filter(function (p) { return p.role === 'student'; });
+    var h = '<span class="label">Ваш класс</span><h1>Группа ' + esc(gName(grp.gid)) + '</h1>';
+    if (ids.length > 1) h += '<label class="field" style="max-width:280px;margin-top:10px"><span>Группа</span><select id="grpsel">' + ids.map(function (g) { return '<option value="' + g + '"' + (g === grp.gid ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
+    h += '<div class="tabs" style="margin:14px 0"><button class="btn sm' + (grp.tab === 'members' ? '' : ' ghost') + '" data-act="grpTab" data-t="members">Участники</button><button class="btn sm' + (grp.tab === 'chat' ? '' : ' ghost') + '" data-act="grpTab" data-t="chat">Чат</button><a class="btn sm ghost" href="#/journal">Журнал</a></div>';
+    if (grp.tab === 'members') {
+      h += '<div class="card"><h3>' + (teachers.length > 1 ? 'Учителя' : 'Учитель') + '</h3>' + (teachers.length ? teachers.map(function (t) { return '<div class="listrow">' + AVATARS.img({ avatar: t.avatar, role: 'teacher' }, 40) + '<div class="nm"><b>' + esc(t.name) + '</b></div><div class="acts">' + onChip(t) + (ME.role === 'student' ? '<button class="btn sm" data-act="writeTeacher">Написать учителю</button>' : '') + '</div></div>'; }).join('') : '<p class="muted" style="margin:6px 0 0">Учитель пока не назначен.</p>') + '</div>' +
+        '<div class="card" style="margin-top:14px"><h3>Ученики (' + studs.length + ')</h3>' + studs.map(function (p) { return '<div class="listrow">' + AVATARS.img({ avatar: p.avatar, role: 'student' }, 40) + '<div class="nm"><b>' + esc(p.name) + (p.id === ME.id ? ' <span class="muted small">(вы)</span>' : '') + '</b></div><div class="acts">' + onChip(p) + '</div></div>'; }).join('') + '</div>';
+    } else if (!rulesOk()) {
+      h += '<div class="card"><h3>Правила чата</h3><ul class="plain" style="margin:10px 0"><li>Пишите вежливо и по делу, оскорбления недопустимы.</li><li>Нельзя делиться ответами во время теста или экзамена.</li><li>Файлы и ссылки отправлять нельзя.</li><li>Учитель и администратор видят весь чат, могут удалять сообщения и отключать от чата. На неподходящее сообщение можно пожаловаться.</li></ul><label class="check"><input type="checkbox" id="chatok"> <span>Я прочитал(а) правила и согласен(на) их соблюдать</span></label><div class="row" style="margin-top:12px"><button class="btn" id="chatgo" data-act="chatRules" disabled>Войти в чат</button></div></div>';
+    } else {
+      var muted = grp.chat.mutes.indexOf(ME.id) >= 0;
+      h += '<div class="card"><div id="chatlist" class="chatlist">' + chatListHtml() + '</div><div id="msg7" style="margin-top:10px"></div>' + (muted ? '<div class="notice warn">Вам временно нельзя писать в чат.</div>' : '<form data-form="chatsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="chatin" required maxlength="500" autocomplete="off" placeholder="Без ссылок и файлов" value="' + esc(grp.prefill) + '"></label><button class="btn" type="submit">Отправить</button></form>') + '</div>';
+    }
+    paint(shell('#/group', h)); if (document.getElementById('chatin')) grp.prefill = '';
+    var l = document.getElementById('chatlist'); if (l) l.scrollTop = l.scrollHeight;
+    clearInterval(grp.timer);
+    if (grp.tab === 'chat' && rulesOk()) grp.timer = setInterval(function () {
+      if (location.hash !== '#/group' || grp.tab !== 'chat') { clearInterval(grp.timer); return; }
+      API.loadChat(grp.gid).then(function (c) { var el = document.getElementById('chatlist'); if (!el) return; var sig = JSON.stringify(c.messages.map(function (m) { return m.id + m.reported; })) + c.mutes.join(); if (sig === grp.sig) return; var atEnd = el.scrollTop + el.clientHeight > el.scrollHeight - 40; grp.chat = c; grp.sig = sig; el.innerHTML = chatListHtml(); if (atEnd) el.scrollTop = el.scrollHeight; }).catch(function () {});
+    }, 4000);
+  }
+
   /* ---------- связь с администратором и идеи ---------- */
   var ADMIN_MAIL = 'cheminy_family@mail.ru';
   function votesOf(id) {
@@ -783,6 +828,7 @@
     if (a === 'result') return pageResult(parts[1]);
     if (a === 'contact') return pageContact();
     if (a === 'calendar') return pageCalendar();
+    if (a === 'group') return pageGroup();
     if (a === 'exams') return pageExams();
     if (a === 'journal') return pageJournal();
     if (a === 'exam') { if (parts[1] === 'new') return pageExamEdit(null); if (parts[2] === 'edit') return pageExamEdit(parts[1]); if (parts[2] === 'run') return pageExamRun(parts[1]); if (parts[2] === 'results') return pageExamResults(parts[1]); if (parts[2] === 'review') return pageExamReview(parts[1], parts[3]); return go('#/exams'); }
@@ -857,6 +903,12 @@
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
     exPublish: function (el) { if (confirm('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?')) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast('Опубликовано'); }).catch(fail); },
     exDel: function (el) { if (confirm('Удалить экзамен вместе с результатами? Вы уверены?')) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
+    grpTab: function (el) { grp.tab = el.dataset.t; grp.sig = null; pageGroup(); },
+    writeTeacher: function () { grp.tab = 'chat'; grp.prefill = 'Здравствуйте! '; pageGroup(); },
+    chatRules: function () { try { localStorage.setItem(rulesKey(), '1'); } catch (e) {} pageGroup(); },
+    msgDel: function (el) { if (confirm('Удалить сообщение?')) API.deleteMessage(el.dataset.id).then(function () { return API.loadChat(grp.gid); }).then(function (c) { grp.chat = c; grp.sig = null; drawGroup(); }).catch(fail); },
+    msgReport: function (el) { API.reportMessage(el.dataset.id).then(function () { toast('Жалоба отправлена учителю и администратору'); }).catch(fail); },
+    msgMute: function (el) { API.setMute(grp.gid, el.dataset.u, el.dataset.on === '1').then(function () { return API.loadChat(grp.gid); }).then(function (c) { grp.chat = c; grp.sig = null; drawGroup(); }).catch(fail); },
     exStart: function (el) { musicGate(function () { go('#/exam/' + el.dataset.id + '/run'); }); },
     exRegrade: function (el) { if (confirm(el.dataset.a ? 'Перепроверить эту работу по ключу? Ручные правки в ней будут сброшены. Вы уверены?' : 'Перепроверить все работы по текущему ключу? Ручные правки будут сброшены. Вы уверены?')) API.regradeExam(el.dataset.id, el.dataset.a || null).then(refresh).then(function () { toast('Работы перепроверены'); }).catch(fail); },
     exItem: function (el) { API.setExamItem(el.dataset.a, +el.dataset.i, el.dataset.v === '1').then(refresh).catch(fail); },
@@ -889,6 +941,10 @@
     child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast('Запрос отправлен'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast('Цель добавлена'); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     music: function (f) { musicStart(f.get('url')); },
+    chatsend: function (f) {
+      API.sendMessage(grp.gid, f.get('text')).then(function () { return API.loadChat(grp.gid); }).then(function (c) { grp.chat = c; grp.sig = null; grp.prefill = ''; drawGroup(); var i = document.getElementById('chatin'); if (i) i.focus(); })
+        .catch(function (e) { var m = document.getElementById('msg7'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
+    },
     exam: function (f, form) {
       API.saveExam({ id: form.dataset.id || null, group_id: f.get('group_id'), title: f.get('title'), exam_date: f.get('exam_date'), exam_time: f.get('exam_time'), minutes: f.get('minutes'), pdf_url: f.get('pdf_url'), closed: parseClosed(f.get('closed')), open: parseOpen(f.get('open')) })
         .then(function () { return refresh(); }).then(function () { go('#/exams'); toast('Экзамен сохранён'); }).catch(function (e) { var m = document.getElementById('msg6'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
@@ -926,6 +982,9 @@
   });
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.act === 'goalDone') { API.updateGoal(e.target.dataset.id, { done: e.target.checked }).then(refresh).catch(fail); return; }
+    if (e.target.id === 'grpsel') { grp.gid = e.target.value; grp.sig = null; pageGroup(); return; }
+    if (e.target.id === 'chatok') { var cg = document.getElementById('chatgo'); if (cg) cg.disabled = !e.target.checked; return; }
+    if (e.target.id === 'hideon') { API.setHideOnline(!e.target.checked).then(refresh).catch(fail); return; }
     if (e.target.id === 'jgsel') { jgroup = e.target.value; pageJournal(); return; }
     if (e.target.dataset && e.target.dataset.exc != null && exRun) { exRun.c[+e.target.dataset.exc] = e.target.value; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} return; }
     if (e.target.id === 'calchild') { cal.child = e.target.value; pageCalendar(); return; }
@@ -935,6 +994,7 @@
   });
   ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest('.nocopy') && !(e.target.tagName === 'INPUT')) e.preventDefault(); }); });
   cdStart();
+  setInterval(function () { if (ME && API.session) API.session().catch(function () {}); }, 60000);
   var ready = false;
   window.addEventListener('hashchange', function () { if (ready) route(); });
 

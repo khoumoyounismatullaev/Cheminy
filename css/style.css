@@ -346,3 +346,9 @@ textarea{resize:vertical;line-height:1.5}
 .jt th,.jt td{white-space:nowrap}.jt tr.me td{background:var(--mint)}
 .resq{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;font-weight:700;font-size:13px;background:#e3e8e7}
 .resq.ok{background:var(--good);color:#fff}.resq.no{background:var(--bad,#d14b3a);color:#fff}
+/* группа и чат */
+.chatlist{max-height:55vh;min-height:160px;overflow:auto;display:grid;gap:12px;align-content:start;padding-right:4px}
+.msg{display:flex;gap:10px;align-items:flex-start}.msg .mb2{flex:1;min-width:0;background:var(--bg-soft,#eef3f2);border-radius:14px;padding:8px 12px}.msg.own .mb2{background:var(--mint)}
+.msg.rep .mb2{outline:2px solid var(--bad,#d14b3a)}.mh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mt{white-space:pre-wrap;word-break:break-word;margin-top:2px}
+.ma{display:flex;gap:12px;margin-top:4px}.lnk{border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:0;text-decoration:underline}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}ul.plain{padding-left:20px;display:grid;gap:6px}

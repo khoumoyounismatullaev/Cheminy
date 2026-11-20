@@ -74,6 +74,12 @@
           { id: 'xa2', exam_id: 'x1', user_id: 's2', answers: { c: ['A', 'B', 'B', 'D', 'C', 'B'], o: ['2', ''] }, score: 4, total: 8, started_at: ago(7, 1), finished_at: ago(7), detail: null },
           { id: 'xa3', exam_id: 'x1', user_id: 's3', answers: { c: ['B', 'A', 'C', 'D', 'C', 'A'], o: ['', ''] }, score: 1, total: 8, started_at: ago(7, 1), finished_at: ago(7), detail: null }
         ],
+        messages: [
+          { id: 'm1', group_id: g, user_id: 'tch', author: 'Нодира Каримова', author_role: 'teacher', avatar: null, text: 'Добрый день! В пятницу контрольная по строению атома, повторите темы 1 и 2.', reported: false, created_at: ago(0, 5) },
+          { id: 'm2', group_id: g, user_id: 's2', author: 'Рустам Каюмов', author_role: 'student', avatar: null, text: 'Здравствуйте, а на сколько минут контрольная?', reported: false, created_at: ago(0, 4) },
+          { id: 'm3', group_id: g, user_id: 'tch', author: 'Нодира Каримова', author_role: 'teacher', avatar: null, text: 'На 40 минут.', reported: false, created_at: ago(0, 4) }
+        ],
+        mutes: [],
         goals: [
           { id: 'g1', user_id: 's1', day: dstr(2), time: '18:00', text: 'Прочитать тему 4 и пройти тест', done: false, timer: false, created_at: ago(1) },
           { id: 'g2', user_id: 's1', day: dstr(5), time: '', text: 'Повторить квантовые числа', done: false, timer: false, created_at: ago(1) }
@@ -95,6 +101,7 @@
       if (!mem.settings) mem.settings = { test_minutes: 70 };
       if (!mem.feedback) { mem.feedback = []; mem.votes = []; }
       if (!mem.goals) mem.goals = [];
+      if (!mem.messages) { mem.messages = []; mem.mutes = []; }
       if (!mem.exams) { mem.exams = []; mem.exam_keys = {}; mem.exam_attempts = []; }
       return mem;
     }
@@ -220,6 +227,32 @@
       var a = gradeExam(e, db.exam_keys[id], { id: uid(), exam_id: id, user_id: m.id, answers: answers, started_at: started, finished_at: new Date().toISOString() });
       db.exam_attempts.push(a); save(); return ok(a.id);
     };
+    function chatOK(db, m, gid) { return m && gid && (m.role === 'admin' || (m.role === 'teacher' && teacherGroups(db, m).indexOf(gid) >= 0) || (m.role === 'student' && m.group_id === gid)); }
+    A.groupMembers = function (gid) {
+      var db = load(), m = me(db); if (!chatOK(db, m, gid)) return fail('Нет доступа.');
+      var tg = db.profiles.filter(function (p) { return p.role === 'teacher' && teacherGroups(db, p).indexOf(gid) >= 0; }), st = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id === gid; });
+      return ok(tg.concat(st).map(function (p) { return { id: p.id, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), role: p.role, avatar: p.avatar || null, last_seen: p.hide_online ? null : p.last_seen }; }));
+    };
+    A.loadChat = function (gid) {
+      var db = load(), m = me(db); if (!chatOK(db, m, gid)) return fail('Нет доступа.');
+      return ok({ messages: JSON.parse(JSON.stringify(db.messages.filter(function (x) { return x.group_id === gid; }).slice(-200))), mutes: db.mutes.filter(function (x) { return x.group_id === gid; }).map(function (x) { return x.user_id; }) });
+    };
+    A.sendMessage = function (gid, text) {
+      var db = load(), m = me(db), t = String(text || '').trim(); if (!chatOK(db, m, gid)) return fail('Нет доступа.');
+      if (!t) return fail('Напишите сообщение.'); if (t.length > 500) return fail('Сообщение длиннее 500 знаков.');
+      if (/(https?:|www\.|\w\.(com|ru|uz|org|net)\b)/i.test(t)) return fail('Ссылки в чате отправлять нельзя.');
+      if (db.mutes.some(function (x) { return x.group_id === gid && x.user_id === m.id; })) return fail('Вам временно нельзя писать в чат.');
+      var last = db.messages.filter(function (x) { return x.user_id === m.id; }).pop(); if (last && Date.now() - new Date(last.created_at).getTime() < 2000) return fail('Не так быстро.');
+      db.messages.push({ id: uid(), group_id: gid, user_id: m.id, author: ((m.first_name || '') + ' ' + (m.last_name || '')).trim(), author_role: m.role, avatar: m.avatar || null, text: t, reported: false, created_at: new Date().toISOString() });
+      save(); return ok();
+    };
+    A.deleteMessage = function (id) { var db = load(), m = me(db), x = db.messages.filter(function (y) { return y.id === id; })[0]; if (!x || !m || !(x.user_id === m.id || ((m.role === 'admin' || m.role === 'teacher') && chatOK(db, m, x.group_id)))) return fail('Нет доступа.'); db.messages = db.messages.filter(function (y) { return y.id !== id; }); save(); return ok(); };
+    A.reportMessage = function (id) { var db = load(), x = db.messages.filter(function (y) { return y.id === id; })[0]; if (x) x.reported = true; save(); return ok(); };
+    A.setMute = function (gid, uid_, on) {
+      var db = load(), m = me(db); if (!m || (m.role !== 'admin' && m.role !== 'teacher') || !chatOK(db, m, gid)) return fail('Нет доступа.');
+      db.mutes = db.mutes.filter(function (x) { return !(x.group_id === gid && x.user_id === uid_); }); if (on) db.mutes.push({ group_id: gid, user_id: uid_ }); save(); return ok();
+    };
+    A.setHideOnline = function (on) { var db = load(), m = me(db); if (m) m.hide_online = !!on; save(); return ok(); };
     A.regradeExam = function (id, aid) {
       var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0];
       if (!m || (m.role !== 'teacher' && m.role !== 'admin') || !e) return fail('Нет доступа.');
@@ -484,6 +517,16 @@
     A.deleteExam = function (id) { return sb.from('exams').delete().eq('id', id).then(function (r) { chk(r); }); };
     A.publishExam = function (id, on) { return sb.from('exams').update({ published: !!on }).eq('id', id).then(function (r) { chk(r); }); };
     A.submitExam = function (id, answers, started) { return sb.rpc('submit_exam', { p_exam: id, p_answers: answers, p_started: started }).then(function (r) { return chk(r); }); };
+    A.groupMembers = function (gid) { return sb.rpc('group_members', { p_group: gid }).then(function (r) { return chk(r) || []; }); };
+    A.loadChat = function (gid) {
+      return Promise.all([sb.from('chat_messages').select('*').eq('group_id', gid).order('created_at', { ascending: false }).limit(200), sb.from('chat_mutes').select('user_id').eq('group_id', gid)])
+        .then(function (r) { return { messages: (chk(r[0]) || []).reverse(), mutes: (chk(r[1]) || []).map(function (x) { return x.user_id; }) }; });
+    };
+    A.sendMessage = function (gid, text) { return sb.rpc('send_message', { p_group: gid, p_text: String(text || '') }).then(function (r) { chk(r); }); };
+    A.deleteMessage = function (id) { return sb.from('chat_messages').delete().eq('id', id).then(function (r) { chk(r); }); };
+    A.reportMessage = function (id) { return sb.rpc('report_message', { p_id: id }).then(function (r) { chk(r); }); };
+    A.setMute = function (gid, uid_, on) { return (on ? sb.from('chat_mutes').upsert({ group_id: gid, user_id: uid_ }) : sb.from('chat_mutes').delete().eq('group_id', gid).eq('user_id', uid_)).then(function (r) { chk(r); }); };
+    A.setHideOnline = function (on) { return sb.rpc('set_hide_online', { p_hide: !!on }).then(function (r) { chk(r); }); };
     A.regradeExam = function (id, aid) { return sb.rpc('regrade_exam', { p_exam: id, p_attempt: aid || null }).then(function (r) { chk(r); }); };
     A.setExamItem = function (aid, idx, val) { return sb.rpc('set_exam_item', { p_attempt: aid, p_index: idx, p_ok: !!val }).then(function (r) { chk(r); }); };
     A.addGoal = function (o) {
