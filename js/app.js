@@ -53,7 +53,7 @@
     }
     if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', 'Группа', cur);
     if (r !== 'parent' || D.exams.length) nav += nvl('#/exams', 'Экзамены', cur) + nvl('#/journal', 'Журнал', cur);
-    nav += nvl('#/calendar', 'Календарь', cur) + nvl('#/contact', 'Связь и идеи', cur) + nvl('#/profile', 'Профиль', cur);
+    nav += nvl('#/calendar', 'Календарь', cur) + nvl('#/profile', 'Профиль', cur) + nvl('#/contact', 'Связь с администратором', cur);
     var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[r];
     return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + '<span><b>Химия с нуля</b><small>Cheminy</small></span></a>' +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + '<a class="me" href="#/profile" title="Профиль">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
@@ -726,7 +726,7 @@
   function pageContact() {
     var mine = D.feedback.filter(function (f) { return f.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     var props = D.feedback.filter(function (f) { return f.proposal; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
-    var h = '<span class="label">Обратная связь</span><h1>Связь и идеи</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Напишите администратору или поделитесь идеей, как сделать сайт лучше. Идеи читает команда Cheminy.</p>' +
+    var h = '<span class="label">Обратная связь</span><h1>Связь с администратором</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Здесь вы можете связаться с администратором: задать вопрос, сообщить об ошибке или пожаловаться, а также предложить идею, как сделать сайт лучше. Все сообщения и идеи читает команда Cheminy.</p>' +
       '<div class="card"><h3>Написать администратору</h3><p class="muted small" style="margin:6px 0 12px">Есть два способа: написать здесь, на сайте, или отправить письмо на почту.</p><div id="msg1"></div>' +
       '<form data-form="fbmsg"><label class="field"><span>Ваше сообщение</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Например: не открывается тема, нашёл ошибку, есть вопрос"></textarea></label>' +
       '<div class="row"><button class="btn" type="submit">Отправить на сайте</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent('Химия с нуля: сообщение администратору') + '&body=' + encodeURIComponent('Здравствуйте!\n\n\n— ' + nm(ME) + ' (' + ME.email + ')') + '">Написать на почту</a></div></form><p class="muted small" style="margin:10px 0 0">Почта администратора: <b>' + ADMIN_MAIL + '</b></p></div>' +
