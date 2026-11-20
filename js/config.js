@@ -9,6 +9,6 @@
   Это публичные значения, они не секретные. Секретный ключ service_role сюда вставлять НЕЛЬЗЯ.
 */
 window.CHEMINY_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: ''
+  SUPABASE_URL: 'https://fjmhsovxothcpryzwimb.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_L0GB5oQKMFlxZh2FFgzEww_AtLke7Pt'
 };
