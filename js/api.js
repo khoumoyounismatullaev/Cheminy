@@ -326,6 +326,7 @@
     };
     A.saveAttempt = function (rec) {
       var db = load(), m = me(db), id = uid();
+      if (m.role === 'student' && !db.reads.some(function (r) { return r.user_id === m.id && r.topic_id === rec.topic_id && r.read_at; })) return fail('Сначала прочитайте тему ' + rec.topic_id + '.');
       db.results.push({ id: id, user_id: m.id, topic_id: rec.topic_id, score: rec.score, total: rec.total, started_at: rec.started_at, finished_at: rec.finished_at, duration_sec: rec.duration_sec, limit_min: rec.limit_min, detail: rec.detail, created_at: rec.finished_at });
       save(); return ok(id);
     };
