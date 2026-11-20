@@ -379,6 +379,8 @@ textarea{resize:vertical;line-height:1.5}
 .langbar button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.04em;padding:5px 10px;border-radius:999px;cursor:pointer}
 .langbar button.on{background:var(--brand);color:#fff}
 .langbar button:not(.on):hover{color:var(--ink)}
+/* на страницах входа переключатель языков опускаем под шапку, чтобы не закрывал «Выбрать роль» */
+body:has(.auth-wrap) .langbar{top:76px}
 @media (max-width:820px){.langbar{top:auto;bottom:14px;right:12px;opacity:.96}.langbar button{padding:6px 11px}}
 
 /* ---------- экзамен: защита, монитор ---------- */
