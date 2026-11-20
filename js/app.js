@@ -51,22 +51,23 @@
       if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur);
       nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
     }
+    nav += nvl('#/profile', 'Профиль', cur);
     var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[r];
     return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + '<span><b>Химия с нуля</b><small>Cheminy</small></span></a>' +
-      '<nav class="nav">' + nav + '</nav><div class="side-foot"><div class="me"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></div><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
+      '<nav class="nav">' + nav + '</nav><div class="side-foot"><a class="me" href="#/profile" title="Профиль">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
       '<main class="main">' + (banner || '') + main + '</main></div>' + ribbon();
   }
   function paint(h) { $app.innerHTML = h; window.scrollTo(0, 0); }
 
   /* ---------- вход и регистрация ---------- */
   function pageSplash() {
-    paint('<div class="mol-bg">' + C.molBg() + '</div><div class="splash" data-act="splashGo">' + C.logo('big', 210) + '<div class="hint">нажми, чтобы продолжить</div></div>' + ribbon());
+    paint('<div class="mol-bg">' + C.molBg() + '</div><div class="splash" data-act="splashGo">' + C.logo('big', 210) + '<div class="hint">нажмите, чтобы продолжить</div></div>' + ribbon());
     clearTimeout(pageSplash.t); pageSplash.t = setTimeout(function () { if (document.querySelector('.splash')) splashGo(); }, 2600);
   }
   function splashGo() { clearTimeout(pageSplash.t); try { sessionStorage.setItem('chem_splash', '1'); } catch (e) {} go('#/role'); }
 
   function pageRole() {
-    paint(authShell('<span class="label">Регистрация</span><h1>Кто ты на сайте?</h1><p class="muted sub">Выбери, кем ты являешься, чтобы продолжить регистрацию.</p>' +
+    paint(authShell('<span class="label">Регистрация</span><h1>Кто вы на сайте?</h1><p class="muted sub">Выберите, кем вы являетесь, чтобы продолжить регистрацию.</p>' +
       '<div class="rolecards"><a class="rolecard" href="#/register/student"><span class="ic">' + C.icons.cap + '</span><h3>Я ученик</h3><p>Хочу учиться, проходить тесты и отслеживать свой прогресс.</p><span class="go">' + C.icons.arrow + '</span></a>' +
       '<a class="rolecard" href="#/register/parent"><span class="ic">' + C.icons.people + '</span><h3>Я родитель</h3><p>Хочу отслеживать успехи ребёнка и получать отчёты.</p><span class="go">' + C.icons.arrow + '</span></a></div>' +
       (API.mode === 'demo' ? '<p class="small muted" style="margin-top:26px">Демо-режим: посмотреть все роли можно <a href="#/demo">здесь</a>.</p>' : '')));
@@ -75,7 +76,7 @@
   function pageRegister(role) {
     var par = role === 'parent', hint = '';
     if (API.mode === 'demo' && par) hint = '<div class="notice info">Демо: код ребёнка Айданы К. — <b class="mono">AID7K2</b>, Рустама К. — <b class="mono">RUS4M9</b>.</div>';
-    paint(authShell('<div class="card authcard"><span class="label">' + (par ? 'Регистрация родителя' : 'Регистрация ученика') + '</span><h2>' + (par ? 'Привет! Создай аккаунт родителя' : 'Привет! Создай аккаунт ученика') + '</h2><p class="muted small">Почта нужна, чтобы подтвердить аккаунт и войти.</p><div id="msg"></div>' + hint +
+    paint(authShell('<div class="card authcard"><span class="label">' + (par ? 'Регистрация родителя' : 'Регистрация ученика') + '</span><h2>' + (par ? 'Здравствуйте! Создайте аккаунт родителя' : 'Здравствуйте! Создайте аккаунт ученика') + '</h2><p class="muted small">Почта нужна, чтобы подтвердить аккаунт и войти.</p><div id="msg"></div>' + hint +
       '<form data-form="register" data-role="' + role + '" autocomplete="on">' +
       '<div class="row"><label class="field"><span>Имя</span><input name="first" required maxlength="60" autocomplete="given-name"></label><label class="field"><span>Фамилия</span><input name="last" required maxlength="60" autocomplete="family-name"></label></div>' +
       '<label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>' +
@@ -94,7 +95,7 @@
       '<p class="small center" style="margin:16px 0 0"><a href="#/forgot">Забыл пароль?</a> · <a href="#/role">Регистрация</a></p></div>'));
   }
   function pageForgot() {
-    paint(authShell('<div class="card authcard"><span class="label">Пароль</span><h2>Восстановление</h2><p class="muted small">Укажи почту, мы отправим ссылку для нового пароля.</p><div id="msg"></div>' +
+    paint(authShell('<div class="card authcard"><span class="label">Пароль</span><h2>Восстановление</h2><p class="muted small">Укажите почту, мы отправим ссылку для нового пароля.</p><div id="msg"></div>' +
       '<form data-form="forgot"><label class="field"><span>Почта</span><input type="email" name="email" required></label><button class="btn block" type="submit">Отправить ссылку</button></form>' +
       '<p class="small center" style="margin:16px 0 0"><a href="#/login">← Назад ко входу</a></p></div>'));
   }
@@ -102,12 +103,12 @@
     paint(authShell('<div class="card authcard"><span class="label">Пароль</span><h2>Новый пароль</h2><div id="msg"></div><form data-form="newpass"><label class="field"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label><button class="btn block" type="submit">Сохранить</button></form></div>', { noLogin: true }));
   }
   function pageConfirm(email) {
-    paint(authShell('<div class="card authcard center"><span class="label">Почти готово</span><h2>Проверь почту</h2><p class="muted">Мы отправили письмо на <b>' + esc(email) + '</b>. Открой его и нажми на ссылку, чтобы подтвердить аккаунт. Если письма нет, загляни в «Спам».</p><a class="btn block" href="#/login">Перейти ко входу</a></div>'));
+    paint(authShell('<div class="card authcard center"><span class="label">Почти готово</span><h2>Проверьте почту</h2><p class="muted">Мы отправили письмо на <b>' + esc(email) + '</b>. Откройте его и нажмите на ссылку, чтобы подтвердить аккаунт. Если письма нет, загляните в «Спам».</p><a class="btn block" href="#/login">Перейти ко входу</a></div>'));
   }
   function pageDemo() {
     var items = [['adm', 'Администратор', 'Хумоюн: все группы, ученики, родители, учителя'], ['tch', 'Учитель', 'Видит только открытую ему группу 105'], ['s1', 'Ученик в группе', 'Айдана К.: темы, тесты, достижения'],
       ['s4', 'Ученик ждёт группу', 'Дилноза Р.: видит только общий раздел'], ['p1', 'Родитель подтверждён', 'Гульнара К.: видит успехи Айданы'], ['p2', 'Родитель ждёт подтверждения', 'Бахтиёр К.: экран ожидания']];
-    paint(authShell('<span class="label">Демо-режим</span><h1>Посмотри сайт глазами любой роли</h1><p class="muted sub">Данные вымышленные и хранятся только в этом браузере. Реальную регистрацию включим после согласия лицея.</p><div class="rolecards" style="max-width:820px;text-align:left">' +
+    paint(authShell('<span class="label">Демо-режим</span><h1>Посмотрите на сайт глазами любой роли</h1><p class="muted sub">Данные вымышленные и хранятся только в этом браузере. Реальную регистрацию включим после согласия лицея.</p><div class="rolecards" style="max-width:820px;text-align:left">' +
       items.map(function (i) { return '<a class="rolecard" style="align-items:flex-start" href="#/demo" data-act="demoLogin" data-id="' + i[0] + '"><h3 style="font-size:20px">' + i[1] + '</h3><p style="margin:2px 0 0">' + i[2] + '</p></a>'; }).join('') + '</div>', { noLogin: false }));
   }
 
@@ -124,10 +125,10 @@
   function studentDash(sid, viewing) {
     var s = pById(sid), pr = prog(sid), total = N * 2, doneN = pr.read.length + pr.tested, link = !viewing;
     var next = null;
-    for (var i = 0; i < N && !next; i++) { var t = T[i]; if (pr.read.indexOf(t.id) < 0) next = { href: '#/topic/' + t.id, text: 'Прочитай тему ' + t.id + ': ' + t.title }; else if (!pr.best[t.id]) next = { href: '#/topic/' + t.id + '/test', text: 'Пройди тест по теме ' + t.id }; }
+    for (var i = 0; i < N && !next; i++) { var t = T[i]; if (pr.read.indexOf(t.id) < 0) next = { href: '#/topic/' + t.id, text: 'Прочитайте тему ' + t.id + ': ' + t.title }; else if (!pr.best[t.id]) next = { href: '#/topic/' + t.id + '/test', text: 'Пройдите тест по теме ' + t.id }; }
     var h = '';
-    if (pr.done) h += '<div class="celebrate">' + C.icons.trophy + ' ' + (viewing ? esc(shortNm(s)) + ' прошёл' : 'Ты прошёл') + ' все темы и тесты. Отличная работа!</div>';
-    h += '<section class="hero"><span class="label">' + (viewing ? 'Кабинет ученика' : 'Личный кабинет') + '</span><h1>' + (viewing ? esc(nm(s)) : 'Привет, ' + esc(s.first_name || 'друг') + '!') + '</h1><p>' +
+    if (pr.done) h += '<div class="celebrate">' + C.icons.trophy + ' ' + (viewing ? esc(shortNm(s)) + ' прошёл' : 'Вы прошли') + ' все темы и тесты. Отличная работа!</div>';
+    h += '<section class="hero"><span class="label">' + (viewing ? 'Кабинет ученика' : 'Личный кабинет') + '</span><h1>' + (viewing ? esc(nm(s)) : 'Здравствуйте, ' + esc(s.first_name || 'друг') + '!') + '</h1><p>' +
       (viewing ? 'Группа ' + esc(gName(s.group_id) || '—') + '.' : 'Группа ' + esc(gName(s.group_id) || '—') + '.') + ' Выполнено ' + doneN + ' из ' + total + ' шагов (чтение темы и тест считаются отдельно).</p><div class="bar"><i style="width:' + pct(doneN, total) + '%"></i></div>' +
       (next && !viewing ? '<p style="margin:18px 0 0"><a class="btn" style="background:#fff;color:#075e51" href="' + next.href + '">Продолжить ' + C.icons.arrow + '</a></p>' : '') + '</section>';
     h += '<div class="stats"><div class="stat"><div class="n">' + pr.read.length + ' <small>из ' + N + '</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">' + pr.tested + ' <small>из ' + N + '</small></div><div class="t">Тестов пройдено</div></div>' +
@@ -141,19 +142,31 @@
       badge(pr.tested >= N, C.icons.trophy, 'Все тесты', 'пройдены все ' + N) + '</div></div>';
     h += '<aside>';
     if (!viewing) h += '<div class="card"><h3>Что дальше</h3><div class="todo" style="margin-top:12px"><span class="dot">' + C.icons.arrow + '</span><div>' + (next ? '<a href="' + next.href + '">' + esc(next.text) + '</a>' : 'Всё выполнено. Можно перечитать темы и улучшить результаты тестов.') + '</div></div></div>';
-    if (s.parent_code) h += '<div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажи этот код родителю при регистрации. Доступ откроется после подтверждения администратором или учителем.</p><div class="code">' + esc(s.parent_code) + '</div></div>';
+    if (s.parent_code) h += '<div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите этот код родителю при регистрации. Доступ откроется после подтверждения администратором или учителем.</p><div class="code">' + esc(s.parent_code) + '</div></div>';
     h += '</aside></div>';
     return h;
+  }
+  function pageProfile() {
+    var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
+    AVATARS.forRole(ME.role).forEach(function (x) { if (!groups[x.group]) { groups[x.group] = []; order.push(x.group); } groups[x.group].push(x); });
+    var h = '<section class="prof-head">' + AVATARS.img(ME, 96) + '<div><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>' +
+      '<div class="card" style="margin-top:22px"><h3>Аватар</h3><p class="muted small" style="margin:6px 0 0">Выберите маскота, который будет показан в вашем профиле.</p>' +
+      order.map(function (g) {
+        return '<div class="avgroup">' + g + '</div><div class="avgrid">' + groups[g].map(function (x) {
+          return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id, role: ME.role }, 76) + '<span>' + x.label + '</span></button>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
+    paint(shell('#/profile', h));
   }
   function pageStudentHome() {
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
     paint(shell('#/', studentDash(ME.id, false)));
   }
   function pendingStudent() {
-    var h = '<section class="hero"><span class="label">Добро пожаловать</span><h1>Привет, ' + esc(ME.first_name || 'друг') + '!</h1><p>Аккаунт создан. Администратор скоро добавит тебя в группу, и откроются темы и тесты. А пока почитай то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>';
+    var h = '<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ' + esc(ME.first_name || 'гость') + '!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>';
     h += '<div class="cols"><div><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted">' + esc(GENERAL.intro) + '</p>' +
       GENERAL.cards.map(function (c) { return '<div class="def" style="margin-bottom:12px"><b>' + esc(c.h) + '</b>' + esc(c.p) + '</div>'; }).join('') + '</div>' +
-      '<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажи его родителю, чтобы он смог следить за твоими успехами.</p><div class="code">' + esc(ME.parent_code || '') + '</div></div></aside></div>';
+      '<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">' + esc(ME.parent_code || '') + '</div></div></aside></div>';
     return h;
   }
 
@@ -181,7 +194,7 @@
     var ok = D.links.some(function (l) { return l.status === 'approved'; });
     var h = '<section class="hero"><span class="label">Кабинет родителя</span><h1>' + (ok ? 'Успехи ребёнка' : 'Ждём подтверждения') + '</h1><p>' +
       (ok ? 'Здесь видно, какие темы прочитаны, как пройдены тесты и когда ребёнок заходил на сайт.' : 'Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.') + '</p></section>';
-    if (!ok) h += '<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия с нуля» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а ты после подтверждения видишь его прогресс и результаты.</p></div>';
+    if (!ok) h += '<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия с нуля» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>';
     paint(shell('#/', h + childrenBlock(ME.id, true)));
   }
 
@@ -205,7 +218,7 @@
     h += '<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
     h += '<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>Вывод</h2><ul>' + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
     h += '<section class="sec" id="s-more"><span class="label">6</span><h2>Дополнительно</h2>' + t.extra.map(function (x) { return '<details class="extra"><summary>' + x.h + '</summary><p>' + x.p + '</p></details>'; }).join('') + '</section>';
-    h += '<div class="done-bar"><div>' + (own ? (isRead ? '<span class="chip ok">Тема отмечена как прочитанная</span>' : '<b>Дочитал до конца?</b><div class="muted small">Отметь тему, чтобы это увидели в кабинете.</div>') : '<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>') +
+    h += '<div class="done-bar"><div>' + (own ? (isRead ? '<span class="chip ok">Тема отмечена как прочитанная</span>' : '<b>Дочитали до конца?</b><div class="muted small">Отметьте тему, чтобы это увидели в кабинете.</div>') : '<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>') +
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" data-act="markRead" data-id="' + tid + '">Отметить прочитанной</button>' : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + '/test">Пройти тест</a></div></div>' +
       '<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>';
     paint(shell('#/topics', h));
@@ -215,7 +228,7 @@
   /* ---------- тесты ---------- */
   function pageTests() {
     var pr = prog(ME.id);
-    var h = '<span class="label">Проверь себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему. Результаты видны в твоём кабинете. Тест можно проходить сколько угодно раз, считается лучший результат.</p><div class="tgrid">' +
+    var h = '<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему. Результаты видны в вашем кабинете. Тест можно проходить сколько угодно раз, считается лучший результат.</p><div class="tgrid">' +
       T.map(function (t) {
         var b = pr.best[t.id];
         return '<a class="tcard" href="#/topic/' + t.id + '/test"><span class="num">ТЕСТ ' + t.id + '</span><h3>' + t.title + '</h3><p>' + t.test.length + ' вопросов</p><div class="chips">' + (b ? '<span class="chip ' + (b.score === b.total ? 'ok' : 'brand') + '">лучший: ' + b.score + ' из ' + b.total + '</span><span class="chip">попыток: ' + pr.att[t.id] + '</span>' : '<span class="chip">ещё не проходил</span>') + '</div></a>';
@@ -229,9 +242,9 @@
     if (quiz.fin) {
       var wrong = [], score = 0;
       t.test.forEach(function (q, i) { if (quiz.picks[i] === q.a) score++; else wrong.push({ q: i, p: quiz.picks[i] }); });
-      h += '<div class="card quiz"><span class="label">Результат</span><div class="score">' + score + '<small> из ' + t.test.length + '</small></div><p class="muted">' + (score === t.test.length ? 'Без ошибок. Отлично!' : score >= 3 ? 'Хороший результат. Разбери ошибки ниже.' : 'Перечитай тему и попробуй ещё раз.') + '</p>' +
-        (ME.role !== 'student' ? '<div class="notice info">Результат не сохраняется, потому что ты не ученик.</div>' : '') +
-        wrong.map(function (w) { var q = t.test[w.q]; return '<div class="explain"><b>' + q.q + '</b><div class="wrongq">Твой ответ: ' + q.o[w.p] + '<br>Верно: <b>' + q.o[q.a] + '</b></div>' + q.e + '</div>'; }).join('') +
+      h += '<div class="card quiz"><span class="label">Результат</span><div class="score">' + score + '<small> из ' + t.test.length + '</small></div><p class="muted">' + (score === t.test.length ? 'Без ошибок. Отлично!' : score >= 3 ? 'Хороший результат. Разберите ошибки ниже.' : 'Перечитайте тему и попробуйте ещё раз.') + '</p>' +
+        (ME.role !== 'student' ? '<div class="notice info">Результат не сохраняется, потому что вы не ученик.</div>' : '') +
+        wrong.map(function (w) { var q = t.test[w.q]; return '<div class="explain"><b>' + q.q + '</b><div class="wrongq">Ваш ответ: ' + q.o[w.p] + '<br>Верно: <b>' + q.o[q.a] + '</b></div>' + q.e + '</div>'; }).join('') +
         '<div class="row" style="margin-top:14px"><button class="btn" data-act="restart">Пройти ещё раз</button><a class="btn ghost" href="#/topic/' + tid + '">К теме</a><a class="btn ghost" href="#/">В кабинет</a></div></div>';
       paint(shell('#/tests', h));
       if (ME.role === 'student' && !quiz.saved) {
@@ -276,7 +289,7 @@
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
     var h = '<span class="label">' + (ME.role === 'admin' ? 'Панель администратора' : 'Панель учителя') + '</span><h1>Ученики</h1>';
     if (unassigned.length) {
-      h += '<div class="card hl" style="margin:18px 0"><h3>Новые ученики без группы (' + unassigned.length + ')</h3>' + (D.groups.length ? '' : '<div class="notice info" style="margin-top:12px">Сначала создай группу в разделе «Группы».</div>') +
+      h += '<div class="card hl" style="margin:18px 0"><h3>Новые ученики без группы (' + unassigned.length + ')</h3>' + (D.groups.length ? '' : '<div class="notice info" style="margin-top:12px">Сначала создайте группу в разделе «Группы».</div>') +
         unassigned.map(function (s) { return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + '</div></div><div class="acts"><span class="muted small">почта подтверждена</span><select aria-label="Группа">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '"' + (D.groups.length ? '' : ' disabled') + '>Добавить</button></div></div>'; }).join('') + '</div>';
     }
     h += '<div class="card" style="margin-top:18px"><div class="toolbar"><input id="fq" type="search" placeholder="Поиск по имени или почте" value="' + esc(filt.q) + '"><select id="fg"><option value="">Все группы</option>' + opts + '<option value="none"' + (filt.g === 'none' ? ' selected' : '') + '>Без группы</option></select><select id="fs"><option value="name">По имени</option><option value="seen"' + (filt.sort === 'seen' ? ' selected' : '') + '>Давно не заходили</option><option value="read"' + (filt.sort === 'read' ? ' selected' : '') + '>Больше прочитано</option></select></div>' +
@@ -307,7 +320,7 @@
     D.groups.forEach(function (g) {
       var ms = studentsOnly().filter(function (s) { return s.group_id === g.id; });
       h += '<div class="card"><div class="sec-h" style="margin:0 0 8px"><h3>Группа ' + esc(g.name) + '</h3><span class="muted small">' + ms.length + ' ' + C.plural(ms.length, ['ученик', 'ученика', 'учеников']) + '</span></div>' +
-        (ms.length ? ms.map(function (s) { return '<div class="listrow"><span>' + esc(nm(s)) + '</span><span class="acts"><a class="btn sm ghost" href="#/view/student/' + s.id + '">Открыть</a><button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + '">Убрать из группы</button></span></div>'; }).join('') : '<p class="muted small" style="margin:0">В группе пока никого нет. Добавь учеников в разделе «Ученики».</p>') + '</div>';
+        (ms.length ? ms.map(function (s) { return '<div class="listrow"><span>' + esc(nm(s)) + '</span><span class="acts"><a class="btn sm ghost" href="#/view/student/' + s.id + '">Открыть</a><button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + '">Убрать из группы</button></span></div>'; }).join('') : '<p class="muted small" style="margin:0">В группе пока никого нет. Добавьте учеников в разделе «Ученики».</p>') + '</div>';
     });
     paint(shell('#/admin/groups', h));
   }
@@ -368,6 +381,7 @@
     }
     if (a === 'demo' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
+    if (a === 'profile') return pageProfile();
     if (a === 'topics' || a === 'topic' || a === 'tests') {
       if (!canStudy(ME)) return go('#/');
       if (a === 'topics') return pageTopics();
@@ -404,6 +418,7 @@
   /* ---------- действия ---------- */
   var acts = {
     splashGo: splashGo,
+    setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast('Аватар изменён'); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
     logout: function () { API.signOut().then(function () { ME = null; D = null; quiz = null; try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     demoLogin: function (el) { API.loginAs(el.dataset.id).then(function () { return init(true); }).then(function () { go('#/'); }); },
@@ -428,7 +443,7 @@
           return init(true).then(function () { go('#/'); });
         });
       };
-      (role === 'parent' ? API.checkChildCode(code).then(function (ok) { if (!ok) throw new Error('Код ребёнка не найден. Проверь код в кабинете ученика.'); }) : Promise.resolve()).then(go1).catch(function (e) { msg(esc(API.niceError(e))); });
+      (role === 'parent' ? API.checkChildCode(code).then(function (ok) { if (!ok) throw new Error('Код ребёнка не найден. Проверьте код в кабинете ученика.'); }) : Promise.resolve()).then(go1).catch(function (e) { msg(esc(API.niceError(e))); });
     },
     forgot: function (f) { API.resetPassword(f.get('email')).then(function () { msg('Если такая почта есть, мы отправили на неё письмо со ссылкой.', 'ok'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     newpass: function (f) { API.updatePassword(f.get('password')).then(function () { recovery = false; return init(true); }).then(function () { go('#/'); toast('Пароль изменён'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
@@ -436,7 +451,7 @@
     group: function (f) { API.createGroup(f.get('name')).then(refresh).then(function () { toast('Группа создана'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     teacher: function (f, form) {
       var gids = Array.prototype.map.call(form.querySelectorAll('input[name=g]:checked'), function (x) { return x.value; }), all = !!form.querySelector('input[name=all]:checked');
-      if (!all && !gids.length) return msg('Выбери группы или «Все группы».');
+      if (!all && !gids.length) return msg('Выберите группы или «Все группы».');
       API.addTeacher(f.get('email'), all, gids).then(refresh).then(function () { toast('Учитель добавлен'); }).catch(function (e) { msg(esc(API.niceError(e))); });
     }
   };

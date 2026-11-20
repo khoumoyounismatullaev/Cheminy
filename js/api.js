@@ -12,13 +12,13 @@
   function niceError(err) {
     var m = String((err && err.message) || err || '');
     if (/Invalid login/i.test(m)) return 'Неверная почта или пароль.';
-    if (/not confirmed/i.test(m)) return 'Почта ещё не подтверждена. Открой письмо и нажми на ссылку в нём.';
-    if (/already registered|already been registered/i.test(m)) return 'Эта почта уже зарегистрирована. Попробуй войти.';
+    if (/not confirmed/i.test(m)) return 'Почта ещё не подтверждена. Откройте письмо и нажмите на ссылку в нём.';
+    if (/already registered|already been registered/i.test(m)) return 'Эта почта уже зарегистрирована. Попробуйте войти.';
     if (/at least|weak/i.test(m)) return 'Пароль слишком простой. Нужно минимум 8 символов.';
-    if (/rate limit|too many|security purposes/i.test(m)) return 'Слишком много попыток или писем. Подожди несколько минут и попробуй снова.';
-    if (/valid email|invalid format/i.test(m)) return 'Проверь адрес почты.';
-    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Нет связи с сервером. Проверь интернет.';
-    return m || 'Что-то пошло не так. Попробуй ещё раз.';
+    if (/rate limit|too many|security purposes/i.test(m)) return 'Слишком много попыток или писем. Подождите несколько минут и попробуйте снова.';
+    if (/valid email|invalid format/i.test(m)) return 'Проверьте адрес почты.';
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Нет связи с сервером. Проверьте интернет.';
+    return m || 'Что-то пошло не так. Попробуйте ещё раз.';
   }
   API.niceError = niceError;
 
@@ -96,17 +96,17 @@
     };
     A.signIn = function (email) {
       var db = load(), m = db.profiles.filter(function (p) { return p.email === String(email).trim().toLowerCase(); })[0];
-      if (!m) return fail('В демо-режиме можно войти только под демо-аккаунтом или под тем, кого ты сам зарегистрировал.');
+      if (!m) return fail('В демо-режиме можно войти только под демо-аккаунтом или под тем, кого вы сами зарегистрировали.');
       db.session = m.id; save(); return ok();
     };
     A.loginAs = function (id) { var db = load(); db.session = id; save(); return ok(); };
     A.signUp = function (o) {
       var db = load(), mail = String(o.email).trim().toLowerCase();
-      if (db.profiles.some(function (p) { return p.email === mail; })) return fail('Эта почта уже зарегистрирована. Попробуй войти.');
+      if (db.profiles.some(function (p) { return p.email === mail; })) return fail('Эта почта уже зарегистрирована. Попробуйте войти.');
       var role = o.role === 'parent' ? 'parent' : 'student', sid = null;
       if (role === 'parent' && o.childCode) {
         var st = db.profiles.filter(function (p) { return p.role === 'student' && p.parent_code === String(o.childCode).trim().toUpperCase(); })[0];
-        if (!st) return fail('Код ребёнка не найден. Проверь код в кабинете ученика.');
+        if (!st) return fail('Код ребёнка не найден. Проверьте код в кабинете ученика.');
         sid = st.id;
       }
       var id = uid(), p = { id: id, role: role, first_name: o.first, last_name: o.last, email: mail, group_id: null, teacher_all: false, parent_code: role === 'student' ? genCode(db) : null, last_seen: new Date().toISOString(), created_at: new Date().toISOString() };
@@ -174,10 +174,11 @@
     };
     A.createGroup = function (name) {
       var db = load(); name = String(name).trim();
-      if (!name) return fail('Введи название группы.');
+      if (!name) return fail('Введите название группы.');
       if (db.groups.some(function (g) { return g.name.toLowerCase() === name.toLowerCase(); })) return fail('Группа с таким названием уже есть.');
       db.groups.push({ id: uid(), name: name, created_at: new Date().toISOString() }); save(); return ok();
     };
+    A.setAvatar = function (id) { var db = load(), m = me(db); if (!m) return fail('Войдите в аккаунт.'); m.avatar = String(id || '').slice(0, 30); save(); return ok(); };
     A.setGroup = function (sid, gid) {
       var db = load(), s = db.profiles.filter(function (p) { return p.id === sid; })[0]; if (s) s.group_id = gid || null; save(); return ok();
     };
@@ -193,7 +194,7 @@
     };
     A.addTeacher = function (email, all, gids) {
       var db = load(); email = String(email).trim().toLowerCase();
-      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Проверь адрес почты.');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Проверьте адрес почты.');
       var ex = db.profiles.filter(function (p) { return p.email === email; })[0];
       if (ex && ex.role !== 'teacher') return fail('Этот человек уже зарегистрирован как ' + (ex.role === 'admin' ? 'администратор' : 'ученик или родитель') + '. Для учителя нужна новая почта.');
       if (ex) {
@@ -223,7 +224,7 @@
         if (window.supabase) return res();
         var s = document.createElement('script');
         s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
-        s.onload = res; s.onerror = function () { rej(new Error('Не удалось загрузить библиотеку Supabase. Проверь интернет.')); };
+        s.onload = res; s.onerror = function () { rej(new Error('Не удалось загрузить библиотеку Supabase. Проверьте интернет.')); };
         document.head.appendChild(s);
       });
     }
@@ -253,7 +254,7 @@
         options: { emailRedirectTo: authCallbackUrl(), data: { role: o.role, first_name: o.first, last_name: o.last, child_code: o.childCode || '' } }
       }).then(function (r) {
         var d = chk(r);
-        if (d.user && d.user.identities && d.user.identities.length === 0) throw new Error('Эта почта уже зарегистрирована. Попробуй войти.');
+        if (d.user && d.user.identities && d.user.identities.length === 0) throw new Error('Эта почта уже зарегистрирована. Попробуйте войти.');
         return { needConfirm: !d.session };
       });
     };
@@ -295,12 +296,13 @@
       });
     };
     A.createGroup = function (name) {
-      name = String(name).trim(); if (!name) return Promise.reject(new Error('Введи название группы.'));
+      name = String(name).trim(); if (!name) return Promise.reject(new Error('Введите название группы.'));
       return sb.from('groups').insert({ name: name }).then(function (r) {
         if (r.error && r.error.code === '23505') throw new Error('Группа с таким названием уже есть.');
         chk(r);
       });
     };
+    A.setAvatar = function (id) { return sb.rpc('set_avatar', { p_avatar: String(id || '').slice(0, 30) }).then(function (r) { chk(r); }); };
     A.setGroup = function (sid, gid) { return sb.from('profiles').update({ group_id: gid || null }).eq('id', sid).then(function (r) { chk(r); }); };
     A.decideLink = function (id, status) { return sb.from('parent_links').update({ status: status }).eq('id', id).then(function (r) { chk(r); }); };
     A.requestChild = function (code) {
