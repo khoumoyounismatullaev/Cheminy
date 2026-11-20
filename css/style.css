@@ -340,3 +340,9 @@ textarea{resize:vertical;line-height:1.5}
 .mb-lock{font-size:12px;padding:0 12px 8px;opacity:.85}
 @media (max-width:640px){.mb-vol{display:none}.musicbar{bottom:60px}}
 .mdlg{position:fixed;inset:0;background:rgba(10,30,28,.55);z-index:80;display:grid;place-items:center;padding:16px}.mdlg-in{max-width:420px}
+/* экзамены и журнал */
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}
+.exq{display:flex;gap:8px;align-items:center}.exq b{min-width:24px}.exq select{min-height:40px}
+.jt th,.jt td{white-space:nowrap}.jt tr.me td{background:var(--mint)}
+.resq{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;font-weight:700;font-size:13px;background:#e3e8e7}
+.resq.ok{background:var(--good);color:#fff}.resq.no{background:var(--bad,#d14b3a);color:#fff}

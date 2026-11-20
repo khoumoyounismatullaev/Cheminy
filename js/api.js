@@ -64,6 +64,16 @@
           { id: 'f1', user_id: 's2', kind: 'idea', text: 'Добавить таблицу Менделеева с цветами по блокам в каждую тему.', author: 'Рустам Каюмов', proposal: true, status: 'new', created_at: ago(2) },
           { id: 'f2', user_id: 's1', kind: 'message', text: 'Здравствуйте! Не получается открыть тему 3 с телефона.', author: 'Айдана Каримова', proposal: false, status: 'new', created_at: ago(0, 5) }
         ],
+        exams: [
+          { id: 'x1', group_id: g, teacher_id: 'tch', title: 'Контрольная: строение атома', exam_date: dstr(-6), exam_time: '15:00', minutes: 40, pdf_url: '', n_closed: 6, n_open: 2, published: true, created_at: ago(8) },
+          { id: 'x2', group_id: g, teacher_id: 'tch', title: 'Экзамен: периодический закон', exam_date: dstr(3), exam_time: '16:00', minutes: 60, pdf_url: '', n_closed: 5, n_open: 1, published: false, created_at: ago(1) }
+        ],
+        exam_keys: { x1: { closed: ['A', 'C', 'B', 'D', 'A', 'B'], open: [['3'], ['1s2 2s2 2p6', '1s²2s²2p⁶']] }, x2: { closed: ['B', 'B', 'A', 'C', 'D'], open: [['16']] } },
+        exam_attempts: [
+          { id: 'xa1', exam_id: 'x1', user_id: 's1', answers: { c: ['A', 'C', 'B', 'A', 'A', 'B'], o: ['3', '1s2 2s2 2p6'] }, score: 7, total: 8, started_at: ago(7, 1), finished_at: ago(7), detail: null },
+          { id: 'xa2', exam_id: 'x1', user_id: 's2', answers: { c: ['A', 'B', 'B', 'D', 'C', 'B'], o: ['2', ''] }, score: 4, total: 8, started_at: ago(7, 1), finished_at: ago(7), detail: null },
+          { id: 'xa3', exam_id: 'x1', user_id: 's3', answers: { c: ['B', 'A', 'C', 'D', 'C', 'A'], o: ['', ''] }, score: 1, total: 8, started_at: ago(7, 1), finished_at: ago(7), detail: null }
+        ],
         goals: [
           { id: 'g1', user_id: 's1', day: dstr(2), time: '18:00', text: 'Прочитать тему 4 и пройти тест', done: false, timer: false, created_at: ago(1) },
           { id: 'g2', user_id: 's1', day: dstr(5), time: '', text: 'Повторить квантовые числа', done: false, timer: false, created_at: ago(1) }
@@ -85,6 +95,7 @@
       if (!mem.settings) mem.settings = { test_minutes: 70 };
       if (!mem.feedback) { mem.feedback = []; mem.votes = []; }
       if (!mem.goals) mem.goals = [];
+      if (!mem.exams) { mem.exams = []; mem.exam_keys = {}; mem.exam_attempts = []; }
       return mem;
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
@@ -139,7 +150,7 @@
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
-      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [], goals: [] };
+      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [] };
       if (!m) return ok(out);
       out.feedback = m.role === 'admin' ? db.feedback : db.feedback.filter(function (f) { return f.user_id === m.id || f.proposal; });
       out.votes = db.votes;
@@ -169,7 +180,49 @@
         out.reads = db.reads.filter(function (r) { return vis.indexOf(r.user_id) >= 0; });
         out.results = db.results.filter(function (r) { return vis.indexOf(r.user_id) >= 0; });
       }
+      var xg = m.role === 'admin' ? db.groups.map(function (g) { return g.id; }) : m.role === 'teacher' ? teacherGroups(db, m) : m.role === 'student' ? [m.group_id] : db.profiles.filter(function (p) { return studentIds.indexOf(p.id) >= 0; }).map(function (p) { return p.group_id; });
+      var staff = m.role === 'admin' || m.role === 'teacher', seeIds = staff ? db.profiles.map(function (p) { return p.id; }) : studentIds.concat([m.id]);
+      out.exams = db.exams.filter(function (e) { return xg.indexOf(e.group_id) >= 0; });
+      db.exam_attempts.forEach(function (a) { if (!a.detail) { var e = db.exams.filter(function (x) { return x.id === a.exam_id; })[0]; if (e) gradeExam(e, db.exam_keys[e.id], a); } });
+      var pubIds = db.exams.filter(function (e) { return e.published; }).map(function (e) { return e.id; });
+      out.examDone = db.exam_attempts.filter(function (a) { return seeIds.indexOf(a.user_id) >= 0 && out.exams.some(function (e) { return e.id === a.exam_id; }); }).map(function (a) { return { exam_id: a.exam_id, user_id: a.user_id }; });
+      out.examAttempts = db.exam_attempts.filter(function (a) { return seeIds.indexOf(a.user_id) >= 0 && out.exams.some(function (e) { return e.id === a.exam_id; }) && (staff || pubIds.indexOf(a.exam_id) >= 0); });
+      out.journal = db.exam_attempts.filter(function (a) { return pubIds.indexOf(a.exam_id) >= 0 && out.exams.some(function (e) { return e.id === a.exam_id; }); }).map(function (a) { var p = db.profiles.filter(function (x) { return x.id === a.user_id; })[0] || {}; return { exam_id: a.exam_id, user_id: a.user_id, pct: a.total ? Math.round(a.score * 1000 / a.total) / 10 : 0, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), avatar: p.avatar || null, group_id: p.group_id }; });
       return ok(JSON.parse(JSON.stringify(out)));
+    };
+
+    function gradeExam(e, key, a) {
+      var det = [], sc = 0, T = window.TESTS, i;
+      for (i = 0; i < e.n_closed; i++) { var g = String((a.answers.c || [])[i] || '').toUpperCase(), c = key.closed[i] || '', okc = !!g && g === String(c).toUpperCase(); det.push({ k: 'c', n: i + 1, given: g, correct: c, ok: okc }); if (okc) sc++; }
+      for (i = 0; i < e.n_open; i++) { var go = (a.answers.o || [])[i] || '', acc = key.open[i] || [], oko = !!go && T.matches(go, acc); det.push({ k: 'o', n: i + 1, given: go, correct: acc[0] || '', ok: oko }); if (oko) sc++; }
+      a.detail = det; a.score = sc; a.total = det.length; return a;
+    }
+    A.saveExam = function (o) {
+      var db = load(), m = me(db), title = String(o.title || '').trim();
+      if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail('Нет доступа.');
+      if (!title) return fail('Введите название.'); if (!o.group_id) return fail('Выберите группу.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return fail('Укажите дату.');
+      var e = o.id && db.exams.filter(function (x) { return x.id === o.id; })[0];
+      if (e && e.published) return fail('Экзамен опубликован, менять его нельзя.');
+      if (!e) { e = { id: uid(), teacher_id: m.id, published: false, created_at: new Date().toISOString() }; db.exams.push(e); }
+      e.group_id = o.group_id; e.title = title.slice(0, 120); e.exam_date = o.exam_date; e.exam_time = o.exam_time || ''; e.minutes = Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)); e.pdf_url = String(o.pdf_url || '').trim().slice(0, 500);
+      e.n_closed = o.closed.length; e.n_open = o.open.length; db.exam_keys[e.id] = { closed: o.closed, open: o.open };
+      save(); return ok(e.id);
+    };
+    A.getExamKey = function (id) { var db = load(), m = me(db); if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail('Нет доступа.'); return ok(db.exam_keys[id] || { closed: [], open: [] }); };
+    A.deleteExam = function (id) { var db = load(); db.exams = db.exams.filter(function (e) { return e.id !== id; }); db.exam_attempts = db.exam_attempts.filter(function (a) { return a.exam_id !== id; }); delete db.exam_keys[id]; save(); return ok(); };
+    A.publishExam = function (id, on) { var db = load(), e = db.exams.filter(function (x) { return x.id === id; })[0]; if (e) e.published = !!on; save(); return ok(); };
+    A.submitExam = function (id, answers, started) {
+      var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0];
+      if (!m || m.role !== 'student' || !e || e.group_id !== m.group_id) return fail('Нет доступа.');
+      if (e.published) return fail('Экзамен уже закрыт.');
+      if (db.exam_attempts.some(function (a) { return a.exam_id === id && a.user_id === m.id; })) return fail('Вы уже сдали этот экзамен.');
+      var a = gradeExam(e, db.exam_keys[id], { id: uid(), exam_id: id, user_id: m.id, answers: answers, started_at: started, finished_at: new Date().toISOString() });
+      db.exam_attempts.push(a); save(); return ok(a.id);
+    };
+    A.setExamItem = function (aid, idx, val) {
+      var db = load(), a = db.exam_attempts.filter(function (x) { return x.id === aid; })[0], m = me(db); if (!a || !m || (m.role !== 'teacher' && m.role !== 'admin')) return fail('Нет доступа.');
+      a.detail[idx].ok = !!val; a.score = a.detail.filter(function (d) { return d.ok; }).length; save(); return ok();
     };
 
     A.openTopic = function (tid) {
@@ -348,7 +401,7 @@
 
     A.loadAll = function () {
       return A.session().then(function (me) {
-        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 }, feedback: [], votes: [], goals: [] };
+        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [] };
         if (!me) return out;
         var q = function (t, o) { var x = sb.from(t).select('*'); return o ? o(x) : x; };
         return Promise.all([
@@ -356,11 +409,14 @@
           q('test_results', function (x) { return x.order('created_at', { ascending: false }).limit(1000); }),
           q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle(),
           sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(500), sb.from('feedback_votes').select('*'),
-          sb.from('goals').select('*').order('day', { ascending: true }).limit(2000)
+          sb.from('goals').select('*').order('day', { ascending: true }).limit(2000),
+          sb.from('exams').select('*').order('exam_date', { ascending: false }).limit(300), sb.from('exam_attempts').select('*').limit(3000), sb.rpc('exam_status'), sb.rpc('exam_journal')
         ]).then(function (r) {
           out.profiles = chk(r[0]); out.groups = chk(r[1]); out.links = chk(r[2]); out.reads = chk(r[3]); out.results = chk(r[4]);
           out.teacherGroups = chk(r[5]); out.invites = chk(r[6]).map(function (i) { return { email: i.email, all_groups: i.all_groups, group_ids: i.group_ids }; });
           out.feedback = (r[8] && r[8].data) || []; out.votes = (r[9] && r[9].data) || []; out.goals = ((r[10] && r[10].data) || []).map(function (g) { return Object.assign({}, g, { time: g.time || '' }); });
+          out.exams = ((r[11] && r[11].data) || []).map(function (e) { return Object.assign({}, e, { exam_time: e.exam_time || '' }); });
+          out.examAttempts = (r[12] && r[12].data) || []; out.examDone = (r[13] && r[13].data) || []; out.journal = (r[14] && r[14].data) || [];
           var st = r[7] && r[7].data; if (st && st.value) out.settings.test_minutes = parseInt(st.value, 10) || 70;
           return out;
         });
@@ -409,6 +465,20 @@
         });
       });
     };
+    A.saveExam = function (o) {
+      var title = String(o.title || '').trim(); if (!title) return Promise.reject(new Error('Введите название.')); if (!o.group_id) return Promise.reject(new Error('Выберите группу.'));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return Promise.reject(new Error('Укажите дату.'));
+      return A.session().then(function (m) {
+        var row = { group_id: o.group_id, title: title.slice(0, 120), exam_date: o.exam_date, exam_time: /^\d{2}:\d{2}$/.test(o.exam_time || '') ? o.exam_time : null, minutes: Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)), pdf_url: String(o.pdf_url || '').trim().slice(0, 500) || null, n_closed: o.closed.length, n_open: o.open.length };
+        var p = o.id ? sb.from('exams').update(row).eq('id', o.id).select('id').single() : sb.from('exams').insert(Object.assign({ teacher_id: m.id }, row)).select('id').single();
+        return p.then(function (r) { var id = chk(r).id; return sb.from('exam_keys').upsert({ exam_id: id, closed: o.closed, open: o.open }).then(function (k) { chk(k); return id; }); });
+      });
+    };
+    A.getExamKey = function (id) { return sb.from('exam_keys').select('*').eq('exam_id', id).maybeSingle().then(function (r) { var d = chk(r); return d ? { closed: d.closed, open: d.open } : { closed: [], open: [] }; }); };
+    A.deleteExam = function (id) { return sb.from('exams').delete().eq('id', id).then(function (r) { chk(r); }); };
+    A.publishExam = function (id, on) { return sb.from('exams').update({ published: !!on }).eq('id', id).then(function (r) { chk(r); }); };
+    A.submitExam = function (id, answers, started) { return sb.rpc('submit_exam', { p_exam: id, p_answers: answers, p_started: started }).then(function (r) { return chk(r); }); };
+    A.setExamItem = function (aid, idx, val) { return sb.rpc('set_exam_item', { p_attempt: aid, p_index: idx, p_ok: !!val }).then(function (r) { chk(r); }); };
     A.addGoal = function (o) {
       var text = String(o.text || '').trim(); if (!text) return Promise.reject(new Error('Напишите цель.'));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return Promise.reject(new Error('Выберите день.'));
