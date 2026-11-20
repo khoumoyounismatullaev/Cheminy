@@ -289,3 +289,4 @@ a.me:hover{background:var(--surface2)}
 .rp{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:4px}
 .rp.right{background:var(--good-bg);border-color:var(--good)}.rp.wrong{background:var(--bad-bg);border-color:var(--bad)}
 .rpl{font-size:13px;font-weight:800;color:var(--muted)}
+.ro em:first-of-type{margin-left:auto}.ro em+em{margin-left:10px}
