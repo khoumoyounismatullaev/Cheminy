@@ -103,9 +103,12 @@
       };
       return db;
     }
+    /* Демо-данные общие для всего браузера, а вошедший пользователь свой в каждой вкладке: так в одном браузере можно открыть две вкладки (учитель и ученик) и увидеть всё вживую. */
+    var lastRaw = null;
     function load() {
-      if (mem) return mem;
-      try { var s = localStorage.getItem(KEY); if (s) mem = JSON.parse(s); } catch (e) {}
+      var raw = null; try { raw = localStorage.getItem(KEY); } catch (e) {}
+      if (mem && (raw === lastRaw || raw == null)) return mem;
+      if (raw) { try { mem = JSON.parse(raw); lastRaw = raw; } catch (e) {} }
       if (!mem) mem = seed();
       if (!mem.settings) mem.settings = { test_minutes: 70 };
       if (!mem.feedback) { mem.feedback = []; mem.votes = []; }
@@ -114,10 +117,25 @@
       if (!mem.dm_threads) { mem.dm_threads = []; mem.dm_messages = []; }
       if (!mem.messages) { mem.messages = []; mem.mutes = []; }
       if (!mem.exams) { mem.exams = []; mem.exam_keys = {}; mem.exam_attempts = []; }
+      if (!mem.exam_events) mem.exam_events = [];
+      if (!mem.exam_live) mem.exam_live = {};
+      mem.exams.forEach(exNorm);
       return mem;
     }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
-    function me(db) { return db.profiles.filter(function (p) { return p.id === db.session; })[0] || null; }
+    function exNorm(e) {
+      if (!e.status) e.status = e.published ? 'ended' : 'draft';
+      if (!e.lang) e.lang = 'ru';
+      if (!e.absent) e.absent = [];
+      if (e.extra_min == null) e.extra_min = 0;
+      return e;
+    }
+    function exEnds(e) { return e.started_at ? new Date(e.started_at).getTime() + ((e.minutes || 0) + (e.extra_min || 0)) * 60000 : 0; }
+    /* экзамен заканчивается сам, когда вышло время (небольшой запас на отправку ответов) */
+    function exTick(db) { var ch = false; db.exams.forEach(function (e) { if (e.status === 'live' && Date.now() > exEnds(e) + 60000) { e.status = 'ended'; ch = true; } }); if (ch) save(); }
+    function save() { try { lastRaw = JSON.stringify(mem); localStorage.setItem(KEY, lastRaw); } catch (e) {} }
+    function sidOf(db) { var s = null; try { s = sessionStorage.getItem('cheminy_sid'); } catch (e) {} return s != null ? (s || null) : db.session; }
+    function setSess(db, id) { db.session = id; try { sessionStorage.setItem('cheminy_sid', id || ''); } catch (e) {} }
+    function me(db) { var sid = sidOf(db); return db.profiles.filter(function (p) { return p.id === sid; })[0] || null; }
     function ok(v) { return Promise.resolve(v); }
     function fail(m) { return Promise.reject(new Error(m)); }
     function genCode(db) {
@@ -146,10 +164,10 @@
       return hashPw(mail, String(pw || '')).then(function (h) {
         var db = load(), m = db.profiles.filter(function (p) { return p.email === mail; })[0];
         if (!m || !db.creds || db.creds[m.id] !== h) throw new Error(__('Неверная почта или пароль.'));
-        db.session = m.id; save();
+        setSess(db, m.id); save();
       });
     };
-    A.loginAs = function (id) { var db = load(); db.session = id; save(); return ok(); };
+    A.loginAs = function (id) { var db = load(); setSess(db, id); save(); return ok(); };
     A.signUp = function (o) {
       var mail0 = String(o.email).trim().toLowerCase();
       if (String(o.password || '').length < 8) return fail(__('Пароль: минимум 8 символов.'));
@@ -170,13 +188,13 @@
       db.profiles.push(p);
       if (sid) db.links.push({ id: uid(), parent_id: id, student_id: sid, status: 'pending', created_at: new Date().toISOString() });
       if (!db.creds) db.creds = {}; db.creds[id] = h;
-      db.session = id; save();
+      setSess(db, id); save();
       return ok({ needConfirm: false });
     };
     A.checkChildCode = function (code) {
       var db = load(); return ok(db.profiles.some(function (p) { return p.role === 'student' && p.parent_code === String(code).trim().toUpperCase(); }));
     };
-    A.signOut = function () { var db = load(); db.session = null; save(); return ok(); };
+    A.signOut = function () { var db = load(); setSess(db, null); save(); return ok(); };
     A.resetPassword = function () { return fail(__('Письма пока не отправляются: почта сайта ещё не подключена.')); };
     A.updatePassword = function () { return ok(); };
 
@@ -214,12 +232,20 @@
       }
       var xg = m.role === 'admin' ? db.groups.map(function (g) { return g.id; }) : m.role === 'teacher' ? teacherGroups(db, m) : m.role === 'student' ? [m.group_id] : db.profiles.filter(function (p) { return studentIds.indexOf(p.id) >= 0; }).map(function (p) { return p.group_id; });
       var staff = m.role === 'admin' || m.role === 'teacher', seeIds = staff ? db.profiles.map(function (p) { return p.id; }) : studentIds.concat([m.id]);
-      out.exams = db.exams.filter(function (e) { return xg.indexOf(e.group_id) >= 0; });
+      exTick(db);
+      out.exams = db.exams.filter(function (e) { return xg.indexOf(e.group_id) >= 0; }).map(function (e) {
+        var c = Object.assign({}, e); if (!staff) c.absent = (e.absent || []).filter(function (x) { return seeIds.indexOf(x) >= 0; });
+        if (e.started_at) c.ends_at = new Date(exEnds(e)).toISOString(); c.now = new Date().toISOString(); return c;
+      });
       db.exam_attempts.forEach(function (a) { if (!a.detail) { var e = db.exams.filter(function (x) { return x.id === a.exam_id; })[0]; if (e) gradeExam(e, db.exam_keys[e.id], a); } });
       var pubIds = db.exams.filter(function (e) { return e.published; }).map(function (e) { return e.id; });
       out.examDone = db.exam_attempts.filter(function (a) { return seeIds.indexOf(a.user_id) >= 0 && out.exams.some(function (e) { return e.id === a.exam_id; }); }).map(function (a) { return { exam_id: a.exam_id, user_id: a.user_id }; });
       out.examAttempts = db.exam_attempts.filter(function (a) { return seeIds.indexOf(a.user_id) >= 0 && out.exams.some(function (e) { return e.id === a.exam_id; }) && (staff || pubIds.indexOf(a.exam_id) >= 0); });
       out.journal = db.exam_attempts.filter(function (a) { return pubIds.indexOf(a.exam_id) >= 0 && out.exams.some(function (e) { return e.id === a.exam_id; }); }).map(function (a) { var p = db.profiles.filter(function (x) { return x.id === a.user_id; })[0] || {}; return { exam_id: a.exam_id, user_id: a.user_id, pct: a.total ? Math.round(a.score * 1000 / a.total) / 10 : 0, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), avatar: p.avatar || null, group_id: p.group_id }; });
+      db.exams.forEach(function (e) {
+        if (!e.published || !out.exams.some(function (x) { return x.id === e.id; })) return;
+        (e.absent || []).forEach(function (uid) { var p = db.profiles.filter(function (x) { return x.id === uid; })[0]; if (!p) return; out.journal.push({ exam_id: e.id, user_id: uid, pct: 0, absent: true, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), avatar: p.avatar || null, group_id: p.group_id }); });
+      });
       return ok(JSON.parse(JSON.stringify(out)));
     };
 
@@ -235,8 +261,9 @@
       if (!title) return fail(__('Введите название.')); if (!o.group_id) return fail(__('Выберите группу.'));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return fail(__('Укажите дату.'));
       var e = o.id && db.exams.filter(function (x) { return x.id === o.id; })[0];
-      if (e && e.published) return fail(__('Экзамен опубликован, менять его нельзя.'));
-      if (!e) { e = { id: uid(), teacher_id: m.id, published: false, created_at: new Date().toISOString() }; db.exams.push(e); }
+      if (e && (e.published || e.status === 'live')) return fail(__('Экзамен сейчас менять нельзя.'));
+      if (!e) { e = { id: uid(), teacher_id: m.id, published: false, status: 'draft', absent: [], extra_min: 0, created_at: new Date().toISOString() }; db.exams.push(e); }
+      e.lang = ['uz', 'ru', 'en'].indexOf(o.lang) >= 0 ? o.lang : 'ru';
       e.group_id = o.group_id; e.title = title.slice(0, 120); e.exam_date = o.exam_date; e.exam_time = o.exam_time || ''; e.minutes = Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)); e.pdf_url = String(o.pdf_url || '').trim().slice(0, 500);
       e.n_closed = o.closed.length; e.n_open = o.open.length; db.exam_keys[e.id] = { closed: o.closed, open: o.open };
       save(); return ok(e.id);
@@ -244,12 +271,72 @@
     A.getExamKey = function (id) { var db = load(), m = me(db); if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.')); return ok(db.exam_keys[id] || { closed: [], open: [] }); };
     A.deleteExam = function (id) { var db = load(); db.exams = db.exams.filter(function (e) { return e.id !== id; }); db.exam_attempts = db.exam_attempts.filter(function (a) { return a.exam_id !== id; }); delete db.exam_keys[id]; save(); return ok(); };
     A.publishExam = function (id, on) { var db = load(), e = db.exams.filter(function (x) { return x.id === id; })[0]; if (e) e.published = !!on; save(); return ok(); };
+    function exOf(db, id) { return db.exams.filter(function (x) { return x.id === id; })[0]; }
+    function exStaff(db, m, e) { return m && e && (m.role === 'admin' || (m.role === 'teacher' && teacherGroups(db, m).indexOf(e.group_id) >= 0)); }
+    function nmOf(p) { return ((p.first_name || '') + ' ' + (p.last_name || '')).trim(); }
+    /* публикация: экзамен появляется у учеников группы, у учителя открывается перекличка (по умолчанию все отмечены) */
+    A.announceExam = function (id) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
+      if (e.status !== 'draft') return fail(__('Экзамен уже опубликован.'));
+      e.status = 'scheduled'; e.absent = []; e.att_saved = false; save(); return ok();
+    };
+    A.saveAttendance = function (id, absent) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
+      if (e.status !== 'scheduled' && e.status !== 'live') return fail(__('Перекличку можно менять до конца экзамена.'));
+      var inGroup = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; }).map(function (p) { return p.id; });
+      e.absent = (absent || []).filter(function (x) { return inGroup.indexOf(x) >= 0; }); e.att_saved = true; save(); return ok();
+    };
+    A.startExam = function (id) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
+      if (e.status !== 'scheduled') return fail(__('Экзамен нельзя начать.')); if (!e.att_saved) return fail(__('Сначала сохраните перекличку.'));
+      e.status = 'live'; e.started_at = new Date().toISOString(); db.exam_events = db.exam_events.filter(function (x) { return x.exam_id !== id; });
+      Object.keys(db.exam_live).forEach(function (k) { if (k.indexOf(id + ':') === 0) delete db.exam_live[k]; }); save(); return ok();
+    };
+    A.endExam = function (id) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
+      if (e.status !== 'live') return fail(__('Экзамен не идёт.')); e.status = 'ended'; save(); return ok();
+    };
+    A.extendExam = function (id, min) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
+      if (e.status !== 'live') return fail(__('Экзамен не идёт.')); e.extra_min = Math.max(0, Math.min(120, (e.extra_min || 0) + (parseInt(min, 10) || 0))); save(); return ok();
+    };
+    A.terminateStudent = function (id, uid) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
+      var k = id + ':' + uid; db.exam_live[k] = Object.assign(db.exam_live[k] || { user_id: uid }, { terminated: true }); save(); return ok();
+    };
+    /* ученик раз в несколько секунд сообщает «я онлайн», сколько ответил и сколько нарушений; в ответ получает состояние экзамена */
+    A.examPing = function (id, o) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!m || !e) return fail(__('Нет доступа.')); exTick(db);
+      var k = id + ':' + m.id, r = db.exam_live[k] || (db.exam_live[k] = { user_id: m.id });
+      if (m.role === 'student' && e.group_id === m.group_id) { r.last_seen = new Date().toISOString(); r.answered = (o && o.answered) | 0; r.strikes = (o && o.strikes) | 0; r.state = (o && o.state) || 'writing'; r.fs = !!(o && o.fs); save(); }
+      return ok({ status: e.status, ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString(), terminated: !!r.terminated, absent: (e.absent || []).indexOf(m.id) >= 0 });
+    };
+    A.examEvent = function (id, kind, detail, strike) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!m || !e || m.role !== 'student') return ok();
+      db.exam_events.push({ id: uid(), exam_id: id, user_id: m.id, kind: String(kind).slice(0, 40), detail: String(detail || '').slice(0, 200), strike: !!strike, at: new Date().toISOString() });
+      if (db.exam_events.length > 3000) db.exam_events.splice(0, 500); save(); return ok();
+    };
+    A.examLive = function (id) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.')); exTick(db);
+      var names = {}, rows = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; }).map(function (p) {
+        names[p.id] = nmOf(p); var l = db.exam_live[id + ':' + p.id] || {}, done = db.exam_attempts.some(function (a) { return a.exam_id === id && a.user_id === p.id; });
+        var evs = db.exam_events.filter(function (x) { return x.exam_id === id && x.user_id === p.id; });
+        return { user_id: p.id, name: nmOf(p), avatar: p.avatar || null, absent: (e.absent || []).indexOf(p.id) >= 0, done: done, online: !!l.last_seen && Date.now() - new Date(l.last_seen).getTime() < 15000, seen: l.last_seen || null, answered: l.answered || 0, strikes: l.strikes || 0, fs: !!l.fs, terminated: !!l.terminated, state: l.state || '', events: evs.length };
+      });
+      var evs = db.exam_events.filter(function (x) { return x.exam_id === id; }).slice(-300).reverse().map(function (x) { return Object.assign({ name: names[x.user_id] || '—' }, x); });
+      return ok(JSON.parse(JSON.stringify({ exam: Object.assign({}, e, { ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString() }), rows: rows, events: evs })));
+    };
+    A.examEvents = function (id) {
+      var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
+      return ok(JSON.parse(JSON.stringify(db.exam_events.filter(function (x) { return x.exam_id === id; }))));
+    };
     A.submitExam = function (id, answers, started) {
-      var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0];
+      var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0]; exTick(db);
       if (!m || m.role !== 'student' || !e || e.group_id !== m.group_id) return fail(__('Нет доступа.'));
-      if (e.published) return fail(__('Экзамен уже закрыт.'));
+      if (e.status !== 'live') return fail(__('Экзамен уже закрыт.'));
+      if ((e.absent || []).indexOf(m.id) >= 0) return fail(__('Вы отмечены как отсутствующий.'));
       if (db.exam_attempts.some(function (a) { return a.exam_id === id && a.user_id === m.id; })) return fail(__('Вы уже сдали этот экзамен.'));
-      var a = gradeExam(e, db.exam_keys[id], { id: uid(), exam_id: id, user_id: m.id, answers: answers, started_at: started, finished_at: new Date().toISOString() });
+      var a = gradeExam(e, db.exam_keys[id], { id: uid(), exam_id: id, user_id: m.id, answers: answers, started_at: e.started_at || started, finished_at: new Date().toISOString() });
       db.exam_attempts.push(a); save(); return ok(a.id);
     };
     function chatOK(db, m, gid) { return m && gid && (m.role === 'admin' || (m.role === 'teacher' && teacherGroups(db, m).indexOf(gid) >= 0) || (m.role === 'student' && m.group_id === gid)); }
@@ -534,12 +621,17 @@
           q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle(),
           sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(500), sb.from('feedback_votes').select('*'),
           sb.from('goals').select('*').order('day', { ascending: true }).limit(2000),
-          sb.from('exams').select('*').order('exam_date', { ascending: false }).limit(300), sb.from('exam_attempts').select('*').limit(3000), sb.rpc('exam_status'), sb.rpc('exam_journal'), sb.from('profile_changes').select('*').order('created_at', { ascending: false }).limit(300)
+          sb.from('exams').select('*').order('exam_date', { ascending: false }).limit(300), sb.from('exam_attempts').select('*').limit(3000), sb.rpc('exam_status'), sb.rpc('exam_journal'), sb.from('profile_changes').select('*').order('created_at', { ascending: false }).limit(300), sb.from('exam_absent').select('*')
         ]).then(function (r) {
           out.profiles = chk(r[0]); out.groups = chk(r[1]); out.links = chk(r[2]); out.reads = chk(r[3]); out.results = chk(r[4]);
           out.teacherGroups = chk(r[5]); out.invites = chk(r[6]).map(function (i) { return { email: i.email, all_groups: i.all_groups, group_ids: i.group_ids }; });
           out.feedback = (r[8] && r[8].data) || []; out.votes = (r[9] && r[9].data) || []; out.goals = ((r[10] && r[10].data) || []).map(function (g) { return Object.assign({}, g, { time: g.time || '' }); });
-          out.exams = ((r[11] && r[11].data) || []).map(function (e) { return Object.assign({}, e, { exam_time: e.exam_time || '' }); });
+          var abs = (r[16] && r[16].data) || [];
+          out.exams = ((r[11] && r[11].data) || []).map(function (e) {
+            var c = Object.assign({}, e, { exam_time: e.exam_time || '', absent: abs.filter(function (x) { return x.exam_id === e.id; }).map(function (x) { return x.user_id; }) });
+            if (c.started_at) c.ends_at = new Date(new Date(c.started_at).getTime() + ((c.minutes || 0) + (c.extra_min || 0)) * 60000).toISOString();
+            return c;
+          });
           out.examAttempts = (r[12] && r[12].data) || []; out.examDone = (r[13] && r[13].data) || []; out.journal = (r[14] && r[14].data) || []; out.changes = (r[15] && r[15].data) || [];
           var st = r[7] && r[7].data; if (st && st.value) out.settings.test_minutes = parseInt(st.value, 10) || 70;
           return out;
@@ -594,6 +686,7 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return Promise.reject(new Error(__('Укажите дату.')));
       return A.session().then(function (m) {
         var row = { group_id: o.group_id, title: title.slice(0, 120), exam_date: o.exam_date, exam_time: /^\d{2}:\d{2}$/.test(o.exam_time || '') ? o.exam_time : null, minutes: Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)), pdf_url: String(o.pdf_url || '').trim().slice(0, 500) || null, n_closed: o.closed.length, n_open: o.open.length };
+        row.lang = ['uz', 'ru', 'en'].indexOf(o.lang) >= 0 ? o.lang : 'ru';
         var p = o.id ? sb.from('exams').update(row).eq('id', o.id).select('id').single() : sb.from('exams').insert(Object.assign({ teacher_id: m.id }, row)).select('id').single();
         return p.then(function (r) { var id = chk(r).id; return sb.from('exam_keys').upsert({ exam_id: id, closed: o.closed, open: o.open }).then(function (k) { chk(k); return id; }); });
       });
@@ -601,6 +694,17 @@
     A.getExamKey = function (id) { return sb.from('exam_keys').select('*').eq('exam_id', id).maybeSingle().then(function (r) { var d = chk(r); return d ? { closed: d.closed, open: d.open } : { closed: [], open: [] }; }); };
     A.deleteExam = function (id) { return sb.from('exams').delete().eq('id', id).then(function (r) { chk(r); }); };
     A.publishExam = function (id, on) { return sb.from('exams').update({ published: !!on }).eq('id', id).then(function (r) { chk(r); }); };
+    var rpc = function (fn, args) { return sb.rpc(fn, args).then(function (r) { return chk(r); }); };
+    A.announceExam = function (id) { return rpc('announce_exam', { p_exam: id }).then(function () {}); };
+    A.saveAttendance = function (id, absent) { return rpc('save_attendance', { p_exam: id, p_absent: absent || [] }).then(function () {}); };
+    A.startExam = function (id) { return rpc('start_exam', { p_exam: id }).then(function () {}); };
+    A.endExam = function (id) { return rpc('end_exam', { p_exam: id }).then(function () {}); };
+    A.extendExam = function (id, min) { return rpc('extend_exam', { p_exam: id, p_min: parseInt(min, 10) || 0 }).then(function () {}); };
+    A.terminateStudent = function (id, uid) { return rpc('terminate_student', { p_exam: id, p_user: uid }).then(function () {}); };
+    A.examPing = function (id, o) { o = o || {}; return rpc('exam_ping', { p_exam: id, p_answered: o.answered | 0, p_strikes: o.strikes | 0, p_state: o.state || 'writing', p_fs: !!o.fs }); };
+    A.examEvent = function (id, kind, detail, strike) { return rpc('exam_event', { p_exam: id, p_kind: String(kind), p_detail: String(detail || ''), p_strike: !!strike }).then(function () {}, function () {}); };
+    A.examLive = function (id) { return rpc('exam_live_state', { p_exam: id }); };
+    A.examEvents = function (id) { return sb.from('exam_events').select('*').eq('exam_id', id).order('at', { ascending: true }).limit(2000).then(function (r) { return chk(r); }); };
     A.submitExam = function (id, answers, started) { return sb.rpc('submit_exam', { p_exam: id, p_answers: answers, p_started: started }).then(function (r) { return chk(r); }); };
     A.requestChange = function (o) { return sb.rpc('request_profile_change', { p_first: String(o.first || ''), p_last: String(o.last || ''), p_email: String(o.email || '') }).then(function (r) { chk(r); }); };
     A.decideChange = function (id, yes) { return sb.rpc('decide_profile_change', { p_id: id, p_approve: !!yes }).then(function (r) { chk(r); }); };

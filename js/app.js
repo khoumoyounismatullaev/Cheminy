@@ -609,7 +609,6 @@
   var EXIT_LIMIT = 2, exitAway = false;
   function exitTarget() {
     if (run && /^#\/topic\/\d+\/run/.test(location.hash)) return { get: function () { return run.exits || 0; }, set: function (n) { run.exits = n; saveRun(); }, end: function () { finishRun(false, true); } };
-    if (exRun && /^#\/exam\/[^/]+\/run/.test(location.hash)) return { get: function () { return exRun.exits || 0; }, set: function (n) { exRun.exits = n; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} }, end: function () { exFinish(exRun.id, true); } };
     return null;
   }
   function onLeave() { if (exitAway) return; var t = exitTarget(); if (!t) return; exitAway = true; t.set(t.get() + 1); }
@@ -631,25 +630,59 @@
   function exDone(eid, uid) { return D.examDone.some(function (a) { return a.exam_id === eid && a.user_id === uid; }); }
   function exWhen(e) { return new Date(e.exam_date + 'T00:00:00').toLocaleDateString(I18N.loc, { day: 'numeric', month: 'long' }) + (e.exam_time ? ', ' + e.exam_time : ''); }
   function myExamGroups() { return D.groups.map(function (g) { return g.id; }); }
+  var LANGN = { uz: 'Oʻzbekcha', ru: 'Русский', en: 'English' }, srvOff = 0;
+  function exNow() { return Date.now() + srvOff; }
+  function exEndMs(e) { return e.ends_at ? Date.parse(e.ends_at) : (e.started_at ? Date.parse(e.started_at) + ((e.minutes || 0) + (e.extra_min || 0)) * 60000 : 0); }
+  function clk(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + s).slice(-2); }
+  function evLabel(k) {
+    var L = { started: __('Вошёл в экзамен'), fullscreen_on: __('Включил полный экран'), left_page: __('Покинул страницу экзамена'), tab_hidden: __('Переключил вкладку'), window_blur: __('Окно потеряло фокус'), fullscreen_exit: __('Вышел из полного экрана'), away_long: __('Долго отсутствует'), returned: __('Вернулся на страницу'), copy: __('Попытка копирования'), cut: __('Попытка вырезать'), paste: __('Попытка вставить'), contextmenu: __('Правая кнопка мыши'), shortcut: __('Запрещённое сочетание клавиш'), devtools_key: __('Попытка открыть инструменты разработчика'), devtools: __('Открыты инструменты разработчика'), print: __('Попытка печати'), screenshot_key: __('Кнопка PrintScreen'), reload_key: __('Попытка обновить страницу'), back_button: __('Кнопка «Назад»'), reloaded: __('Страница перезагружена'), second_tab: __('Открыта вторая вкладка'), offline: __('Пропал интернет'), online: __('Интернет вернулся'), idle: __('Нет действий 3 минуты'), repeated_attempts: __('Повторные попытки нарушений'), teacher_end: __('Работу завершил учитель'), submitted: __('Сдал(а) работу'), time_up: __('Время вышло') };
+    return L[k] || k;
+  }
+  function evDetail(x) {
+    var d = x.detail || ''; if (!d) return '';
+    if (x.kind === 'left_page') { var q = d.split('; '); return evLabel(q[0]) + (q[1] ? ' · ' + q[1] : ''); }
+    if (x.kind === 'returned') return d.replace(/s$/, ' ' + __('с'));
+    return d;
+  }
+  function evTime(iso) { return new Date(iso).toLocaleTimeString(I18N.loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  function stChip(r, e, total) {
+    if (r.absent) return __('<span class="chip">Отсутствует</span>');
+    if (r.done) return __('<span class="chip ok">Сдал(а)</span>');
+    if (r.terminated) return __('<span class="chip bad">Работа завершена</span>');
+    if (e.status === 'ended') return __('<span class="chip warn">Не сдал(а)</span>');
+    if (!r.seen) return __('<span class="chip warn">Ещё не вошёл(ла)</span>');
+    if (!r.online) return __('<span class="chip bad">Нет связи</span>');
+    return r.state === 'waiting' ? __('<span class="chip brand">В ожидании</span>') : __('<span class="chip ok">Пишет</span>');
+  }
   function pageExams() {
-    var staff = isStaff(), ex = D.exams.slice().sort(function (a, b) { return a.exam_date < b.exam_date ? 1 : -1; });
+    var staff = isStaff(), ex = D.exams.filter(function (e) { return staff || e.status !== 'draft'; }).sort(function (a, b) { return a.exam_date < b.exam_date ? 1 : -1; });
     var h = '<span class="label">' + (staff ? __('Работа учителя') : __('Проверка знаний')) + __('</span><h1>Экзамены</h1>');
-    if (staff) h += __('<div class="row" style="margin:14px 0"><a class="btn" href="#/exam/new">Создать экзамен</a><a class="btn ghost" href="#/journal">Журнал</a></div>');
-    else h += __('<p class="muted" style="margin:10px 0 18px;max-width:640px">Экзамены, которые назначил учитель вашей группы. Результат появляется после того, как учитель его опубликует.</p><div class="row" style="margin-bottom:14px"><a class="btn ghost" href="#/journal">Журнал группы</a></div>');
+    var liveNow = ex.filter(function (e) { return e.status === 'live'; });
+    if (staff) {
+      h += __('<div class="row" style="margin:14px 0"><a class="btn" href="#/exam/new">Создать экзамен</a><a class="btn ghost" href="#/journal">Журнал</a></div>');
+      liveNow.forEach(function (e) { h += __('<div class="notice warn" style="margin-bottom:12px"><b>Сейчас идёт экзамен: ') + esc(e.title) + __('</b> · группа ') + esc(gName(e.group_id)) + ' <a class="btn sm" style="margin-left:10px" href="#/exam/' + e.id + __('/live">Открыть онлайн-монитор</a></div>'); });
+    } else h += __('<p class="muted" style="margin:10px 0 18px;max-width:640px">Экзамены, которые назначил учитель вашей группы. Когда учитель начнёт экзамен, здесь появится кнопка входа. Результат появляется после того, как учитель его опубликует.</p><div class="row" style="margin-bottom:14px"><a class="btn ghost" href="#/journal">Журнал группы</a></div>');
     if (!ex.length) h += __('<div class="card flat"><p class="muted" style="margin:0">Пока экзаменов нет.</p></div>');
     ex.forEach(function (e) {
-      var body = '', acts = '';
+      var body = '', acts = '', lg = '<span class="chip">' + esc(LANGN[e.lang] || '') + '</span> ';
       if (staff) {
         var n = D.examDone.filter(function (a) { return a.exam_id === e.id; }).length, total = D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; }).length;
-        body = '<span class="chip ' + (e.published ? 'ok' : 'warn') + '">' + (e.published ? __('опубликован') : __('не опубликован')) + __('</span> <span class="muted small">Сдали: ') + n + __(' из ') + total + __(' · группа ') + esc(gName(e.group_id)) + '</span>';
-        acts = '<a class="btn sm ghost" href="#/exam/' + e.id + __('/results">Результаты</a>') + (e.published ? '' : '<a class="btn sm ghost" href="#/exam/' + e.id + __('/edit">Изменить</a><button class="btn sm" data-act="exPublish" data-id="') + e.id + __('">Опубликовать</button>')) + '<button class="btn sm ghost" data-act="exDel" data-id="' + e.id + __('">Удалить</button>');
+        body = '<span class="chip ' + ({ draft: 'warn', scheduled: 'brand', live: 'ok', ended: '' })[e.status] + '">' + ({ draft: __('черновик'), scheduled: __('опубликован'), live: __('идёт сейчас'), ended: __('завершён') })[e.status] + '</span> ' + lg + (e.published ? __('<span class="chip ok">результаты опубликованы</span> ') : '') + __('<span class="muted small">Сдали: ') + n + __(' из ') + total + (e.status !== 'draft' && e.status !== 'ended' ? __(' · отсутствуют: ') + (e.absent || []).length : '') + __(' · группа ') + esc(gName(e.group_id)) + '</span>';
+        var res = '<a class="btn sm ghost" href="#/exam/' + e.id + __('/results">Результаты</a>');
+        if (e.status === 'draft') acts = '<a class="btn sm ghost" href="#/exam/' + e.id + __('/edit">Изменить</a><button class="btn sm" data-act="exAnnounce" data-id="') + e.id + __('">Опубликовать</button>');
+        else if (e.status === 'scheduled') acts = '<a class="btn sm" href="#/exam/' + e.id + __('/attendance">Перекличка и старт</a><a class="btn sm ghost" href="#/exam/') + e.id + __('/edit">Изменить</a>');
+        else if (e.status === 'live') acts = '<a class="btn sm" href="#/exam/' + e.id + __('/live">Онлайн-монитор</a>');
+        else acts = res + '<a class="btn sm ghost" href="#/exam/' + e.id + __('/live">События</a>') + (e.published ? '' : '<a class="btn sm ghost" href="#/exam/' + e.id + __('/edit">Изменить ключ</a><button class="btn sm" data-act="exPublish" data-id="') + e.id + __('">Опубликовать результаты</button>'));
+        acts += '<button class="btn sm ghost" data-act="exDel" data-id="' + e.id + __('">Удалить</button>');
       } else {
-        var uid = ME.role === 'parent' ? (D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; }).filter(function (sid) { var s = pById(sid); return s && s.group_id === e.group_id; })[0]) : ME.id, at = uid && exAtt(e.id, uid);
+        var uid = ME.role === 'parent' ? (D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; }).filter(function (sid) { var s = pById(sid); return s && s.group_id === e.group_id; })[0]) : ME.id, at = uid && exAtt(e.id, uid), away = uid && (e.absent || []).indexOf(uid) >= 0;
         if (at) { body = pcChip(at.score / at.total * 100) + ' <span class="muted small">' + at.score + __(' из ') + at.total + '</span>'; acts = '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + uid + __('">Открыть</a>'); }
+        else if (away && e.published) body = __('<span class="chip bad">Отсутствовал</span> ') + pcChip(0);
+        else if (away) body = __('<span class="chip warn">Вы отмечены как отсутствующий</span>');
         else if (uid && exDone(e.id, uid)) body = __('<span class="chip warn">Сдан, результат ещё не опубликован</span>');
-        else if (e.published) body = __('<span class="chip">Закрыт</span>');
-        else if (ME.role === 'student') { body = __('<span class="chip brand">Можно сдавать</span>'); acts = '<button class="btn sm" data-act="exStart" data-id="' + e.id + __('">Сдать экзамен</button>'); }
-        else body = __('<span class="chip">Ребёнок ещё не сдал</span>');
+        else if (e.status === 'scheduled') { body = __('<span class="chip brand">Скоро</span> ') + lg + __('<span class="muted small">Экзамен ещё не начался. Страница обновится сама.</span>'); if (ME.role === 'student') acts = '<a class="btn sm ghost" href="#/exam/' + e.id + __('/wait">Открыть</a>'); }
+        else if (e.status === 'live') { body = __('<span class="chip ok">Идёт сейчас</span> ') + lg; if (ME.role === 'student') acts = '<a class="btn sm" href="#/exam/' + e.id + __('/wait">Войти в экзамен</a>'); }
+        else body = __('<span class="chip">Закрыт</span>');
       }
       h += '<div class="card" style="margin-top:12px"><div class="listrow" style="padding:0;border:0"><div class="nm"><b>' + esc(e.title) + '</b><div class="muted small">' + exWhen(e) + ' · ' + e.minutes + __(' мин · ') + e.n_closed + __(' закрытых, ') + e.n_open + __(' открытых</div></div><div class="acts">') + acts + '</div></div><div style="margin-top:8px">' + body + '</div></div>';
     });
@@ -659,11 +692,12 @@
   function parseOpen(t) { return String(t || '').split(/\n/).map(function (l) { return l.replace(/^\s*\d+(?:\.\d+)?\s*[-.:)]\s+/, '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); }).filter(function (a) { return a.length; }); }
   function pageExamEdit(id) {
     if (!isStaff()) return go('#/');
-    var e = id ? exById(id) : null; if (id && (!e || e.published)) return go('#/exams');
+    var e = id ? exById(id) : null; if (id && (!e || e.published || e.status === 'live')) return go('#/exams');
     var draw = function (key) {
       var groups = ME.role === 'admin' ? D.groups : D.groups.filter(function (g) { return myExamGroups().indexOf(g.id) >= 0; });
       var h = __('<span class="label">Экзамены</span><h1>') + (e ? __('Изменить экзамен') : __('Новый экзамен')) + '</h1><div class="card" style="margin-top:16px;max-width:760px"><div id="msg6"></div><form data-form="exam" data-id="' + (e ? e.id : '') + '">' +
         __('<label class="field"><span>Группа</span><select name="group_id" required>') + groups.map(function (g) { return '<option value="' + g.id + '"' + (e && e.group_id === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></label>' +
+        __('<label class="field"><span>Язык экзамена</span><select name="lang">') + ['uz', 'ru', 'en'].map(function (l) { return '<option value="' + l + '"' + ((e ? e.lang : I18N.lang) === l ? ' selected' : '') + '>' + LANGN[l] + '</option>'; }).join('') + '</select></label>' +
         __('<label class="field"><span>Название</span><input name="title" required maxlength="120" value="') + esc(e ? e.title : '') + __('" placeholder="Например: Контрольная 1, строение атома"></label>') +
         __('<div class="row"><label class="field" style="flex:1;min-width:150px"><span>Дата</span><input type="date" name="exam_date" required value="') + (e ? e.exam_date : '') + __('"></label><label class="field" style="flex:1;min-width:120px"><span>Время</span><input type="time" name="exam_time" value="') + (e ? e.exam_time : '') + __('"></label><label class="field" style="flex:1;min-width:120px"><span>Минут на решение</span><input type="number" name="minutes" min="5" max="300" value="') + (e ? e.minutes : 60) + '"></label></div>' +
         __('<label class="field"><span>Ссылка на PDF с вопросами (необязательно)</span><input name="pdf_url" maxlength="500" value="') + esc(e ? e.pdf_url : '') + '" placeholder="https://…"></label>' +
@@ -675,35 +709,145 @@
     };
     if (e) API.getExamKey(e.id).then(draw).catch(fail); else draw({ closed: [], open: [] });
   }
-  function exTimeLeft() { return Math.max(0, exRun.limit * 60 - Math.floor((Date.now() - new Date(exRun.started).getTime()) / 1000)); }
-  function pageExamRun(id) {
-    var e = exById(id); if (!e || ME.role !== 'student' || e.published || exDone(id, ME.id)) return go('#/exams');
-    var k = 'cheminy_ex_' + ME.id + '_' + id, saved = null; try { saved = JSON.parse(localStorage.getItem(k)); } catch (x) {}
-    if (!exRun || exRun.id !== id) exRun = saved || { id: id, started: new Date().toISOString(), limit: e.minutes, c: [], o: [] };
-    var save = function () { try { localStorage.setItem(k, JSON.stringify(exRun)); } catch (x) {} }; save();
-    var h = __('<span class="label">Экзамен</span><h1>') + esc(e.title) + __('</h1><div class="notice info" style="margin:12px 0">Осталось: <b id="extl" class="timer"></b>. Ответы сохраняются на этом устройстве. По окончании времени экзамен сдаётся сам.</div>') +
-      (e.pdf_url ? '<p><a class="btn ghost" target="_blank" rel="noopener" href="' + esc(e.pdf_url) + __('">Открыть PDF с вопросами</a></p>') : __('<p class="muted">Вопросы выдаёт учитель.</p>')) + '<form data-form="exsubmit" data-id="' + id + '" class="card" style="margin-top:14px">';
-    if (e.n_closed) { h += __('<h3>Закрытые вопросы</h3><div class="exgrid">'); for (var i = 0; i < e.n_closed; i++) h += '<label class="exq"><b>' + (i + 1) + '</b><select data-exc="' + i + '"><option value="">—</option>' + 'ABCDE'.split('').map(function (L) { return '<option' + (exRun.c[i] === L ? ' selected' : '') + '>' + L + '</option>'; }).join('') + '</select></label>'; h += '</div>'; }
-    if (e.n_open) { h += __('<h3 style="margin-top:18px">Открытые вопросы</h3>'); for (var j = 0; j < e.n_open; j++) h += __('<label class="field"><span>Вопрос ') + (e.n_closed + j + 1) + '</span><input data-exo="' + j + '" value="' + esc(exRun.o[j] || '') + '" maxlength="200" autocomplete="off"></label>'; }
-    h += __('<div class="row" style="margin-top:16px"><button class="btn" type="submit">Сдать экзамен</button></div></form>');
+  /* ---------- перекличка и старт ---------- */
+  var att = { id: null, absent: [], edit: false };
+  function pageExamAttendance(id) {
+    if (!isStaff()) return go('#/'); var e = exById(id); if (!e || (e.status !== 'scheduled' && e.status !== 'live')) return go('#/exams');
+    if (att.id !== id) att = { id: id, absent: (e.absent || []).slice(), edit: !e.att_saved };
+    var sts = D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; }).sort(function (a, b) { return nm(a) < nm(b) ? -1 : 1; });
+    var saved = !!e.att_saved && !att.edit, live = e.status === 'live', away = saved ? (e.absent || []) : att.absent;
+    var h = __('<a class="crumb link" href="#/exams">← Экзамены</a><span class="label">Перекличка</span><h1>') + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + ' · ' + e.minutes + __(' мин · группа ') + esc(gName(e.group_id)) + ' · ' + esc(LANGN[e.lang] || '') + '</p>' +
+      __('<div class="notice info" style="margin:14px 0;max-width:720px">Отметьте галочкой тех, кто будет писать. Уберите галочку у отсутствующих: у них экзамен не откроется, а в журнале будет «Отсутствовал» и 0%. Потом нажмите «Сохранить».</div>') +
+      '<div class="card" style="max-width:720px">' + sts.map(function (s) {
+        var here = away.indexOf(s.id) < 0;
+        return '<div class="listrow"><div class="nm"><label class="check" style="margin:0">' + (saved ? '' : '<input type="checkbox" data-attc="' + s.id + '"' + (here ? ' checked' : '') + '> ') + '<span><b>' + esc(nm(s)) + '</b></span></label></div><div class="acts">' + (here ? __('<span class="chip ok">Будет писать</span>') : __('<span class="chip bad">Отсутствует</span>')) + '</div></div>';
+      }).join('') + (sts.length ? '' : __('<p class="muted" style="margin:0">В группе пока нет учеников.</p>')) +
+      '<p class="muted small" style="margin:12px 0 0" id="attcnt">' + __('Будет писать: ') + (sts.length - away.length) + __(' · отсутствуют: ') + away.length + '</p>' +
+      '<div class="row" style="margin-top:14px">' + (saved ? __('<button class="btn ghost" data-act="attEdit">Изменить</button>') : __('<button class="btn" data-act="attSave">Сохранить</button>')) + '</div></div>' +
+      '<div class="card" style="max-width:720px;margin-top:14px">' + (live ? __('<p style="margin:0 0 10px">Экзамен уже идёт.</p><a class="btn" href="#/exam/') + e.id + __('/live">Открыть онлайн-монитор</a>') :
+        __('<h3 style="margin:0 0 6px">Начало экзамена</h3><p class="muted" style="margin:0 0 12px">Экзамен начнётся у всех присутствующих одновременно. Таймер: ') + e.minutes + __(' минут.</p><button class="btn" data-act="exBegin" data-id="') + e.id + '"' + (saved ? '' : ' disabled') + __('>Начать</button>') + (saved ? '' : __('<span class="muted small" style="margin-left:10px">Сначала сохраните перекличку.</span>'))) + '</div>';
     paint(shell('#/exams', h));
-    var tick = function () { var t = document.getElementById('extl'); if (!t) { clearInterval(exTimer); return; } var s = exTimeLeft(); t.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); if (s <= 0) { clearInterval(exTimer); exFinish(id); } };
+  }
+  function askBegin(id) {
+    var e = exById(id), o = document.createElement('div'); o.className = 'mdlg';
+    o.innerHTML = __('<div class="card mdlg-in" role="alertdialog"><h3>Начать экзамен?</h3><p>Он сразу начнётся у всех присутствующих учеников, таймер пойдёт: ') + e.minutes + __(' минут. Остановить отсчёт нельзя, можно только добавить время.</p><div class="row" style="margin-top:14px"><button class="btn ghost" data-g="no">Отмена</button><button class="btn" data-g="yes">Начать</button></div></div>');
+    document.body.appendChild(o);
+    o.addEventListener('click', function (ev) { var g = ev.target.dataset && ev.target.dataset.g; if (!g) return; o.remove(); if (g === 'yes') API.startExam(id).then(refresh).then(function () { att = { id: null }; go('#/exam/' + id + '/live'); toast(__('Экзамен начался')); }).catch(fail); });
+  }
+
+  /* ---------- ученик: ожидание и вход ---------- */
+  var waitTimer = null;
+  function pageExamWait(id) {
+    var e = exById(id); if (!e || ME.role !== 'student' || e.status === 'draft') return go('#/exams');
+    var draw = function (st) {
+      var left = st.ends_at ? Math.max(0, (Date.parse(st.ends_at) - (Date.parse(st.now) || Date.now())) / 1000) : 0, h = __('<a class="crumb link" href="#/exams">← Экзамены</a><span class="label">Экзамен</span><h1>') + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + ' · ' + e.minutes + __(' мин · язык экзамена: ') + esc(LANGN[e.lang] || '') + '</p>';
+      if (st.absent) h += __('<div class="card"><h3>Вы отмечены как отсутствующий</h3><p class="muted" style="margin:8px 0 0">Для вас этот экзамен не откроется. Если это ошибка, сообщите учителю.</p></div>');
+      else if (exDone(id, ME.id)) h += __('<div class="card"><h3>Вы уже сдали экзамен</h3><p class="muted" style="margin:8px 0 0">Результат появится после публикации учителем.</p></div>');
+      else if (st.status === 'scheduled') h += __('<div class="card center" style="padding:36px 20px"><span class="label">Ожидание</span><h2>Экзамен ещё не начался</h2><p class="muted" style="max-width:480px;margin:10px auto 0">Учитель начнёт экзамен в назначенное время. Оставайтесь на этой странице: она обновится сама, когда экзамен начнётся. Подготовьтесь: закройте лишние вкладки и программы, подключите зарядку.</p></div>');
+      else if (st.status === 'live') h += __('<div class="card"><h3>Экзамен начался</h3><p class="muted" style="margin:6px 0 12px">Осталось: <b>') + clk(left) + __('</b></p><div class="notice warn" style="margin-bottom:12px"><b>Правила экзамена</b><ul style="margin:8px 0 0 18px"><li>Экзамен идёт в полном экране. Выход из него, переключение вкладки или окна и попытки копировать, вставлять, печатать или открыть инструменты разработчика записываются и сразу видны учителю.</li><li>Первое серьёзное нарушение предупреждение. На втором работа завершается автоматически, решённые ответы засчитываются.</li><li>Кнопка «Назад», обновление страницы и вторая вкладка не работают или записываются. Музыка выключена.</li><li>Таймер ведёт сервер: если выйти, время не остановится.</li></ul></div><label class="check"><input type="checkbox" id="exrules"> <span>Я прочитал(а) правила и готов(а) начать</span></label><div class="row" style="margin-top:14px"><button class="btn" data-act="exEnter" data-id="') + id + __('">Начать экзамен</button></div></div>');
+      else h += __('<div class="card"><h3>Экзамен завершён</h3><p class="muted" style="margin:8px 0 0">Время вышло или учитель закончил экзамен.</p></div>');
+      var root = document.getElementById('waitbox'); if (root) root.innerHTML = h; else paint(shell('#/exams', '<div id="waitbox">' + h + '</div>'));
+    };
+    var poll = function () {
+      if (!/^#\/exam\/[^/]+\/wait/.test(location.hash)) { clearInterval(waitTimer); return; }
+      API.examPing(id, { state: 'waiting' }).then(function (st) {
+        srvOff = Date.parse(st.now) - Date.now() || 0;
+        if (st.status === 'live' && !st.absent && !st.terminated && waitShown !== 'live') { waitShown = 'live'; }
+        var sig = [st.status, st.absent, st.ends_at, exDone(id, ME.id)].join('|'); if (sig !== waitSig) { waitSig = sig; draw(st); }
+        var t = document.querySelector('#waitbox b'); void t;
+      }).catch(function () {});
+    };
+    var waitShown = '', waitSig = ''; clearInterval(waitTimer); waitTimer = setInterval(poll, 3000); poll();
+  }
+  /* ---------- экзамен: вход, защита, сдача ---------- */
+  function exLeft() { return Math.max(0, (exRun.endsAt - exNow()) / 1000); }
+  function exAnswered() { var n = 0, i; for (i = 0; i < exRun.c.length; i++) if (exRun.c[i]) n++; for (i = 0; i < exRun.o.length; i++) if (String(exRun.o[i] || '').trim()) n++; return n; }
+  function exSave() { try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} }
+  function exPing() {
+    if (!exRun) return; var id = exRun.id;
+    API.examPing(id, { answered: exAnswered(), strikes: PROCTOR.strikes(), state: 'writing', fs: PROCTOR.inFS() }).then(function (st) {
+      if (!exRun || exRun.id !== id) return; srvOff = Date.parse(st.now) - Date.now() || 0; if (st.ends_at) exRun.endsAt = Date.parse(st.ends_at);
+      if (st.terminated) exFinish(id, true, 'teacher'); else if (st.status !== 'live') exFinish(id, false, 'time');
+    }).catch(function () {});
+  }
+  function pageExamRun(id) {
+    var e = exById(id); if (!e || ME.role !== 'student' || exDone(id, ME.id) || (e.absent || []).indexOf(ME.id) >= 0 || e.status !== 'live') { if (exRun) { PROCTOR.stop(); exRun = null; } return go('#/exams'); }
+    var k = 'cheminy_ex_' + ME.id + '_' + id, saved = null; try { saved = JSON.parse(localStorage.getItem(k)); } catch (x) {}
+    if (exRun && exRun.id === id) { drawExamRun(e); return; }
+    if (PROCTOR.otherTab({ user: ME.id, exam: id })) { PROCTOR.stop(); API.examEvent(id, 'second_tab', '', false); paint('<div class="exshell"><div class="card center" style="margin:60px auto;max-width:520px"><h3>' + __('Экзамен уже открыт в другой вкладке') + '</h3><p class="muted">' + __('Закройте эту вкладку и вернитесь к первой. Попытка записана.') + '</p></div></div>'); return; }
+    exRun = (saved && saved.id === id && saved.startedAt === e.started_at) ? saved : { id: id, startedAt: e.started_at, c: [], o: [], strikes: 0 };
+    exRun.endsAt = exEndMs(e); exSave();
+    PROCTOR.start({ user: ME.id, exam: id, name: nm(ME), code: String(ME.id).slice(-4).toUpperCase(), strikes: exRun.strikes || 0, limit: EXIT_LIMIT,
+      report: function (kind, detail, strike) { return API.examEvent(id, kind, detail, strike); },
+      onStrike: function (n) { exRun.strikes = n; exSave(); var b = document.getElementById('exstr'); if (b) { b.textContent = n + ' / ' + EXIT_LIMIT; b.className = 'chip bad'; } exPing(); },
+      onEnd: function () { toast(__('Работа завершена из-за нарушений. Решённые ответы засчитаны.')); exFinish(id, true, 'limit'); }, ping: exPing });
+    if (saved && saved.id === id && saved.startedAt === e.started_at) PROCTOR.note('reloaded', '');
+    drawExamRun(e); exPing();
+  }
+  function drawExamRun(e) {
+    var id = e.id, h = '<div class="exshell"><div class="exbar"><div><span class="label" style="margin:0">' + __('Экзамен') + '</span><b class="rt">' + esc(e.title) + '</b></div><div class="runstat"><span class="muted small">' + __('Нарушения') + ' <span id="exstr" class="chip ' + (exRun.strikes ? 'bad' : 'ok') + '">' + (exRun.strikes || 0) + ' / ' + EXIT_LIMIT + '</span></span><span class="timer" id="extl"></span></div></div>' +
+      __('<div class="notice info" style="margin:12px 0">Ответы сохраняются на этом устройстве. По окончании времени экзамен сдаётся сам. Выходить из полного экрана и переключаться нельзя: учитель видит всё в реальном времени.</div>') +
+      (e.pdf_url ? '<p><a class="btn ghost" target="_blank" rel="noopener" href="' + esc(e.pdf_url) + __('" data-pdf="1">Открыть PDF с вопросами</a></p>') : __('<p class="muted">Вопросы выдаёт учитель.</p>')) + '<form data-form="exsubmit" data-id="' + id + '" class="card" style="margin-top:14px" autocomplete="off">';
+    if (e.n_closed) { h += __('<h3>Закрытые вопросы</h3><div class="exgrid">'); for (var i = 0; i < e.n_closed; i++) h += '<label class="exq"><b>' + (i + 1) + '</b><select data-exc="' + i + '"><option value="">—</option>' + 'ABCDE'.split('').map(function (L) { return '<option' + (exRun.c[i] === L ? ' selected' : '') + '>' + L + '</option>'; }).join('') + '</select></label>'; h += '</div>'; }
+    if (e.n_open) { h += __('<h3 style="margin-top:18px">Открытые вопросы</h3>'); for (var j = 0; j < e.n_open; j++) h += __('<label class="field"><span>Вопрос ') + (e.n_closed + j + 1) + '</span><input data-exo="' + j + '" value="' + esc(exRun.o[j] || '') + '" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'; }
+    h += __('<div class="row" style="margin-top:16px"><button class="btn" type="submit">Сдать экзамен</button></div></form></div>');
+    $app.innerHTML = h; window.scrollTo(0, 0);
+    var tick = function () { var t = document.getElementById('extl'); if (!t || !exRun) { clearInterval(exTimer); return; } var s = exLeft(); t.textContent = clk(s); t.classList.toggle('low', s <= 300); if (s <= 0) { clearInterval(exTimer); exFinish(id, false, 'time'); } };
     clearInterval(exTimer); exTimer = setInterval(tick, 1000); tick();
   }
-  function exFinish(id, left) {
-    var r = exRun; if (!r || r.id !== id) return;
+  function exFinish(id, left, reason) {
+    var r = exRun; if (!r || r.id !== id || r.sending) return; r.sending = true;
     var e = exById(id), c = [], o = [], i;
     document.querySelectorAll('[data-exc]').forEach(function (x) { r.c[+x.dataset.exc] = x.value; }); document.querySelectorAll('[data-exo]').forEach(function (x) { r.o[+x.dataset.exo] = x.value; });
     for (i = 0; i < e.n_closed; i++) c.push(r.c[i] || ''); for (i = 0; i < e.n_open; i++) o.push(r.o[i] || '');
-    clearInterval(exTimer);
-    API.submitExam(id, { c: c, o: o, left: !!left, exits: r.exits || 0 }, r.started).then(function () { try { localStorage.removeItem('cheminy_ex_' + ME.id + '_' + id); } catch (x) {} exRun = null; return refresh(); }).then(function () { go('#/exams'); toast(__('Экзамен сдан. Результат появится после публикации.')); }).catch(fail);
+    clearInterval(exTimer); var strikes = PROCTOR.strikes();
+    API.examEvent(id, reason === 'teacher' ? 'teacher_end' : reason === 'time' ? 'time_up' : 'submitted', '', false);
+    PROCTOR.stop();
+    var done = function () { try { localStorage.removeItem('cheminy_ex_' + ME.id + '_' + id); } catch (x) {} exRun = null; };
+    API.submitExam(id, { c: c, o: o, left: !!left, exits: strikes, strikes: strikes, reason: reason || '' }, e.started_at).then(function () { done(); return refresh(); }).then(function () { go('#/exams'); toast(__('Экзамен сдан. Результат появится после публикации.')); }).catch(function (er) { done(); refresh().then(function () { go('#/exams'); }); fail(er); });
   }
   function pageExamResults(id) {
     if (!isStaff()) return go('#/'); var e = exById(id); if (!e) return go('#/exams');
     var sts = D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; });
-    var h = __('<span class="label">Результаты</span><h1>') + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + __(' · группа ') + esc(gName(e.group_id)) + ' · ' + (e.published ? __('опубликован') : __('не опубликован')) + '</p>' + (e.published ? '' : '<div class="row" style="margin:14px 0"><a class="btn ghost" href="#/exam/' + e.id + __('/edit">Изменить ключ ответов</a><button class="btn" data-act="exRegrade" data-id="') + e.id + __('">Перепроверить все работы</button></div><p class="muted small">Откройте работу ученика, чтобы засчитать или снять балл вручную. После публикации ключ менять нельзя, но ручные правки остаются доступны.</p>')) + __('<div class="card" style="margin-top:16px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Результат</th><th></th></tr></thead><tbody>') +
-      sts.map(function (s) { var a = exAtt(e.id, s.id); return '<tr><td>' + esc(nm(s)) + '</td><td>' + (a ? pcChip(a.score / a.total * 100) + ' <span class="muted small">' + a.score + __(' из ') + a.total + '</span>' : __('<span class="muted">не сдал(а)</span>')) + (a && a.answers && a.answers.left ? __(' <span class="chip warn">вышел во время экзамена</span>') : '') + '</td><td>' + (a ? '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + s.id + __('">Открыть</a>') : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-    paint(shell('#/exams', h));
+    API.examEvents(id).catch(function () { return []; }).then(function (evs) {
+      var h = __('<span class="label">Результаты</span><h1>') + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + __(' · группа ') + esc(gName(e.group_id)) + ' · ' + (e.published ? __('результаты опубликованы') : __('результаты не опубликованы')) + '</p>' + (e.published ? '' : '<div class="row" style="margin:14px 0"><a class="btn ghost" href="#/exam/' + e.id + __('/edit">Изменить ключ</a><button class="btn ghost" data-act="exRegrade">Перепроверить все работы</button></div>')) + __('<div class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Результат</th><th>Нарушения</th><th></th></tr></thead><tbody>') +
+        sts.map(function (s) {
+          var a = exAtt(e.id, s.id), away = (e.absent || []).indexOf(s.id) >= 0, my = evs.filter(function (x) { return x.user_id === s.id; }), st = my.filter(function (x) { return x.strike; }).length;
+          var res = away ? __('<span class="chip bad">Отсутствовал</span> ') + pcChip(0) : (a ? pcChip(a.score / a.total * 100) + ' <span class="muted small">' + a.score + __(' из ') + a.total + '</span>' : __('<span class="muted">не сдал(а)</span>')) + (a && a.answers && a.answers.left ? __(' <span class="chip warn">работа завершена из-за нарушений</span>') : '');
+          var vio = my.length ? '<details><summary>' + (st ? '<span class="chip bad">' + st + '</span> ' : '') + my.length + '</summary><div class="small">' + my.map(function (x) { return '<div>' + evTime(x.at) + ' · ' + esc(evLabel(x.kind)) + (x.detail ? ' <span class="muted">' + esc(evDetail(x)) + '</span>' : '') + '</div>'; }).join('') + '</div></details>' : '<span class="muted">—</span>';
+          return '<tr><td>' + esc(nm(s)) + '</td><td>' + res + '</td><td>' + vio + '</td><td>' + (a ? '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + s.id + __('">Разбор</a>') : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      paint(shell('#/exams', h));
+    });
+  }
+  /* ---------- онлайн-монитор экзамена для учителя и администратора ---------- */
+  var mon = { id: null, timer: null, seen: null, data: null };
+  var HIGH = { left_page: 1, away_long: 1, repeated_attempts: 1, second_tab: 1, devtools: 1, fullscreen_exit: 1 };
+  function pageExamLive(id) {
+    if (!isStaff()) return go('#/'); var e0 = exById(id); if (!e0 || e0.status === 'draft') return go('#/exams');
+    mon.id = id; mon.seen = null; mon.data = null; clearInterval(mon.timer);
+    paint(shell('#/exams', '<div id="monbox"><p class="muted">' + __('Загрузка…') + '</p></div>'));
+    var tick = function () {
+      if (!/^#\/exam\/[^/]+\/live/.test(location.hash) || mon.id !== id) { clearInterval(mon.timer); return; }
+      API.examLive(id).then(function (d) { srvOff = Date.parse(d.exam.now) - Date.now() || 0; mon.data = d; drawMon(d); }).catch(function () {});
+    };
+    mon.timer = setInterval(tick, 2000); tick();
+  }
+  function drawMon(d) {
+    var e = d.exam, box = document.getElementById('monbox'); if (!box) return;
+    var total = e.n_closed + e.n_open, rows = d.rows, live = e.status === 'live', left = e.ends_at ? (Date.parse(e.ends_at) - exNow()) / 1000 : 0;
+    var cnt = { here: 0, done: 0, away: 0, vio: 0 }; rows.forEach(function (r) { if (r.absent) cnt.away++; else if (r.done) cnt.done++; else if (r.online) cnt.here++; if (r.strikes || r.events) cnt.vio++; });
+    var firstLoad = mon.seen === null; mon.seen = mon.seen || {};
+    d.events.slice().reverse().forEach(function (x) { if (!mon.seen[x.id]) { mon.seen[x.id] = 1; if (!firstLoad && live && (x.strike || HIGH[x.kind])) toast('⚠ ' + x.name + ': ' + evLabel(x.kind)); } });
+    var h = __('<a class="crumb link" href="#/exams">← Экзамены</a><span class="label">') + (live ? __('Идёт экзамен') : __('События экзамена')) + '</span><h1>' + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + ' · ' + e.minutes + (e.extra_min ? '+' + e.extra_min : '') + __(' мин · группа ') + esc(gName(e.group_id)) + ' · ' + esc(LANGN[e.lang] || '') + '</p>' +
+      '<div class="monstats"><div class="card flat"><span class="muted small">' + __('Осталось') + '</span><b class="big' + (live && left <= 300 ? ' low' : '') + '">' + (live ? clk(left) : '—') + '</b></div><div class="card flat"><span class="muted small">' + __('Пишут сейчас') + '</span><b class="big">' + cnt.here + '</b></div><div class="card flat"><span class="muted small">' + __('Сдали') + '</span><b class="big">' + cnt.done + '</b></div><div class="card flat"><span class="muted small">' + __('Отсутствуют') + '</span><b class="big">' + cnt.away + '</b></div><div class="card flat"><span class="muted small">' + __('С нарушениями') + '</span><b class="big' + (cnt.vio ? ' bad' : '') + '">' + cnt.vio + '</b></div></div>' +
+      (live ? '<div class="row" style="margin:14px 0"><button class="btn ghost sm" data-act="exExtend" data-id="' + e.id + '" data-m="5">' + __('+5 минут всем') + '</button><button class="btn ghost sm" data-act="exExtend" data-id="' + e.id + '" data-m="10">' + __('+10 минут всем') + '</button><button class="btn sm danger" data-act="exEndAll" data-id="' + e.id + '">' + __('Завершить для всех') + '</button></div>' : '') +
+      '<div class="card" style="margin-top:14px"><div class="tblwrap"><table class="tbl"><thead><tr><th>' + __('Ученик') + '</th><th>' + __('Статус') + '</th><th>' + __('Отвечено') + '</th><th>' + __('Нарушения') + '</th><th>' + __('Полный экран') + '</th><th></th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr' + (r.strikes ? ' class="vio"' : '') + '><td>' + esc(r.name) + '</td><td>' + stChip(r, e) + '</td><td>' + (r.absent ? '—' : r.answered + ' / ' + total) + '</td><td>' + (r.strikes ? '<span class="chip bad">' + r.strikes + ' / ' + EXIT_LIMIT + '</span> ' : '') + (r.events ? '<span class="muted small">' + r.events + __(' событий') + '</span>' : '<span class="muted">—</span>') + '</td><td>' + (r.absent || r.done || !r.seen ? '—' : (r.fs ? '<span class="chip ok">' + __('да') + '</span>' : '<span class="chip warn">' + __('нет') + '</span>')) + '</td><td>' + (live && !r.absent && !r.done && !r.terminated ? '<button class="btn sm ghost" data-act="exKick" data-id="' + e.id + '" data-u="' + r.user_id + '">' + __('Завершить работу') + '</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>' +
+      '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">' + __('Журнал событий') + '</h3>' + (d.events.length ? d.events.slice(0, 120).map(function (x) { return '<div class="evl' + (x.strike ? ' hi' : '') + '"><span class="muted small">' + evTime(x.at) + '</span> <b>' + esc(x.name) + '</b> ' + esc(evLabel(x.kind)) + (x.detail ? ' <span class="muted small">' + esc(evDetail(x)) + '</span>' : '') + '</div>'; }).join('') : '<p class="muted" style="margin:0">' + __('Событий пока нет.') + '</p>') + '</div>';
+    box.innerHTML = h;
   }
   function pageExamReview(id, uid) {
     var e = exById(id), a = e && exAtt(id, uid), s = pById(uid) || {}; if (!e || !a || !a.detail) return go('#/exams');
@@ -730,7 +874,7 @@
       order.map(function (id) {
         return '<tr' + (id === ME.id ? ' class="me"' : '') + '><td>' + esc(rows[id]) + (id === ME.id ? __(' <span class="muted small">(вы)</span>') : '') + '</td>' + exs.map(function (e) {
           var j = D.journal.filter(function (x) { return x.exam_id === e.id && x.user_id === id; })[0], at = exAtt(e.id, id), kids = ME.role === 'parent' ? D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; }) : [], mine = id === ME.id || kids.indexOf(id) >= 0;
-          var pct = at ? at.score / at.total * 100 : (j ? j.pct : null), cell = pct == null ? (exDone(e.id, id) ? __('<span class="muted small">сдан</span>') : '<span class="muted">—</span>') : pcChip(pct);
+          var pct = at ? at.score / at.total * 100 : (j ? j.pct : null), cell = (j && j.absent) ? __('<span class="chip bad">Отсутствовал</span> ') + pcChip(0) : pct == null ? (exDone(e.id, id) ? __('<span class="muted small">сдан</span>') : '<span class="muted">—</span>') : pcChip(pct);
           if ((staff || mine) && at) cell += ' <a class="small" href="#/exam/' + e.id + '/review/' + id + __('">Открыть</a>');
           return '<td>' + cell + '</td>';
         }).join('') + '</tr>';
@@ -964,6 +1108,7 @@
   /* ---------- маршрутизация ---------- */
   function route() {
     quizGuard();
+    if (exRun && ME && !/^#\/exam\/[^/]+\/run/.test(location.hash)) { PROCTOR.note('navigate_away', location.hash.slice(0, 60)); location.hash = '#/exam/' + exRun.id + '/run'; return; }
     MUSIC.lock(/^#\/topic\/\d+\/run/.test(location.hash) || /^#\/exam\/[^/]+\/run/.test(location.hash));
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), a = parts[0] || '';
     if (recovery) return pageNewPass();
@@ -987,7 +1132,7 @@
     if (a === 'messages') return pageMessages(parts[1] || null);
     if (a === 'exams') return pageExams();
     if (a === 'journal') return pageJournal();
-    if (a === 'exam') { if (parts[1] === 'new') return pageExamEdit(null); if (parts[2] === 'edit') return pageExamEdit(parts[1]); if (parts[2] === 'run') return pageExamRun(parts[1]); if (parts[2] === 'results') return pageExamResults(parts[1]); if (parts[2] === 'review') return pageExamReview(parts[1], parts[3]); return go('#/exams'); }
+    if (a === 'exam') { if (parts[1] === 'new') return pageExamEdit(null); if (parts[2] === 'edit') return pageExamEdit(parts[1]); if (parts[2] === 'run') return pageExamRun(parts[1]); if (parts[2] === 'wait') return pageExamWait(parts[1]); if (parts[2] === 'attendance') return pageExamAttendance(parts[1]); if (parts[2] === 'live') return pageExamLive(parts[1]); if (parts[2] === 'results') return pageExamResults(parts[1]); if (parts[2] === 'review') return pageExamReview(parts[1], parts[3]); return go('#/exams'); }
     if (a === 'topics' || a === 'topic' || a === 'tests') {
       if (!canStudy(ME)) return go('#/');
       if (a === 'topics') return pageTopics();
@@ -1063,6 +1208,14 @@
     calToday: function () { var n = new Date(); cal.y = n.getFullYear(); cal.sel = ymd(n); pageCalendar(); },
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
     exPublish: function (el) { if (confirm(__('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?'))) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast(__('Опубликовано')); }).catch(fail); },
+    exAnnounce: function (el) { if (confirm(__('Опубликовать экзамен? Он сразу появится у учеников группы, а у вас откроется перекличка. Вы уверены?'))) API.announceExam(el.dataset.id).then(refresh).then(function () { go('#/exam/' + el.dataset.id + '/attendance'); toast(__('Экзамен опубликован')); }).catch(fail); },
+    attEdit: function () { att.edit = true; att.absent = (exById(att.id).absent || []).slice(); pageExamAttendance(att.id); },
+    attSave: function () { API.saveAttendance(att.id, att.absent).then(function () { att.edit = false; return refresh(); }).then(function () { toast(__('Перекличка сохранена')); }).catch(fail); },
+    exBegin: function (el) { askBegin(el.dataset.id); },
+    exEndAll: function (el) { if (confirm(__('Завершить экзамен для всех? У тех, кто ещё пишет, работа сдастся сама. Вы уверены?'))) API.endExam(el.dataset.id).then(function () { toast(__('Экзамен завершён')); }).catch(fail); },
+    exExtend: function (el) { API.extendExam(el.dataset.id, el.dataset.m).then(function () { toast(__('Время добавлено')); }).catch(fail); },
+    exKick: function (el) { if (confirm(__('Завершить работу этого ученика? Решённые ответы будут засчитаны. Вы уверены?'))) API.terminateStudent(el.dataset.id, el.dataset.u).then(function () { toast(__('Ученик получит команду завершить работу')); }).catch(fail); },
+    exEnter: function (el) { var ok = document.getElementById('exrules'); if (!ok || !ok.checked) return toast(__('Отметьте, что прочитали правила.')); PROCTOR.requestFS(); clearInterval(waitTimer); MUSIC.stop(); go('#/exam/' + el.dataset.id + '/run'); },
     exDel: function (el) { if (confirm(__('Удалить экзамен вместе с результатами? Вы уверены?'))) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
     chgOpen: function () { var f = document.getElementById('chgform'); if (f) f.hidden = false; },
     chgYes: function (el) { API.decideChange(el.dataset.id, true).then(refresh).then(function () { toast(__('Одобрено')); }).catch(fail); },
@@ -1120,7 +1273,7 @@
         .catch(function (e) { var m = document.getElementById('msg7'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
     },
     exam: function (f, form) {
-      API.saveExam({ id: form.dataset.id || null, group_id: f.get('group_id'), title: f.get('title'), exam_date: f.get('exam_date'), exam_time: f.get('exam_time'), minutes: f.get('minutes'), pdf_url: f.get('pdf_url'), closed: parseClosed(f.get('closed')), open: parseOpen(f.get('open')) })
+      API.saveExam({ id: form.dataset.id || null, group_id: f.get('group_id'), title: f.get('title'), exam_date: f.get('exam_date'), exam_time: f.get('exam_time'), lang: f.get('lang'), minutes: f.get('minutes'), pdf_url: f.get('pdf_url'), closed: parseClosed(f.get('closed')), open: parseOpen(f.get('open')) })
         .then(function () { return refresh(); }).then(function () { go('#/exams'); toast(__('Экзамен сохранён')); }).catch(function (e) { var m = document.getElementById('msg6'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
     },
     exsubmit: function (f, form) { if (confirm(__('Сдать экзамен? Изменить ответы потом нельзя. Вы уверены?'))) exFinish(form.dataset.id); },
@@ -1146,6 +1299,7 @@
     var fn = forms[f.dataset.form]; if (fn) fn(new FormData(f), f);
   });
   document.addEventListener('input', function (e) {
+    if (e.target.dataset && e.target.dataset.attc) { var ai = att.absent.indexOf(e.target.dataset.attc); if (e.target.checked && ai >= 0) att.absent.splice(ai, 1); if (!e.target.checked && ai < 0) att.absent.push(e.target.dataset.attc); var cn = document.getElementById('attcnt'), tot = document.querySelectorAll('[data-attc]').length; if (cn) cn.textContent = __('Будет писать: ') + (tot - att.absent.length) + __(' · отсутствуют: ') + att.absent.length; }
     if (e.target.dataset && e.target.dataset.exo != null && exRun) { exRun.o[+e.target.dataset.exo] = e.target.value; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} return; }
     if (e.target.dataset && e.target.dataset.oq !== undefined && run) {
       var it = run.items[run.cur - 1], arr = run.answers[it.n] || [], k = parseInt(e.target.dataset.oq, 10);
@@ -1174,6 +1328,23 @@
   ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest('.nocopy') && !(e.target.tagName === 'INPUT')) e.preventDefault(); }); });
   cdStart();
   setInterval(dmPoll, 20000);
+  /* страница «Экзамены» обновляется сама: ученик сразу видит, что экзамен опубликован или начался */
+  setInterval(function () {
+    if (!ME || document.hidden || !/^#\/exams$/.test(location.hash)) return;
+    API.loadAll().then(function (d) { if (!/^#\/exams$/.test(location.hash)) return; var a = JSON.stringify(d.exams), b = JSON.stringify(D.exams); D = d; ME = d.me; if (a !== b) pageExams(); }).catch(function () {});
+  }, 4000);
+  /* учитель и администратор получают предупреждения о нарушениях на любой странице, пока идёт экзамен */
+  var watchSeen = {};
+  setInterval(function () {
+    if (!ME || !isStaff() || document.hidden || /^#\/exam\/[^/]+\/live/.test(location.hash)) return;
+    D.exams.filter(function (e) { return e.status === 'live'; }).forEach(function (e) {
+      API.examLive(e.id).then(function (d) {
+        var first = !watchSeen[e.id]; watchSeen[e.id] = watchSeen[e.id] || {};
+        d.events.slice().reverse().forEach(function (x) { if (watchSeen[e.id][x.id]) return; watchSeen[e.id][x.id] = 1; if (!first && (x.strike || HIGH[x.kind])) toast('⚠ ' + x.name + ' · ' + esc(e.title) + ': ' + evLabel(x.kind)); });
+        if (d.exam.status !== 'live') API.loadAll().then(function (n) { D = n; ME = n.me; }).catch(function () {});
+      }).catch(function () {});
+    });
+  }, 5000);
   setInterval(function () { if (ME && API.session) API.session().catch(function () {}); }, 60000);
   var ready = false;
   window.addEventListener('hashchange', function () { if (ready && !splashOn) route(); });
