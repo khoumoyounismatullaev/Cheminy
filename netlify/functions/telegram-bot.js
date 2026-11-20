@@ -38,6 +38,11 @@ async function rpc(fn, args) {
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     const q = event.queryStringParameters || {};
+    if (q.info === '1') {
+      let wi, me; try { wi = await tg('getWebhookInfo', {}); me = await tg('getMe', {}); } catch (e) { wi = { error: e.message }; }
+      const r = wi && wi.result ? { url: wi.result.url, pending: wi.result.pending_update_count, last_error_date: wi.result.last_error_date && new Date(wi.result.last_error_date * 1000).toISOString(), last_error_message: wi.result.last_error_message } : wi;
+      return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ webhook: r, bot: me && me.result ? { username: me.result.username } : me, now: new Date().toISOString() }) };
+    }
     if (q.setup === '1') {
       const sec = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
       const info = { TELEGRAM_BOT_TOKEN: !!process.env.TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET: !!sec, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY };
