@@ -150,10 +150,10 @@
     var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
     AVATARS.forRole(ME.role).forEach(function (x) { if (!groups[x.group]) { groups[x.group] = []; order.push(x.group); } groups[x.group].push(x); });
     var h = '<section class="prof-head">' + AVATARS.img(ME, 96) + '<div><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>' +
-      '<div class="card" style="margin-top:22px"><h3>Аватар</h3><p class="muted small" style="margin:6px 0 0">Выберите маскота, который будет показан в вашем профиле.</p>' +
+      '<div class="card" style="margin-top:22px"><h3>Аватар</h3><p class="muted small" style="margin:6px 0 0">Выберите аватар, он будет показан в вашем профиле.</p>' +
       order.map(function (g) {
-        return '<div class="avgroup">' + g + '</div><div class="avgrid">' + groups[g].map(function (x) {
-          return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id, role: ME.role }, 76) + '<span>' + x.label + '</span></button>';
+        return '<div class="avgrid" style="margin-top:16px">' + groups[g].map(function (x) {
+          return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 84) + '<span>' + x.label + '</span></button>';
         }).join('') + '</div>';
       }).join('') + '</div>';
     paint(shell('#/profile', h));

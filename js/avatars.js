@@ -1,28 +1,21 @@
-/* Аватары для профиля (маскот Cheminy). Картинки лежат в img/avatars/<id>.webp.
-   roles: если указано, аватар доступен только этим ролям. */
+/* Аватары для профиля: две простые картинки (человечек в кружке).
+   Серая для мальчиков, розовая для девочек. Позже можно добавить другие. */
 window.AVATARS = (function () {
   var A = [
-    ['cheerful', 'Весёлый', 'Настроение'], ['happy', 'Радостный', 'Настроение'], ['calm', 'Спокойный', 'Настроение'],
-    ['curious', 'Любопытный', 'Настроение'], ['thinking', 'Задумчивый', 'Настроение'], ['surprised', 'Удивлённый', 'Настроение'],
-    ['shock', 'В шоке', 'Настроение'], ['shy', 'Смущённый', 'Настроение'], ['tired', 'Усталый', 'Настроение'],
-    ['sad', 'Грустный', 'Настроение'], ['sad2', 'Печальный', 'Настроение'], ['angry', 'Сердитый', 'Настроение'],
-    ['glasses', 'В очках', 'С предметами'], ['graduate', 'В шапочке выпускника', 'С предметами'], ['flask', 'С колбой', 'С предметами'],
-    ['book', 'С книгой', 'С предметами'], ['lens', 'С лупой', 'С предметами'], ['labcoat', 'В халате учёного', 'С предметами'],
-    ['teacher', 'С указкой', 'Для вашей роли', ['teacher', 'admin']], ['parent', 'С чашкой чая', 'Для вашей роли', ['parent']],
-    ['admin_tablet', 'С планшетом', 'Для вашей роли', ['admin']], ['admin_crown', 'С короной', 'Для вашей роли', ['admin']]
-  ].map(function (a) { return { id: a[0], label: a[1], group: a[2], roles: a[3] || null, src: 'img/avatars/' + a[0] + '.webp' }; });
+    { id: 'boy', label: 'Мальчик', bg: '#aeb6bf', fg: '#eef1f4' },
+    { id: 'girl', label: 'Девочка', bg: '#f3a6bd', fg: '#fff3f7' }
+  ];
   var byId = {}; A.forEach(function (a) { byId[a.id] = a; });
-  var DEFAULT = { student: 'cheerful', parent: 'parent', teacher: 'teacher', admin: 'admin_crown' };
   A.byId = byId;
-  A.forRole = function (role) { return A.filter(function (a) { return !a.roles || a.roles.indexOf(role) >= 0; }); };
-  A.get = function (p) {
-    var a = p && byId[p.avatar];
-    if (a && (!a.roles || a.roles.indexOf(p.role) >= 0)) return a;
-    return byId[DEFAULT[p && p.role] || 'cheerful'];
+  A.forRole = function () { return A; };
+  A.get = function (p) { return (p && byId[p.avatar]) || byId.boy; };
+  A.svg = function (a) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="' + a.bg + '"/><circle cx="50" cy="38" r="17" fill="' + a.fg + '"/>' +
+      '<path d="M15 90c3-18 17-27 35-27s32 9 35 27a50 50 0 0 1-70 0z" fill="' + a.fg + '"/></svg>';
   };
   A.img = function (p, size, cls) {
     var a = A.get(p);
-    return '<span class="avatar ' + (cls || '') + '" style="width:' + size + 'px;height:' + size + 'px"><img src="' + a.src + '" alt="' + a.label + '" width="' + size + '" height="' + size + '" loading="lazy"></span>';
+    return '<span class="avatar ' + (cls || '') + '" role="img" aria-label="' + a.label + '" style="width:' + size + 'px;height:' + size + 'px">' + A.svg(a) + '</span>';
   };
   return A;
 })();

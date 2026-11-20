@@ -235,12 +235,12 @@ svg text{font-family:var(--font)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
 /* аватары */
-.avatar{display:inline-block;flex:none;border-radius:50%;background:linear-gradient(160deg,#dff5ef,#bfefe6);overflow:hidden;vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(11,122,105,.18)}
-.avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.avatar{display:inline-block;flex:none;border-radius:50%;overflow:hidden;vertical-align:middle}
+.avatar svg{display:block;width:100%;height:100%}
 .me{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}.me .who{min-width:0}.me .who b,.me .who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.me:hover{background:var(--surface2)}
 .prof-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.prof-head h1{margin:0}.prof-head p{margin:4px 0 0}
 .avgroup{margin:22px 0 10px;font-weight:700}
-.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,160px));gap:12px}
 .avopt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border:2px solid var(--line,#dfe8e6);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit;text-align:center;font-size:13px}
 .avopt:hover{border-color:#7fc9bb}.avopt.on{border-color:#0b7a69;box-shadow:0 0 0 3px rgba(11,122,105,.18)}.avopt:focus-visible{outline:3px solid #0b7a69;outline-offset:2px}
