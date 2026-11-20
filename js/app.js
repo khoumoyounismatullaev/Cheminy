@@ -45,7 +45,7 @@
     else if (r === 'parent') nav = nvl('#/', 'Главная', cur);
     else {
       nav = '<div class="nav-h">Группы</div>' + nvl('#/admin', 'Ученики', cur) + nvl('#/admin/parents', 'Родители', cur) + nvl('#/admin/requests', 'Запросы родителей', cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/changes', 'Запросы на изменение', cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
+      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/music', 'Музыка пользователей', cur) + nvl('#/admin/changes', 'Запросы на изменение', cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
       nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
     }
     if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', 'Группа', cur);
@@ -511,6 +511,13 @@
     }).join('') : '<tr><td colspan="4" class="muted">Родителей пока нет.</td></tr>') + '</tbody></table></div></div>';
     paint(shell('#/admin/parents', h));
   }
+
+  function pageAdminMusic() {
+    var us = D.profiles.filter(function (p) { return p.music_url; });
+    var h = '<span class="label">Панель администратора</span><h1>Музыка пользователей</h1><p class="muted" style="margin:8px 0 16px;max-width:640px">Здесь видны ссылки на музыку, которые указали пользователи. Если ссылка неуместна, нажмите «Убрать ссылку»: музыка у этого человека выключится.</p><div class="card">' +
+      (us.length ? us.map(function (p) { return '<div class="listrow"><div class="nm"><b>' + esc(nm(p)) + '</b><div class="muted small" style="word-break:break-all"><a href="' + esc(p.music_url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.music_url) + '</a></div></div><div class="acts"><button class="btn sm danger" data-act="musicClear" data-id="' + p.id + '">Убрать ссылку</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">Сейчас никто не указал свою музыку.</p>') + '</div>';
+    paint(shell('#/admin/music', h));
+  }
   function pageAdminChanges() {
     var cs = D.changes.slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), pend = cs.filter(function (c) { return c.status === 'pending'; }), rest = cs.filter(function (c) { return c.status !== 'pending'; });
     var cat = function (c) { var u = pById(c.user_id); return u ? ({ teacher: 'Учителя', student: 'Ученики', parent: 'Родители', admin: 'Другие' }[u.role] || 'Другие') : 'Другие'; };
@@ -847,7 +854,7 @@
   function pageInfo() {
     var r = ME.role;
     function dt(q, a) { return '<details class="faq"><summary>' + q + '</summary><div>' + a + '</div></details>'; }
-    var about = dt('Что такое «Химия с нуля»?', 'Это учебный сайт по химии с нуля: темы с понятными объяснениями, тесты, экзамены, журнал успеваемости, группа и общение с учителем. Сайт делает команда Cheminy: администратор и организатор Хумоюн Исматуллаев, дизайнер Мубина Адхамова; химическое содержание проверяет Алишер ака.');
+    var about = dt('Что такое «Химия с нуля»?', 'Это учебный сайт по химии для тех, кто начинает с самого начала: темы с понятными объяснениями, тесты, экзамены, журнал успеваемости, группа и общение с учителем.') + dt('Кто мы и в чём наша цель?', 'Мы команда Cheminy: те, кто любит химию и хочет, чтобы её понимал каждый. Наша цель: сделать химию простой, понятной и интересной, помочь ученику шаг за шагом дойти от основ до уверенных знаний, а учителю и родителю дать удобный способ видеть успехи и поддерживать ученика. Содержание сайта проверяется специалистом по химии, а мы постоянно улучшаем сайт по вашим идеям.');
     var body = '';
     if (r === 'student') body = dt('Как проходить темы и тесты?', 'Откройте «Темы», прочитайте урок и пройдите тест. Результат сразу виден в «Профиле» и в «Журнале». Чем лучше результат, тем выше ваш процент.') +
       dt('Что такое экзамен?', 'Экзамен создаёт учитель. Когда он открыт, вы проходите его один раз. Результат появится после того, как учитель его опубликует. Учитель может проверить ответы вручную.') +
@@ -994,6 +1001,7 @@
       if (b === 'parents') return pageAdminParents();
       if (b === 'requests') return pageAdminRequests();
       if (b === 'changes' && r === 'admin') return pageAdminChanges();
+      if (b === 'music' && r === 'admin') return pageAdminMusic();
       if (b === 'groups' && r === 'admin') return pageAdminGroups();
       if (b === 'teachers' && r === 'admin') return pageAdminTeachers();
       if (b === 'settings' && r === 'admin') return pageAdminSettings();
@@ -1031,6 +1039,7 @@
     runStart: function (el) { var ok = document.getElementById('rulesok'); if (!ok || !ok.checked) return toast('Отметьте, что прочитали правила.'); musicGate(function () { startRun(parseInt(el.dataset.id, 10)); }); },
     musicOn: function () { musicStart(ME.music_url); },
     musicOff: function () { MUSIC.stop(); },
+    musicClear: function (el) { if (!confirm('Убрать ссылку на музыку у этого пользователя?')) return; API.clearMusic(el.dataset.id).then(refresh).catch(fail); },
     musicDel: function () { MUSIC.stop(); API.setMusic('').then(refresh).catch(fail); },
     musicPreset: function (el) { musicStart(MUSIC.PRESETS[+el.dataset.i].url); },
     runResume: function (el) { var tid = parseInt(el.dataset.id, 10); run = loadRun(tid); if (!run) return pageTestIntro(tid); go('#/topic/' + tid + '/run'); },

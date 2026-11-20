@@ -3,7 +3,12 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var M = window.MUSIC = {};
   /* 10 готовых вариантов без лицензионных ограничений: список согласуется с администратором, у каждого трека проверяется лицензия. */
-  M.PRESETS = [];
+  M.PRESETS = [
+    { title: 'Lofi: радио для учёбы', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
+    { title: 'Lofi: расслабляющее радио', url: 'https://www.youtube.com/watch?v=5qap5aO4i9A' },
+    { title: 'Synthwave: радио', url: 'https://www.youtube.com/watch?v=4xDzrJKXOOY' }
+    /* Сюда добавляются ещё варианты в таком же виде: { title: 'Название', url: 'ссылка YouTube' }. Нужно 10. */
+  ];
   var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, collapsed = false, title = '', vol = 60, bar = null;
 
   M.parse = function (url) {
