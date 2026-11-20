@@ -32,14 +32,11 @@
   }
 
   /* ---------- общая оболочка ---------- */
-  function ribbon() {
-    if (API.mode !== 'demo') return '';
-    return '<div class="demo-ribbon"><span>Демо-режим: данные только в этом браузере</span><span><button data-act="go" data-h="#/demo">Сменить роль</button> <button data-act="demoReset">Сбросить</button></span></div>';
-  }
+  function ribbon() { return ''; }
   function authShell(inner, opt) {
     opt = opt || {};
     return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + '<span class="wordmark">Химия с нуля</span></a>' +
-      (opt.noLogin ? '<span></span>' : '<a class="link" href="#/login">Уже есть аккаунт? Войти</a>') + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
+      (opt.noLogin ? '<span></span>' : '<a class="link" href="#/role">← Выбрать роль</a>') + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
   function shell(cur, main, banner) {
@@ -73,44 +70,43 @@
   function paint(h) { $app.innerHTML = h; eyes(); window.scrollTo(0, 0); }
 
   /* ---------- вход и регистрация ---------- */
+  var splashOn = false;
   function pageSplash() {
-    paint('<div class="mol-bg">' + C.molBg() + '</div><div class="splash" data-act="splashGo">' + C.logo('big', 210) + '<div class="hint">нажмите, чтобы продолжить</div></div>' + ribbon());
-    clearTimeout(pageSplash.t); pageSplash.t = setTimeout(function () { if (document.querySelector('.splash')) splashGo(); }, 2600);
+    splashOn = true;
+    paint('<div class="mol-bg">' + C.molBg() + '</div><div class="splash" data-act="splashGo">' + C.logo('big', 210) + '<div class="hint">нажмите, чтобы продолжить</div></div>');
+    clearTimeout(pageSplash.t); pageSplash.t = setTimeout(function () { if (document.querySelector('.splash')) splashGo(); }, 2200);
   }
-  function splashGo() { clearTimeout(pageSplash.t); try { sessionStorage.setItem('chem_splash', '1'); } catch (e) {} go('#/role'); }
+  function splashGo() { clearTimeout(pageSplash.t); splashOn = false; route(); }
 
   function pageRole() {
-    paint(authShell('<span class="label">Регистрация</span><h1>Кто вы на сайте?</h1><p class="muted sub">Выберите, кем вы являетесь, чтобы продолжить регистрацию.</p>' +
-      '<div class="rolecards"><a class="rolecard" href="#/register/student"><span class="ic">' + C.icons.cap + '</span><h3>Я ученик</h3><p>Хочу учиться, проходить тесты и отслеживать свой прогресс.</p><span class="go">' + C.icons.arrow + '</span></a>' +
-      '<a class="rolecard" href="#/register/parent"><span class="ic">' + C.icons.people + '</span><h3>Я родитель</h3><p>Хочу отслеживать успехи ребёнка и получать отчёты.</p><span class="go">' + C.icons.arrow + '</span></a></div>' +
-      (API.mode === 'demo' ? '<p class="small muted" style="margin-top:26px">Демо-режим: посмотреть все роли можно <a href="#/demo">здесь</a>.</p>' : '')));
+    paint(authShell('<span class="label">Добро пожаловать</span><h1>Кто вы на сайте?</h1><p class="muted sub">Выберите, кем вы являетесь, чтобы продолжить.</p>' +
+      '<div class="rolecards"><a class="rolecard" href="#/auth/student"><span class="ic">' + C.icons.cap + '</span><h3>Я ученик</h3><p>Хочу учиться, проходить тесты и отслеживать свой прогресс.</p><span class="go">' + C.icons.arrow + '</span></a>' +
+      '<a class="rolecard" href="#/auth/parent"><span class="ic">' + C.icons.people + '</span><h3>Я родитель</h3><p>Хочу отслеживать успехи ребёнка.</p><span class="go">' + C.icons.arrow + '</span></a></div>', { noLogin: true }));
   }
-
-  function pageRegister(role) {
-    var par = role === 'parent', hint = '';
-    if (API.mode === 'demo' && par) hint = '<div class="notice info">Демо: код ребёнка Айданы К. — <b class="mono">AID7K2</b>, Рустама К. — <b class="mono">RUS4M9</b>.</div>';
-    paint(authShell('<div class="card authcard"><span class="label">' + (par ? 'Регистрация родителя' : 'Регистрация ученика') + '</span><h2>' + (par ? 'Здравствуйте! Создайте аккаунт родителя' : 'Здравствуйте! Создайте аккаунт ученика') + '</h2><p class="muted small">Почта нужна, чтобы подтвердить аккаунт и войти.</p><div id="msg"></div>' + hint +
-      '<form data-form="register" data-role="' + role + '" autocomplete="on">' +
-      '<div class="row"><label class="field"><span>Имя</span><input name="first" required maxlength="60" autocomplete="given-name"></label><label class="field"><span>Фамилия</span><input name="last" required maxlength="60" autocomplete="family-name"></label></div>' +
-      '<label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>' +
-      '<label class="field"><span>Пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>' +
-      (par ? '<label class="field"><span>Код ребёнка</span><input name="code" required maxlength="12" placeholder="Например, K7M2QX" style="text-transform:uppercase" autocomplete="off"><small class="muted">Код есть в кабинете ученика. Доступ откроется, когда администратор или учитель его подтвердит.</small></label>' : '') +
-      '<button class="btn block" type="submit">Зарегистрироваться</button></form>' +
-      '<p class="small center muted" style="margin:16px 0 0"><a href="#/role">← Назад</a> · <a href="#/login">Уже есть аккаунт</a></p></div>'));
+  function authTabs(role, tab) {
+    return '<div class="authtabs"><a class="' + (tab === 'login' ? 'on' : '') + '" href="#/auth/' + role + '">Войти</a><a class="' + (tab === 'register' ? 'on' : '') + '" href="#/auth/' + role + '/register">Зарегистрироваться</a></div>';
   }
-
-  function pageLogin() {
-    paint(authShell('<div class="card authcard"><span class="label">Вход</span><h2>С возвращением</h2><div id="msg"></div>' +
-      (API.mode === 'demo' ? '<div class="notice info">Демо-режим: пароль не проверяется. Быстрый вход — на <a href="#/demo">странице ролей</a>.</div>' : '') +
-      '<form data-form="login"><label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>' +
-      '<label class="field"><span>Пароль</span><input type="password" name="password" ' + (API.mode === 'demo' ? '' : 'required ') + 'autocomplete="current-password"></label>' +
-      '<button class="btn block" type="submit">Войти</button></form>' +
-      '<p class="small center" style="margin:16px 0 0"><a href="#/forgot">Забыл пароль?</a> · <a href="#/role">Регистрация</a></p></div>'));
+  function pageAuth(role, tab) {
+    var par = role === 'parent', h = '<div class="card authcard"><span class="label">' + (par ? 'Я родитель' : 'Я ученик') + '</span>' + authTabs(role, tab) + '<div id="msg"></div>';
+    if (tab === 'login') {
+      h += '<h2>С возвращением</h2><form data-form="login"><label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>' +
+        '<label class="field"><span>Пароль</span><input type="password" name="password" required autocomplete="current-password"></label>' +
+        '<button class="btn block" type="submit">Войти</button></form>' +
+        '<p class="small center" style="margin:16px 0 0"><a href="#/forgot">Забыли пароль?</a></p>' + (par ? '' : '<p class="small center muted" style="margin:10px 0 0">Учителя и администратор входят здесь же, с почтой, которую им указал администратор.</p>');
+    } else {
+      h += '<h2>' + (par ? 'Здравствуйте! Создайте аккаунт родителя' : 'Здравствуйте! Создайте аккаунт ученика') + '</h2>' +
+        '<form data-form="register" data-role="' + role + '" autocomplete="on"><div class="row"><label class="field"><span>Имя</span><input name="first" required maxlength="60" autocomplete="given-name"></label><label class="field"><span>Фамилия</span><input name="last" required maxlength="60" autocomplete="family-name"></label></div>' +
+        '<label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>' +
+        '<label class="field"><span>Пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>' +
+        (par ? '<label class="field"><span>Код ребёнка</span><input name="code" required maxlength="12" placeholder="Например, K7M2QX" style="text-transform:uppercase" autocomplete="off"><small class="muted">Код есть в кабинете ученика. Доступ откроется, когда администратор или учитель его подтвердит.</small></label>' : '') +
+        '<button class="btn block" type="submit">Зарегистрироваться</button></form>';
+    }
+    paint(authShell(h + '</div>'));
   }
   function pageForgot() {
     paint(authShell('<div class="card authcard"><span class="label">Пароль</span><h2>Восстановление</h2><p class="muted small">Укажите почту, мы отправим ссылку для нового пароля.</p><div id="msg"></div>' +
       '<form data-form="forgot"><label class="field"><span>Почта</span><input type="email" name="email" required></label><button class="btn block" type="submit">Отправить ссылку</button></form>' +
-      '<p class="small center" style="margin:16px 0 0"><a href="#/login">← Назад ко входу</a></p></div>'));
+      '<p class="small center" style="margin:16px 0 0"><a href="#/auth/student">← Назад ко входу</a></p></div>'));
   }
   function pageNewPass() {
     paint(authShell('<div class="card authcard"><span class="label">Пароль</span><h2>Новый пароль</h2><div id="msg"></div><form data-form="newpass"><label class="field"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label><button class="btn block" type="submit">Сохранить</button></form></div>', { noLogin: true }));
@@ -121,8 +117,8 @@
   function pageDemo() {
     var items = [['adm', 'Администратор', 'Хумоюн: все группы, ученики, родители, учителя'], ['tch', 'Учитель', 'Видит только открытую ему группу 105'], ['s1', 'Ученик в группе', 'Айдана К.: темы, тесты, достижения'],
       ['s4', 'Ученик ждёт группу', 'Дилноза Р.: видит только общий раздел'], ['p1', 'Родитель подтверждён', 'Гульнара К.: видит успехи Айданы'], ['p2', 'Родитель ждёт подтверждения', 'Бахтиёр К.: экран ожидания']];
-    paint(authShell('<span class="label">Демо-режим</span><h1>Посмотрите на сайт глазами любой роли</h1><p class="muted sub">Данные вымышленные и хранятся только в этом браузере. Реальную регистрацию включим после согласия лицея.</p><div class="rolecards" style="max-width:820px;text-align:left">' +
-      items.map(function (i) { return '<a class="rolecard" style="align-items:flex-start" href="#/demo" data-act="demoLogin" data-id="' + i[0] + '"><h3 style="font-size:20px">' + i[1] + '</h3><p style="margin:2px 0 0">' + i[2] + '</p></a>'; }).join('') + '</div>', { noLogin: false }));
+    paint(authShell('<span class="label">Временная страница</span><h1>Проверка ролей</h1><p class="muted sub">Эта страница не показывается пользователям и исчезнет, когда будет подключён Supabase. Здесь можно открыть сайт глазами любой роли.</p><div class="rolecards" style="max-width:820px;text-align:left">' +
+      items.map(function (i) { return '<a class="rolecard" style="align-items:flex-start" href="#/roles-check" data-act="demoLogin" data-id="' + i[0] + '"><h3 style="font-size:20px">' + i[1] + '</h3><p style="margin:2px 0 0">' + i[2] + '</p></a>'; }).join('') + '</div>', { noLogin: false }));
   }
 
   /* ---------- кабинет ученика ---------- */
@@ -181,6 +177,7 @@
       '<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>';
     h += '<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"' + (ME.hide_online ? '' : ' checked') + '> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>';
     h += musicCard();
+    h += '<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>';
     paint(shell('#/profile', h));
   }
   function musicCard() {
@@ -441,7 +438,7 @@
       var lv = [['Лёгкие', 1], ['Средние', 2], ['Сложные', 3]];
       h += '<div class="stats" style="margin-top:18px">' + lv.map(function (x) { return '<div class="stat"><div class="n">' + g.byLevel[x[1]].got + ' <small>из ' + g.byLevel[x[1]].max + '</small></div><div class="t">' + x[0] + ' (закрытые)</div></div>'; }).join('') +
         '<div class="stat"><div class="n">' + g.open + ' <small>из ' + TS.OPEN_MAX + '</small></div><div class="t">Открытые вопросы</div></div></div>';
-    } else h += '<div class="notice info" style="margin-top:14px">Это демонстрационная запись без подробного разбора.</div>';
+    } else h += '<div class="notice info" style="margin-top:14px">Для этой попытки подробного разбора нет.</div>';
     h += '</div>';
     if (g) {
       var wrongN = g.rows.filter(function (x) { return !x.ok; }).length;
@@ -935,15 +932,15 @@
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), a = parts[0] || '';
     if (recovery) return pageNewPass();
     if (!ME) {
-      if (a === 'login') return pageLogin();
-      if (a === 'register') return pageRegister(parts[1] === 'parent' ? 'parent' : 'student');
+      if (a === 'auth') return pageAuth(parts[1] === 'parent' ? 'parent' : 'student', parts[2] === 'register' ? 'register' : 'login');
+      if (a === 'login') return go('#/auth/student');
+      if (a === 'register') return go('#/auth/' + (parts[1] === 'parent' ? 'parent' : 'student') + '/register');
       if (a === 'forgot') return pageForgot();
       if (a === 'role') return pageRole();
-      if (a === 'demo' && API.mode === 'demo') return pageDemo();
-      var seen = false; try { seen = sessionStorage.getItem('chem_splash') === '1'; } catch (e) {}
-      return (a === '' && !seen) ? pageSplash() : pageRole();
+      if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
+      return pageRole();
     }
-    if (a === 'demo' && API.mode === 'demo') return pageDemo();
+    if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
     if (a === 'profile') return pageProfile();
     if (a === 'result') return pageResult(parts[1]);
@@ -996,9 +993,10 @@
     splashGo: splashGo,
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast('Аватар изменён'); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
+    logoutConfirm: function () { if (confirm('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.')) acts.logout(); },
     logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     demoLogin: function (el) { API.loginAs(el.dataset.id).then(function () { return init(true); }).then(function () { go('#/'); }); },
-    demoReset: function () { if (confirm('Сбросить все демо-данные до начальных?')) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
+    demoReset: function () { if (confirm('Сбросить все данные на этом устройстве?')) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     needRead: function (el) { needReadToast(el.dataset.id); if (location.hash !== '#/topic/' + el.dataset.id) go('#/topic/' + el.dataset.id); },
     markRead: function (el) { var st = readState(); if (st && !(st.scroll && st.time && st.ctl)) return toast('Сначала долистайте до конца, подождите и ответьте на вопросы.'); API.markRead(parseInt(el.dataset.id, 10)).then(refresh).then(function () { toast('Тема отмечена как прочитанная'); }).catch(fail); },
@@ -1139,7 +1137,7 @@
   setInterval(dmPoll, 20000);
   setInterval(function () { if (ME && API.session) API.session().catch(function () {}); }, 60000);
   var ready = false;
-  window.addEventListener('hashchange', function () { if (ready) route(); });
+  window.addEventListener('hashchange', function () { if (ready && !splashOn) route(); });
 
   /* ---------- запуск ---------- */
   var inited = false;
@@ -1148,7 +1146,7 @@
     return p.then(function () { inited = true; return API.loadAll(); }).then(function (d) { D = d; ME = d.me; });
   }
   API.onRecovery = function () { recovery = true; route(); };
-  init().then(function () { ready = true; route(); }).catch(function (e) {
+  init().then(function () { ready = true; if (recovery) route(); else pageSplash(); }).catch(function (e) {
     $app.innerHTML = '<div class="loading"><div class="card" style="max-width:480px"><h3>Не удалось запустить сайт</h3><p class="muted">' + esc(API.niceError(e)) + '</p><button class="btn" onclick="location.reload()">Обновить страницу</button></div></div>';
   });
 })();

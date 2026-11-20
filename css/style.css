@@ -359,3 +359,8 @@ textarea{resize:vertical;line-height:1.5}
 .pw{position:relative;display:block}.pw input{width:100%;padding-right:46px}
 .pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px}
 .pweye:hover{color:var(--ink);background:rgba(0,0,0,.05)}
+/* вход и регистрация: вкладки; кнопка выхода */
+.authtabs{display:flex;gap:6px;background:var(--bg-soft,#e8efed);padding:4px;border-radius:14px;margin:12px 0 16px}
+.authtabs a{flex:1;text-align:center;padding:10px 8px;border-radius:10px;font-weight:700;text-decoration:none;color:var(--muted)}
+.authtabs a.on{background:var(--surface,#fff);color:var(--brand-dark,#0b6b57);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.btn.danger{background:#d93025;border-color:#d93025;color:#fff}.btn.danger:hover{background:#b3261e;border-color:#b3261e}

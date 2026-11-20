@@ -137,13 +137,25 @@
       if (m) { m.last_seen = new Date().toISOString(); save(); }
       return ok(m ? JSON.parse(JSON.stringify(m)) : null);
     };
-    A.signIn = function (email) {
-      var db = load(), m = db.profiles.filter(function (p) { return p.email === String(email).trim().toLowerCase(); })[0];
-      if (!m) return fail('В демо-режиме можно войти только под демо-аккаунтом или под тем, кого вы сами зарегистрировали.');
-      db.session = m.id; save(); return ok();
+    function hashPw(mail, pw) {
+      var data = new TextEncoder().encode('cheminy-local:' + pw);
+      return crypto.subtle.digest('SHA-256', data).then(function (buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+    }
+    A.signIn = function (email, pw) {
+      var mail = String(email).trim().toLowerCase();
+      return hashPw(mail, String(pw || '')).then(function (h) {
+        var db = load(), m = db.profiles.filter(function (p) { return p.email === mail; })[0];
+        if (!m || !db.creds || db.creds[m.id] !== h) throw new Error('Неверная почта или пароль.');
+        db.session = m.id; save();
+      });
     };
     A.loginAs = function (id) { var db = load(); db.session = id; save(); return ok(); };
     A.signUp = function (o) {
+      var mail0 = String(o.email).trim().toLowerCase();
+      if (String(o.password || '').length < 8) return fail('Пароль: минимум 8 символов.');
+      return hashPw(mail0, String(o.password)).then(function (h) { return A.signUp0(o, h); });
+    };
+    A.signUp0 = function (o, h) {
       var db = load(), mail = String(o.email).trim().toLowerCase();
       if (db.profiles.some(function (p) { return p.email === mail; })) return fail('Эта почта уже зарегистрирована. Попробуйте войти.');
       var role = o.role === 'parent' ? 'parent' : 'student', sid = null;
@@ -157,6 +169,7 @@
       if (inv) { p.role = 'teacher'; p.parent_code = null; p.teacher_all = inv.all_groups; inv.group_ids.forEach(function (g) { db.teacher_groups.push({ teacher_id: id, group_id: g }); }); db.invites = db.invites.filter(function (i) { return i !== inv; }); }
       db.profiles.push(p);
       if (sid) db.links.push({ id: uid(), parent_id: id, student_id: sid, status: 'pending', created_at: new Date().toISOString() });
+      if (!db.creds) db.creds = {}; db.creds[id] = h;
       db.session = id; save();
       return ok({ needConfirm: false });
     };
@@ -164,7 +177,7 @@
       var db = load(); return ok(db.profiles.some(function (p) { return p.role === 'student' && p.parent_code === String(code).trim().toUpperCase(); }));
     };
     A.signOut = function () { var db = load(); db.session = null; save(); return ok(); };
-    A.resetPassword = function () { return fail('В демо-режиме письма не отправляются.'); };
+    A.resetPassword = function () { return fail('Письма пока не отправляются: почта сайта ещё не подключена.'); };
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
@@ -256,7 +269,14 @@
       c.decided_at = new Date().toISOString(); save(); return ok();
     };
     A.finishChange = function (id) { var db = load(), m = me(db), c = db.changes.filter(function (x) { return x.id === id && x.user_id === m.id && x.status === 'approved'; })[0]; if (!c) return fail('Запрос не найден.'); m.email = c.new_email; c.status = 'done'; save(); return ok(); };
-    A.changePassword = function (oldp, newp) { if (String(newp || '').length < 8) return fail('Новый пароль: минимум 8 символов.'); return ok(); };
+    A.changePassword = function (oldp, newp) {
+      if (String(newp || '').length < 8) return fail('Новый пароль: минимум 8 символов.');
+      var db = load(), m = me(db); if (!m) return fail('Войдите в аккаунт.');
+      return hashPw(m.email, String(oldp || '')).then(function (h) {
+        if (!db.creds || db.creds[m.id] !== h) throw new Error('Старый пароль указан неверно.');
+        return hashPw(m.email, String(newp));
+      }).then(function (h2) { db.creds[m.id] = h2; save(); });
+    };
     function dmName(db, id) { var p = db.profiles.filter(function (x) { return x.id === id; })[0]; return p ? ((p.first_name || '') + ' ' + (p.last_name || '')).trim() : ''; }
     function dmCan(db, m, t) { return m && t && (m.role === 'admin' || t.user_id === m.id || t.peer_id === m.id); }
     A.dmThreads = function () {
