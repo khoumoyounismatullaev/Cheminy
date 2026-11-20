@@ -54,7 +54,7 @@ $$;
 -- учитель видит новых учеников без группы (только просмотр)
 drop policy if exists profiles_teacher_new on public.profiles;
 create policy profiles_teacher_new on public.profiles for select to authenticated
-  using (role = 'student' and group_id is null and exists (select 1 from public.profiles t where t.id = auth.uid() and t.role = 'teacher'));
+  using (role = 'student' and group_id is null and public.my_role() = 'teacher');   -- через security definer, иначе бесконечная рекурсия политик
 
 -- 1. ученик вводит номер и получает ссылку на бота
 create or replace function public.phone_start(p_phone text) returns jsonb language plpgsql security definer set search_path = public as $$
