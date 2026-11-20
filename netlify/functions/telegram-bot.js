@@ -37,7 +37,13 @@ async function rpc(fn, args) {
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 200, body: 'ok' };
-  if (event.headers['x-telegram-bot-api-secret-token'] !== process.env.TELEGRAM_WEBHOOK_SECRET) return { statusCode: 401, body: 'no' };
+  const hdr = String((event.headers || {})['x-telegram-bot-api-secret-token'] || '').trim();
+  const want = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  if (!want || hdr !== want) {
+    console.error('401: secret mismatch; env set=' + !!want + ' envLen=' + want.length + ' headerLen=' + hdr.length);
+    return { statusCode: 401, body: 'no' };
+  }
+  ['TELEGRAM_BOT_TOKEN', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'].forEach(k => { if (!process.env[k]) console.error('missing env ' + k); });
   let upd; try { upd = JSON.parse(event.body); } catch (e) { return { statusCode: 200, body: 'ok' }; }
   const m = upd.message; if (!m || !m.from || m.chat.type !== 'private') return { statusCode: 200, body: 'ok' };
   const t = T[lang(m.from)], chat = m.chat.id;
@@ -55,6 +61,6 @@ exports.handler = async (event) => {
     } else {
       await tg('sendMessage', { chat_id: chat, text: t.start });
     }
-  } catch (e) { console.error(e.message); }
+  } catch (e) { console.error('bot error: ' + e.message); }
   return { statusCode: 200, body: 'ok' };
 };
