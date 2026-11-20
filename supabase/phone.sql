@@ -58,7 +58,7 @@ create policy profiles_teacher_new on public.profiles for select to authenticate
 
 -- 1. ученик вводит номер и получает ссылку на бота
 create or replace function public.phone_start(p_phone text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare ph text := public.norm_phone(p_phone); tok text := encode(gen_random_bytes(12), 'hex');
+declare ph text := public.norm_phone(p_phone); tok text := substr(replace(gen_random_uuid()::text, '-', ''), 1, 24);
 begin
   if auth.uid() is null then raise exception 'Войдите в аккаунт'; end if;
   if ph is null then raise exception 'Введите номер в формате +998 XX XXX XX XX'; end if;
