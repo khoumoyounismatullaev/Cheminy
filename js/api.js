@@ -110,6 +110,7 @@
       if (!mem.settings) mem.settings = { test_minutes: 70 };
       if (!mem.feedback) { mem.feedback = []; mem.votes = []; }
       if (!mem.goals) mem.goals = [];
+      if (!mem.changes) mem.changes = [];
       if (!mem.dm_threads) { mem.dm_threads = []; mem.dm_messages = []; }
       if (!mem.messages) { mem.messages = []; mem.mutes = []; }
       if (!mem.exams) { mem.exams = []; mem.exam_keys = {}; mem.exam_attempts = []; }
@@ -167,8 +168,9 @@
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
-      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [] };
+      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [], changes: [] };
       if (!m) return ok(out);
+      out.changes = m.role === 'admin' ? db.changes : db.changes.filter(function (c) { return c.user_id === m.id; });
       out.feedback = m.role === 'admin' ? db.feedback : db.feedback.filter(function (f) { return f.user_id === m.id || f.proposal; });
       out.votes = db.votes;
       var studentIds = [], parentIds = [];
@@ -238,6 +240,23 @@
       db.exam_attempts.push(a); save(); return ok(a.id);
     };
     function chatOK(db, m, gid) { return m && gid && (m.role === 'admin' || (m.role === 'teacher' && teacherGroups(db, m).indexOf(gid) >= 0) || (m.role === 'student' && m.group_id === gid)); }
+    A.requestChange = function (o) {
+      var db = load(), m = me(db), f = String(o.first || '').trim(), l = String(o.last || '').trim(), e = String(o.email || '').trim().toLowerCase();
+      if (!m) return fail('Войдите в аккаунт.'); if (!f || !l) return fail('Введите имя и фамилию.'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return fail('Проверьте адрес почты.');
+      if (f === m.first_name && l === m.last_name && e === m.email) return fail('Вы ничего не изменили.');
+      if (db.changes.some(function (c) { return c.user_id === m.id && c.status === 'pending'; })) return fail('Предыдущий запрос ещё не рассмотрен.');
+      var last = db.changes.filter(function (c) { return c.user_id === m.id && c.status !== 'rejected'; }).pop();
+      if (last && Date.now() - new Date(last.created_at).getTime() < 3 * 864e5) return fail('Изменять данные можно раз в 3 дня. Следующая возможность: ' + new Date(new Date(last.created_at).getTime() + 3 * 864e5).toLocaleDateString('ru-RU') + '.');
+      if (e !== m.email && db.profiles.some(function (p) { return p.email === e; })) return fail('Эта почта уже занята.');
+      db.changes.push({ id: uid(), user_id: m.id, old_first: m.first_name, old_last: m.last_name, old_email: m.email, new_first: f.slice(0, 60), new_last: l.slice(0, 60), new_email: e, status: 'pending', created_at: new Date().toISOString(), decided_at: null }); save(); return ok();
+    };
+    A.decideChange = function (id, yes) {
+      var db = load(), m = me(db), c = db.changes.filter(function (x) { return x.id === id && x.status === 'pending'; })[0]; if (!m || m.role !== 'admin' || !c) return fail('Нет доступа.');
+      if (yes) { var u = db.profiles.filter(function (p) { return p.id === c.user_id; })[0]; if (u) { u.first_name = c.new_first; u.last_name = c.new_last; } c.status = c.new_email !== c.old_email ? 'approved' : 'done'; } else c.status = 'rejected';
+      c.decided_at = new Date().toISOString(); save(); return ok();
+    };
+    A.finishChange = function (id) { var db = load(), m = me(db), c = db.changes.filter(function (x) { return x.id === id && x.user_id === m.id && x.status === 'approved'; })[0]; if (!c) return fail('Запрос не найден.'); m.email = c.new_email; c.status = 'done'; save(); return ok(); };
+    A.changePassword = function (oldp, newp) { if (String(newp || '').length < 8) return fail('Новый пароль: минимум 8 символов.'); return ok(); };
     function dmName(db, id) { var p = db.profiles.filter(function (x) { return x.id === id; })[0]; return p ? ((p.first_name || '') + ' ' + (p.last_name || '')).trim() : ''; }
     function dmCan(db, m, t) { return m && t && (m.role === 'admin' || t.user_id === m.id || t.peer_id === m.id); }
     A.dmThreads = function () {
@@ -484,7 +503,7 @@
 
     A.loadAll = function () {
       return A.session().then(function (me) {
-        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [] };
+        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [], changes: [] };
         if (!me) return out;
         var q = function (t, o) { var x = sb.from(t).select('*'); return o ? o(x) : x; };
         return Promise.all([
@@ -493,13 +512,13 @@
           q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle(),
           sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(500), sb.from('feedback_votes').select('*'),
           sb.from('goals').select('*').order('day', { ascending: true }).limit(2000),
-          sb.from('exams').select('*').order('exam_date', { ascending: false }).limit(300), sb.from('exam_attempts').select('*').limit(3000), sb.rpc('exam_status'), sb.rpc('exam_journal')
+          sb.from('exams').select('*').order('exam_date', { ascending: false }).limit(300), sb.from('exam_attempts').select('*').limit(3000), sb.rpc('exam_status'), sb.rpc('exam_journal'), sb.from('profile_changes').select('*').order('created_at', { ascending: false }).limit(300)
         ]).then(function (r) {
           out.profiles = chk(r[0]); out.groups = chk(r[1]); out.links = chk(r[2]); out.reads = chk(r[3]); out.results = chk(r[4]);
           out.teacherGroups = chk(r[5]); out.invites = chk(r[6]).map(function (i) { return { email: i.email, all_groups: i.all_groups, group_ids: i.group_ids }; });
           out.feedback = (r[8] && r[8].data) || []; out.votes = (r[9] && r[9].data) || []; out.goals = ((r[10] && r[10].data) || []).map(function (g) { return Object.assign({}, g, { time: g.time || '' }); });
           out.exams = ((r[11] && r[11].data) || []).map(function (e) { return Object.assign({}, e, { exam_time: e.exam_time || '' }); });
-          out.examAttempts = (r[12] && r[12].data) || []; out.examDone = (r[13] && r[13].data) || []; out.journal = (r[14] && r[14].data) || [];
+          out.examAttempts = (r[12] && r[12].data) || []; out.examDone = (r[13] && r[13].data) || []; out.journal = (r[14] && r[14].data) || []; out.changes = (r[15] && r[15].data) || [];
           var st = r[7] && r[7].data; if (st && st.value) out.settings.test_minutes = parseInt(st.value, 10) || 70;
           return out;
         });
@@ -561,6 +580,16 @@
     A.deleteExam = function (id) { return sb.from('exams').delete().eq('id', id).then(function (r) { chk(r); }); };
     A.publishExam = function (id, on) { return sb.from('exams').update({ published: !!on }).eq('id', id).then(function (r) { chk(r); }); };
     A.submitExam = function (id, answers, started) { return sb.rpc('submit_exam', { p_exam: id, p_answers: answers, p_started: started }).then(function (r) { return chk(r); }); };
+    A.requestChange = function (o) { return sb.rpc('request_profile_change', { p_first: String(o.first || ''), p_last: String(o.last || ''), p_email: String(o.email || '') }).then(function (r) { chk(r); }); };
+    A.decideChange = function (id, yes) { return sb.rpc('decide_profile_change', { p_id: id, p_approve: !!yes }).then(function (r) { chk(r); }); };
+    A.finishChange = function (id) {
+      return sb.from('profile_changes').select('new_email').eq('id', id).single().then(function (r) { var c = chk(r); return sb.auth.updateUser({ email: c.new_email }); })
+        .then(function (r) { chk(r); return sb.rpc('finish_profile_change', { p_id: id }); }).then(function (r) { chk(r); });
+    };
+    A.changePassword = function (oldp, newp) {
+      if (String(newp || '').length < 8) return Promise.reject(new Error('Новый пароль: минимум 8 символов.'));
+      return A.session().then(function (m) { return sb.auth.signInWithPassword({ email: m.email, password: oldp }); }).then(function (r) { if (r.error) throw new Error('Старый пароль указан неверно.'); return sb.auth.updateUser({ password: newp }); }).then(function (r) { chk(r); });
+    };
     A.dmThreads = function () { return sb.rpc('dm_threads_list').then(function (r) { return chk(r) || []; }); };
     A.dmOpen = function (kind, other) { return sb.rpc('dm_open', { p_kind: kind, p_other: other || null }).then(function (r) { return chk(r); }); };
     A.dmMessages = function (tid) { return sb.from('dm_messages').select('*').eq('thread_id', tid).order('created_at', { ascending: true }).limit(500).then(function (r) { return chk(r) || []; }); };

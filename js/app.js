@@ -48,7 +48,7 @@
     else if (r === 'parent') nav = nvl('#/', 'Главная', cur);
     else {
       nav = '<div class="nav-h">Группы</div>' + nvl('#/admin', 'Ученики', cur) + nvl('#/admin/parents', 'Родители', cur) + nvl('#/admin/requests', 'Запросы родителей', cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
+      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/changes', 'Запросы на изменение', cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
       nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
     }
     if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', 'Группа', cur);
@@ -158,6 +158,16 @@
           return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 84) + '<span>' + x.label + '</span></button>';
         }).join('') + '</div>';
       }).join('') + '</div>';
+    var chs = D.changes.filter(function (c) { return c.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), pend = chs.filter(function (c) { return c.status === 'pending'; })[0], appr = chs.filter(function (c) { return c.status === 'approved'; })[0], lastc = chs.filter(function (c) { return c.status !== 'rejected'; })[0];
+    var nextOk = lastc ? new Date(new Date(lastc.created_at).getTime() + 3 * 864e5) : null, wait = nextOk && nextOk.getTime() > Date.now();
+    h += '<div class="card" style="margin-top:18px"><h3>Мои данные</h3><div id="msg9" style="margin-top:8px"></div>' +
+      '<div class="listrow"><span class="muted">Имя</span><b>' + esc(ME.first_name || '') + '</b></div><div class="listrow"><span class="muted">Фамилия</span><b>' + esc(ME.last_name || '') + '</b></div><div class="listrow"><span class="muted">Почта</span><b>' + esc(ME.email) + '</b></div>' +
+      (pend ? '<div class="notice info" style="margin-top:12px">Запрос на изменение отправлен администратору: ' + esc(pend.new_first + ' ' + pend.new_last + ', ' + pend.new_email) + '. Ждём решения.</div>' :
+        appr ? '<div class="notice ok" style="margin-top:12px">Администратор одобрил изменение. Новое имя уже применено. Чтобы сменить почту на <b>' + esc(appr.new_email) + '</b>, нажмите кнопку: мы отправим письмо с подтверждением.<div class="row" style="margin-top:10px"><button class="btn sm" data-act="chgFinish" data-id="' + appr.id + '">Подтвердить новую почту</button></div></div>' :
+        wait ? '<p class="muted small" style="margin:12px 0 0">Менять данные можно раз в 3 дня. Следующая возможность: ' + nextOk.toLocaleDateString('ru-RU') + '.</p>' :
+        '<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="chgOpen">Изменить</button></div><form data-form="chgreq" id="chgform" hidden style="margin-top:12px"><div class="row"><label class="field" style="flex:1;min-width:160px"><span>Имя</span><input name="first" required maxlength="60" value="' + esc(ME.first_name || '') + '"></label><label class="field" style="flex:1;min-width:160px"><span>Фамилия</span><input name="last" required maxlength="60" value="' + esc(ME.last_name || '') + '"></label></div><label class="field"><span>Почта</span><input type="email" name="email" required maxlength="120" value="' + esc(ME.email) + '"></label><p class="muted small">Изменение отправится администратору на проверку. Менять данные можно раз в 3 дня. Новая почта подтверждается письмом.</p><button class="btn" type="submit">Отправить запрос</button></form>') +
+      (chs.filter(function (c) { return c.status === 'rejected'; })[0] && !pend ? '<p class="muted small" style="margin:12px 0 0">Последний запрос был отклонён. Если это ошибка, напишите администратору.</p>' : '') + '</div>' +
+      '<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>';
     h += '<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"' + (ME.hide_online ? '' : ' checked') + '> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>';
     h += musicCard();
     paint(shell('#/profile', h));
@@ -492,6 +502,19 @@
       return '<tr><td class="nm"><b>' + esc(nm(p)) + '</b><span>' + esc(p.email) + '</span></td><td>' + (ls.length ? ls.map(function (l) { var s = pById(l.student_id); return esc(shortNm(s)) + ' <span class="chip ' + (l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : 'warn') + '">' + { approved: 'подтверждён', pending: 'ждёт', rejected: 'отклонён' }[l.status] + '</span>'; }).join('<br>') : '<span class="muted">не указан</span>') + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><div class="acts">' + (ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + p.id + '">Написать родителю</button>' : '') + '<a class="btn sm ghost" href="#/view/parent/' + p.id + '">Открыть</a></div></td></tr>';
     }).join('') : '<tr><td colspan="4" class="muted">Родителей пока нет.</td></tr>') + '</tbody></table></div></div>';
     paint(shell('#/admin/parents', h));
+  }
+  function pageAdminChanges() {
+    var cs = D.changes.slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), pend = cs.filter(function (c) { return c.status === 'pending'; }), rest = cs.filter(function (c) { return c.status !== 'pending'; });
+    var cat = function (c) { var u = pById(c.user_id); return u ? ({ teacher: 'Учителя', student: 'Ученики', parent: 'Родители', admin: 'Другие' }[u.role] || 'Другие') : 'Другие'; };
+    var row = function (c, act) {
+      var u = pById(c.user_id), st = { pending: ['warn', 'ждёт'], approved: ['ok', 'одобрено, почта ждёт подтверждения'], done: ['ok', 'применено'], rejected: ['bad', 'отклонено'] }[c.status];
+      var diff = function (a, b, l) { return a === b ? '' : '<div><span class="muted small">' + l + ':</span> ' + esc(a || '—') + ' → <b>' + esc(b) + '</b></div>'; };
+      return '<div class="listrow"><div class="nm"><b>' + esc(nm(u)) + '</b> <span class="chip">' + cat(c) + '</span>' + diff(c.old_first, c.new_first, 'Имя') + diff(c.old_last, c.new_last, 'Фамилия') + diff(c.old_email, c.new_email, 'Почта') + '<span class="muted small">' + C.fmtDate(c.created_at) + '</span></div><div class="acts">' + (act ? '<button class="btn sm" data-act="chgYes" data-id="' + c.id + '">Одобрить</button><button class="btn sm ghost" data-act="chgNo" data-id="' + c.id + '">Отклонить</button>' : '<span class="chip ' + st[0] + '">' + st[1] + '</span>') + '</div></div>';
+    };
+    var h = '<span class="label">Панель</span><h1>Запросы на изменение данных</h1><p class="muted" style="margin:8px 0 16px;max-width:640px">Люди просят изменить имя, фамилию или почту. Видно, что именно меняется. Новая почта подтверждается письмом, это делает сам человек после вашего одобрения.</p>' +
+      '<div class="card"><h3>Ждут решения (' + pend.length + ')</h3>' + (pend.length ? pend.map(function (c) { return row(c, true); }).join('') : '<p class="muted" style="margin:8px 0 0">Новых запросов нет.</p>') + '</div>' +
+      (rest.length ? '<div class="card" style="margin-top:14px"><h3>Рассмотрены</h3>' + rest.map(function (c) { return row(c, false); }).join('') + '</div>' : '');
+    paint(shell('#/admin/changes', h));
   }
   function pageAdminRequests() {
     var rq = D.links.filter(function (l) { return l.status === 'pending'; });
@@ -934,6 +957,7 @@
       var b = parts[1] || '';
       if (b === 'parents') return pageAdminParents();
       if (b === 'requests') return pageAdminRequests();
+      if (b === 'changes' && r === 'admin') return pageAdminChanges();
       if (b === 'groups' && r === 'admin') return pageAdminGroups();
       if (b === 'teachers' && r === 'admin') return pageAdminTeachers();
       if (b === 'settings' && r === 'admin') return pageAdminSettings();
@@ -992,6 +1016,10 @@
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
     exPublish: function (el) { if (confirm('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?')) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast('Опубликовано'); }).catch(fail); },
     exDel: function (el) { if (confirm('Удалить экзамен вместе с результатами? Вы уверены?')) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
+    chgOpen: function () { var f = document.getElementById('chgform'); if (f) f.hidden = false; },
+    chgYes: function (el) { API.decideChange(el.dataset.id, true).then(refresh).then(function () { toast('Одобрено'); }).catch(fail); },
+    chgNo: function (el) { if (confirm('Отклонить запрос? Вы уверены?')) API.decideChange(el.dataset.id, false).then(refresh).catch(fail); },
+    chgFinish: function (el) { API.finishChange(el.dataset.id).then(refresh).then(function () { toast(API.mode === 'demo' ? 'Почта изменена' : 'Мы отправили письмо на новую почту. Перейдите по ссылке в нём.'); }).catch(fail); },
     dmTeacher: function (el) { dmGo('teacher', el.dataset.u); },
     dmStudent: function (el) { dmGo(ME.role === 'admin' ? 'admin' : 'teacher', el.dataset.u); },
     dmAdmin: function () { if (ME.role === 'admin') go('#/messages'); else dmGo('admin', null); },
@@ -1033,6 +1061,8 @@
     child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast('Запрос отправлен'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast('Цель добавлена'); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     music: function (f) { musicStart(f.get('url')); },
+    chgreq: function (f) { API.requestChange({ first: f.get('first'), last: f.get('last'), email: f.get('email') }).then(refresh).then(function () { toast('Запрос отправлен администратору'); }).catch(function (e) { var m = document.getElementById('msg9'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    chgpass: function (f, form) { API.changePassword(f.get('old'), f.get('new')).then(function () { form.reset(); var m = document.getElementById('msg10'); if (m) m.innerHTML = '<div class="notice ok">Пароль изменён.</div>'; }).catch(function (e) { var m = document.getElementById('msg10'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     dmsend: function (f) {
       API.dmSend(dm.cur.id, f.get('text')).then(function () { return API.dmMessages(dm.cur.id); }).then(function (ms) { dm.msgs = ms; dm.threads.forEach(function (t) { if (t.id === dm.cur.id) { t.last_sender = ME.id; } }); return API.dmThreads(); }).then(function (th) { dm.threads = th; dm.cur = th.filter(function (t) { return t.id === dm.cur.id; })[0] || dm.cur; drawMessages(); var i = document.getElementById('dmin'); if (i) i.focus(); })
         .catch(function (e) { var m = document.getElementById('msg8'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
