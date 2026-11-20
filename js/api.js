@@ -1,0 +1,317 @@
+/*
+  Слой данных. Два режима с одинаковыми методами:
+  - ДЕМО (config.js пустой): данные в браузере, для показа родителям и учителю на тестовых аккаунтах;
+  - SUPABASE (config.js заполнен): настоящие аккаунты, почта, права доступа на стороне базы.
+*/
+(function () {
+  var cfg = window.CHEMINY_CONFIG || {};
+  var live = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+  var API = window.API = { mode: live ? 'supabase' : 'demo', onRecovery: null };
+  var NTOP = 5;
+
+  function niceError(err) {
+    var m = String((err && err.message) || err || '');
+    if (/Invalid login/i.test(m)) return 'Неверная почта или пароль.';
+    if (/not confirmed/i.test(m)) return 'Почта ещё не подтверждена. Открой письмо и нажми на ссылку в нём.';
+    if (/already registered|already been registered/i.test(m)) return 'Эта почта уже зарегистрирована. Попробуй войти.';
+    if (/at least|weak/i.test(m)) return 'Пароль слишком простой. Нужно минимум 8 символов.';
+    if (/rate limit|too many|security purposes/i.test(m)) return 'Слишком много попыток или писем. Подожди несколько минут и попробуй снова.';
+    if (/valid email|invalid format/i.test(m)) return 'Проверь адрес почты.';
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Нет связи с сервером. Проверь интернет.';
+    return m || 'Что-то пошло не так. Попробуй ещё раз.';
+  }
+  API.niceError = niceError;
+
+  /* ====================== ДЕМО ====================== */
+  function demoApi() {
+    var KEY = 'cheminy_demo_v2', mem = null;
+    var ago = function (d, h) { return new Date(Date.now() - d * 864e5 - (h || 0) * 36e5).toISOString(); };
+    var uid = function () { return 'd' + Math.random().toString(36).slice(2, 10); };
+
+    function seed() {
+      var g = 'g105';
+      var P = function (id, role, f, l, mail, extra) {
+        return Object.assign({ id: id, role: role, first_name: f, last_name: l, email: mail, group_id: null, teacher_all: false, parent_code: null, last_seen: null, created_at: ago(20) }, extra || {});
+      };
+      var db = {
+        session: null,
+        groups: [{ id: g, name: '105', created_at: ago(20) }],
+        profiles: [
+          P('adm', 'admin', 'Хумоюн', 'И.', 'humoyun@demo.cheminy', { last_seen: ago(0, 1) }),
+          P('tch', 'teacher', 'Нодира', 'Каримова', 'teacher@demo.cheminy', { last_seen: ago(1) }),
+          P('s1', 'student', 'Айдана', 'Каримова', 'aidana@demo.cheminy', { group_id: g, parent_code: 'AID7K2', last_seen: ago(1) }),
+          P('s2', 'student', 'Рустам', 'Каюмов', 'rustam@demo.cheminy', { group_id: g, parent_code: 'RUS4M9', last_seen: ago(3) }),
+          P('s3', 'student', 'Мария', 'Ким', 'maria@demo.cheminy', { group_id: g, parent_code: 'MAR8Q3', last_seen: ago(9) }),
+          P('s4', 'student', 'Дилноза', 'Расулова', 'dilnoza@demo.cheminy', { parent_code: 'DIL5X6', last_seen: ago(0, 3) }),
+          P('s5', 'student', 'Жасур', 'Турсунов', 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6) }),
+          P('p1', 'parent', 'Гульнара', 'Каримова', 'gulnara@demo.cheminy', { last_seen: ago(2) }),
+          P('p2', 'parent', 'Бахтиёр', 'Каримов', 'bahtiyor@demo.cheminy', { last_seen: ago(0, 2) })
+        ],
+        teacher_groups: [{ teacher_id: 'tch', group_id: g }],
+        invites: [],
+        links: [
+          { id: 'l1', parent_id: 'p1', student_id: 's1', status: 'approved', created_at: ago(10) },
+          { id: 'l2', parent_id: 'p2', student_id: 's1', status: 'pending', created_at: ago(0, 2) }
+        ],
+        reads: [
+          { user_id: 's1', topic_id: 1, opened_at: ago(12), read_at: ago(12) }, { user_id: 's1', topic_id: 2, opened_at: ago(8), read_at: ago(8) },
+          { user_id: 's1', topic_id: 3, opened_at: ago(3), read_at: ago(3) },
+          { user_id: 's2', topic_id: 1, opened_at: ago(6), read_at: ago(6) }, { user_id: 's2', topic_id: 2, opened_at: ago(3), read_at: null }
+        ],
+        results: [
+          { id: 'r1', user_id: 's1', topic_id: 1, score: 4, total: 5, wrong: [{ q: 3, p: 0 }], created_at: ago(12) },
+          { id: 'r2', user_id: 's1', topic_id: 1, score: 5, total: 5, wrong: [], created_at: ago(11) },
+          { id: 'r3', user_id: 's1', topic_id: 2, score: 4, total: 5, wrong: [{ q: 4, p: 0 }], created_at: ago(8) },
+          { id: 'r4', user_id: 's2', topic_id: 1, score: 2, total: 5, wrong: [{ q: 0, p: 1 }, { q: 1, p: 0 }, { q: 3, p: 2 }], created_at: ago(6) }
+        ]
+      };
+      return db;
+    }
+    function load() {
+      if (mem) return mem;
+      try { var s = localStorage.getItem(KEY); if (s) mem = JSON.parse(s); } catch (e) {}
+      if (!mem) mem = seed();
+      return mem;
+    }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+    function me(db) { return db.profiles.filter(function (p) { return p.id === db.session; })[0] || null; }
+    function ok(v) { return Promise.resolve(v); }
+    function fail(m) { return Promise.reject(new Error(m)); }
+    function genCode(db) {
+      var ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c;
+      do { c = ''; for (var i = 0; i < 6; i++) c += ch[Math.floor(Math.random() * ch.length)]; }
+      while (db.profiles.some(function (p) { return p.parent_code === c; }));
+      return c;
+    }
+    function teacherGroups(db, t) {
+      return t.teacher_all ? db.groups.map(function (g) { return g.id; }) : db.teacher_groups.filter(function (x) { return x.teacher_id === t.id; }).map(function (x) { return x.group_id; });
+    }
+
+    var A = {};
+    A.init = function () { return ok(); };
+    A.session = function () {
+      var db = load(), m = me(db);
+      if (m) { m.last_seen = new Date().toISOString(); save(); }
+      return ok(m ? JSON.parse(JSON.stringify(m)) : null);
+    };
+    A.signIn = function (email) {
+      var db = load(), m = db.profiles.filter(function (p) { return p.email === String(email).trim().toLowerCase(); })[0];
+      if (!m) return fail('В демо-режиме можно войти только под демо-аккаунтом или под тем, кого ты сам зарегистрировал.');
+      db.session = m.id; save(); return ok();
+    };
+    A.loginAs = function (id) { var db = load(); db.session = id; save(); return ok(); };
+    A.signUp = function (o) {
+      var db = load(), mail = String(o.email).trim().toLowerCase();
+      if (db.profiles.some(function (p) { return p.email === mail; })) return fail('Эта почта уже зарегистрирована. Попробуй войти.');
+      var role = o.role === 'parent' ? 'parent' : 'student', sid = null;
+      if (role === 'parent' && o.childCode) {
+        var st = db.profiles.filter(function (p) { return p.role === 'student' && p.parent_code === String(o.childCode).trim().toUpperCase(); })[0];
+        if (!st) return fail('Код ребёнка не найден. Проверь код в кабинете ученика.');
+        sid = st.id;
+      }
+      var id = uid(), p = { id: id, role: role, first_name: o.first, last_name: o.last, email: mail, group_id: null, teacher_all: false, parent_code: role === 'student' ? genCode(db) : null, last_seen: new Date().toISOString(), created_at: new Date().toISOString() };
+      var inv = db.invites.filter(function (i) { return i.email === mail; })[0];
+      if (inv) { p.role = 'teacher'; p.parent_code = null; p.teacher_all = inv.all_groups; inv.group_ids.forEach(function (g) { db.teacher_groups.push({ teacher_id: id, group_id: g }); }); db.invites = db.invites.filter(function (i) { return i !== inv; }); }
+      db.profiles.push(p);
+      if (sid) db.links.push({ id: uid(), parent_id: id, student_id: sid, status: 'pending', created_at: new Date().toISOString() });
+      db.session = id; save();
+      return ok({ needConfirm: false });
+    };
+    A.checkChildCode = function (code) {
+      var db = load(); return ok(db.profiles.some(function (p) { return p.role === 'student' && p.parent_code === String(code).trim().toUpperCase(); }));
+    };
+    A.signOut = function () { var db = load(); db.session = null; save(); return ok(); };
+    A.resetPassword = function () { return fail('В демо-режиме письма не отправляются.'); };
+    A.updatePassword = function () { return ok(); };
+
+    A.loadAll = function () {
+      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [] };
+      if (!m) return ok(out);
+      var studentIds = [], parentIds = [];
+      if (m.role === 'admin') {
+        out.profiles = db.profiles; out.groups = db.groups; out.links = db.links; out.reads = db.reads; out.results = db.results; out.teacherGroups = db.teacher_groups; out.invites = db.invites;
+      } else if (m.role === 'teacher') {
+        var gids = teacherGroups(db, m);
+        out.groups = db.groups.filter(function (g) { return gids.indexOf(g.id) >= 0; });
+        studentIds = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id && gids.indexOf(p.group_id) >= 0; }).map(function (p) { return p.id; });
+        out.links = db.links.filter(function (l) { return studentIds.indexOf(l.student_id) >= 0; });
+        parentIds = out.links.map(function (l) { return l.parent_id; });
+        out.profiles = db.profiles.filter(function (p) { return p.id === m.id || studentIds.indexOf(p.id) >= 0 || parentIds.indexOf(p.id) >= 0; });
+        out.teacherGroups = db.teacher_groups.filter(function (x) { return x.teacher_id === m.id; });
+      } else if (m.role === 'parent') {
+        out.links = db.links.filter(function (l) { return l.parent_id === m.id; });
+        studentIds = out.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; });
+        out.profiles = db.profiles.filter(function (p) { return p.id === m.id || studentIds.indexOf(p.id) >= 0; });
+        out.groups = db.groups.filter(function (g) { return out.profiles.some(function (p) { return p.group_id === g.id; }); });
+      } else {
+        studentIds = [m.id]; out.profiles = [m];
+        out.groups = db.groups.filter(function (g) { return g.id === m.group_id; });
+      }
+      if (m.role !== 'admin') {
+        var vis = studentIds.concat([m.id]);
+        out.reads = db.reads.filter(function (r) { return vis.indexOf(r.user_id) >= 0; });
+        out.results = db.results.filter(function (r) { return vis.indexOf(r.user_id) >= 0; });
+      }
+      return ok(JSON.parse(JSON.stringify(out)));
+    };
+
+    A.openTopic = function (tid) {
+      var db = load(), m = me(db); if (!m) return ok();
+      var r = db.reads.filter(function (x) { return x.user_id === m.id && x.topic_id === tid; })[0];
+      if (!r) db.reads.push({ user_id: m.id, topic_id: tid, opened_at: new Date().toISOString(), read_at: null });
+      save(); return ok();
+    };
+    A.markRead = function (tid) {
+      var db = load(), m = me(db), now = new Date().toISOString();
+      var r = db.reads.filter(function (x) { return x.user_id === m.id && x.topic_id === tid; })[0];
+      if (r) r.read_at = r.read_at || now; else db.reads.push({ user_id: m.id, topic_id: tid, opened_at: now, read_at: now });
+      save(); return ok();
+    };
+    A.saveResult = function (tid, score, total, wrong) {
+      var db = load(), m = me(db);
+      db.results.push({ id: uid(), user_id: m.id, topic_id: tid, score: score, total: total, wrong: wrong, created_at: new Date().toISOString() });
+      save(); return ok();
+    };
+    A.createGroup = function (name) {
+      var db = load(); name = String(name).trim();
+      if (!name) return fail('Введи название группы.');
+      if (db.groups.some(function (g) { return g.name.toLowerCase() === name.toLowerCase(); })) return fail('Группа с таким названием уже есть.');
+      db.groups.push({ id: uid(), name: name, created_at: new Date().toISOString() }); save(); return ok();
+    };
+    A.setGroup = function (sid, gid) {
+      var db = load(), s = db.profiles.filter(function (p) { return p.id === sid; })[0]; if (s) s.group_id = gid || null; save(); return ok();
+    };
+    A.decideLink = function (id, status) {
+      var db = load(), l = db.links.filter(function (x) { return x.id === id; })[0]; if (l) l.status = status; save(); return ok();
+    };
+    A.requestChild = function (code) {
+      var db = load(), m = me(db);
+      var st = db.profiles.filter(function (p) { return p.role === 'student' && p.parent_code === String(code).trim().toUpperCase(); })[0];
+      if (!st) return fail('Код ребёнка не найден.');
+      if (!db.links.some(function (l) { return l.parent_id === m.id && l.student_id === st.id; })) db.links.push({ id: uid(), parent_id: m.id, student_id: st.id, status: 'pending', created_at: new Date().toISOString() });
+      save(); return ok();
+    };
+    A.addTeacher = function (email, all, gids) {
+      var db = load(); email = String(email).trim().toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Проверь адрес почты.');
+      var ex = db.profiles.filter(function (p) { return p.email === email; })[0];
+      if (ex && ex.role !== 'teacher') return fail('Этот человек уже зарегистрирован как ' + (ex.role === 'admin' ? 'администратор' : 'ученик или родитель') + '. Для учителя нужна новая почта.');
+      if (ex) {
+        ex.teacher_all = !!all; db.teacher_groups = db.teacher_groups.filter(function (x) { return x.teacher_id !== ex.id; });
+        if (!all) gids.forEach(function (g) { db.teacher_groups.push({ teacher_id: ex.id, group_id: g }); });
+      } else {
+        db.invites = db.invites.filter(function (i) { return i.email !== email; });
+        db.invites.push({ email: email, all_groups: !!all, group_ids: all ? [] : gids, created_at: new Date().toISOString() });
+      }
+      save(); return ok();
+    };
+    A.removeTeacher = function (email) {
+      var db = load(); db.invites = db.invites.filter(function (i) { return i.email !== email; });
+      var t = db.profiles.filter(function (p) { return p.email === email && p.role === 'teacher'; })[0];
+      if (t) { t.role = 'student'; t.parent_code = genCode(db); db.teacher_groups = db.teacher_groups.filter(function (x) { return x.teacher_id !== t.id; }); }
+      save(); return ok();
+    };
+    A.resetDemo = function () { mem = seed(); save(); return ok(); };
+    return A;
+  }
+
+  /* ====================== SUPABASE ====================== */
+  function liveApi() {
+    var sb = null, A = {};
+    function loadLib() {
+      return new Promise(function (res, rej) {
+        if (window.supabase) return res();
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+        s.onload = res; s.onerror = function () { rej(new Error('Не удалось загрузить библиотеку Supabase. Проверь интернет.')); };
+        document.head.appendChild(s);
+      });
+    }
+    function chk(r) { if (r.error) throw r.error; return r.data; }
+    function authCallbackUrl() { return location.origin + location.pathname; }
+
+    A.init = function () {
+      return loadLib().then(function () {
+        sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+        sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY' && API.onRecovery) API.onRecovery(); });
+      });
+    };
+    A.session = function () {
+      return sb.auth.getSession().then(function (r) {
+        var s = r.data && r.data.session; if (!s) return null;
+        return sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle().then(function (q) {
+          if (q.error || !q.data) return null;
+          sb.rpc('touch_seen').then(function () {});
+          return q.data;
+        });
+      });
+    };
+    A.signIn = function (email, pw) { return sb.auth.signInWithPassword({ email: String(email).trim(), password: pw }).then(function (r) { chk(r); }); };
+    A.signUp = function (o) {
+      return sb.auth.signUp({
+        email: String(o.email).trim(), password: o.password,
+        options: { emailRedirectTo: authCallbackUrl(), data: { role: o.role, first_name: o.first, last_name: o.last, child_code: o.childCode || '' } }
+      }).then(function (r) {
+        var d = chk(r);
+        if (d.user && d.user.identities && d.user.identities.length === 0) throw new Error('Эта почта уже зарегистрирована. Попробуй войти.');
+        return { needConfirm: !d.session };
+      });
+    };
+    A.checkChildCode = function (code) { return sb.rpc('check_child_code', { p_code: code }).then(function (r) { return !!chk(r); }); };
+    A.signOut = function () { return sb.auth.signOut().then(function () {}); };
+    A.resetPassword = function (email) { return sb.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: authCallbackUrl() }).then(function (r) { chk(r); }); };
+    A.updatePassword = function (pw) { return sb.auth.updateUser({ password: pw }).then(function (r) { chk(r); }); };
+
+    A.loadAll = function () {
+      return A.session().then(function (me) {
+        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [] };
+        if (!me) return out;
+        var q = function (t, o) { var x = sb.from(t).select('*'); return o ? o(x) : x; };
+        return Promise.all([
+          q('profiles'), q('groups'), q('parent_links'), q('topic_reads'),
+          q('test_results', function (x) { return x.order('created_at', { ascending: false }).limit(1000); }),
+          q('teacher_groups'), q('teacher_invites')
+        ]).then(function (r) {
+          out.profiles = chk(r[0]); out.groups = chk(r[1]); out.links = chk(r[2]); out.reads = chk(r[3]); out.results = chk(r[4]);
+          out.teacherGroups = chk(r[5]); out.invites = chk(r[6]).map(function (i) { return { email: i.email, all_groups: i.all_groups, group_ids: i.group_ids }; });
+          return out;
+        });
+      });
+    };
+    A.openTopic = function (tid) {
+      return A.session().then(function (m) {
+        if (!m) return;
+        return sb.from('topic_reads').upsert({ user_id: m.id, topic_id: tid }, { onConflict: 'user_id,topic_id', ignoreDuplicates: true }).then(function () {});
+      });
+    };
+    A.markRead = function (tid) {
+      return A.session().then(function (m) {
+        return sb.from('topic_reads').upsert({ user_id: m.id, topic_id: tid, read_at: new Date().toISOString() }, { onConflict: 'user_id,topic_id' }).then(function (r) { chk(r); });
+      });
+    };
+    A.saveResult = function (tid, score, total, wrong) {
+      return A.session().then(function (m) {
+        return sb.from('test_results').insert({ user_id: m.id, topic_id: tid, score: score, total: total, wrong: wrong }).then(function (r) { chk(r); });
+      });
+    };
+    A.createGroup = function (name) {
+      name = String(name).trim(); if (!name) return Promise.reject(new Error('Введи название группы.'));
+      return sb.from('groups').insert({ name: name }).then(function (r) {
+        if (r.error && r.error.code === '23505') throw new Error('Группа с таким названием уже есть.');
+        chk(r);
+      });
+    };
+    A.setGroup = function (sid, gid) { return sb.from('profiles').update({ group_id: gid || null }).eq('id', sid).then(function (r) { chk(r); }); };
+    A.decideLink = function (id, status) { return sb.from('parent_links').update({ status: status }).eq('id', id).then(function (r) { chk(r); }); };
+    A.requestChild = function (code) {
+      return sb.rpc('request_child', { p_code: code }).then(function (r) { if (chk(r) !== 'ok') throw new Error('Код ребёнка не найден.'); });
+    };
+    A.addTeacher = function (email, all, gids) { return sb.rpc('add_teacher', { p_email: email, p_all: !!all, p_groups: gids }).then(function (r) { chk(r); }); };
+    A.removeTeacher = function (email) { return sb.rpc('remove_teacher', { p_email: email }).then(function (r) { chk(r); }); };
+    return A;
+  }
+
+  var impl = live ? liveApi() : demoApi();
+  Object.keys(impl).forEach(function (k) { API[k] = impl[k]; });
+  API.NTOP = NTOP;
+})();
