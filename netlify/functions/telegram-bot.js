@@ -48,15 +48,16 @@ exports.handler = async (event) => {
       const info = { TELEGRAM_BOT_TOKEN: !!process.env.TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET: !!sec, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY };
       if (!info.TELEGRAM_BOT_TOKEN || !sec) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ok: false, problem: 'missing variable in Netlify', vars: info }) };
       const host = (event.headers || {}).host || 'cheminy.netlify.app';
-      let res; try { res = await tg('setWebhook', { url: 'https://' + host + '/.netlify/functions/telegram-bot', secret_token: sec, drop_pending_updates: true }); } catch (e) { res = { error: e.message }; }
+      let res; try { res = await tg('setWebhook', { url: 'https://' + host + '/.netlify/functions/telegram-bot?k=' + encodeURIComponent(sec), secret_token: sec, drop_pending_updates: true }); } catch (e) { res = { error: e.message }; }
       return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ telegram: res, vars: info }) };
     }
     return { statusCode: 200, body: 'ok' };
   }
   const hdr = String((event.headers || {})['x-telegram-bot-api-secret-token'] || '').trim();
   const want = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
-  if (!want || hdr !== want) {
-    console.error('401: secret mismatch; env set=' + !!want + ' envLen=' + want.length + ' headerLen=' + hdr.length);
+  const qk = String(((event.queryStringParameters || {}).k) || '').trim();
+  if (!want || (hdr !== want && qk !== want)) {
+    console.error('401: secret mismatch; env set=' + !!want + ' envLen=' + want.length + ' headerLen=' + hdr.length + ' queryLen=' + qk.length + ' headers=' + Object.keys(event.headers || {}).join(','));
     return { statusCode: 401, body: 'no' };
   }
   ['TELEGRAM_BOT_TOKEN', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'].forEach(k => { if (!process.env[k]) console.error('missing env ' + k); });
