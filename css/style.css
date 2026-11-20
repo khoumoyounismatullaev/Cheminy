@@ -244,3 +244,48 @@ a.me:hover{background:var(--surface2)}
 .avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,160px));gap:12px}
 .avopt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border:2px solid var(--line,#dfe8e6);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit;text-align:center;font-size:13px}
 .avopt:hover{border-color:#7fc9bb}.avopt.on{border-color:#0b7a69;box-shadow:0 0 0 3px rgba(11,122,105,.18)}.avopt:focus-visible{outline:3px solid #0b7a69;outline-offset:2px}
+
+/* тесты: цвета процентов, квадратики, таймер, разбор */
+.chip.pc-g{background:var(--good-bg);color:var(--good)}
+.chip.pc-y{background:#fbf0c9;color:#7a5a00}
+.chip.pc-r{background:var(--bad-bg);color:var(--bad)}
+.chip.pc-n{background:#e4e8e8;color:#5d6b6b}
+@media (prefers-color-scheme:dark){.chip.pc-y{background:#3d3416;color:#f0cf6a}.chip.pc-n{background:#26302f;color:#a9b8b6}}
+.chip.big{font-size:22px;padding:8px 18px}
+.nocopy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nocopy input{-webkit-user-select:text;user-select:text}
+.rules{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.check{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}.check input{width:20px;height:20px}
+.runbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.runbar .rt{display:block;font-size:20px}
+.runstat{display:flex;align-items:center;gap:14px}
+.timer{font-family:var(--mono);font-weight:800;font-size:26px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:6px 14px}
+.timer.low{color:var(--bad);border-color:var(--bad)}
+.sqs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;max-width:760px}
+.sq{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-weight:800;cursor:pointer;color:var(--ink)}
+.sq.done{background:var(--mint);border-color:var(--brand);color:var(--brand-dark)}
+.sq.cur{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.sq.sep{margin-left:12px}
+.quiz{max-width:760px}
+.opt{display:flex;gap:12px;align-items:flex-start}
+.opt .ol,.ro .ol{flex:none;width:26px;height:26px;border-radius:8px;background:var(--surface2);display:grid;place-items:center;font-size:13px;font-weight:800}
+.opt.sel{border-color:var(--brand);background:var(--mint);color:var(--brand-dark)}
+.opt.sel .ol{background:var(--brand);color:var(--brand-ink)}
+.oparts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.runnav{margin-top:22px;align-items:center}
+.resbig .rbtop{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.reslist{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px}
+.reslist span{display:block;font-size:13px;color:var(--muted);font-weight:700}.reslist b{font-size:15px}
+.rq{border-left:6px solid var(--line)}.rq.ok{border-left-color:var(--good)}.rq.no{border-left-color:var(--bad)}.rq.part{border-left-color:var(--gold)}
+.rqh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.rqn{width:32px;height:32px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;font-weight:800}
+.rqt{font-weight:700;font-size:17px;margin-bottom:12px;line-height:1.4}
+.ropts{display:grid;gap:8px}
+.ro{display:flex;gap:10px;align-items:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px}
+.ro em{margin-left:auto;font-style:normal;font-size:12px;font-weight:800;opacity:.85}
+.ro.right{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+.ro.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.rparts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.rp{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:4px}
+.rp.right{background:var(--good-bg);border-color:var(--good)}.rp.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.rpl{font-size:13px;font-weight:800;color:var(--muted)}

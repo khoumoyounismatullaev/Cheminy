@@ -24,7 +24,7 @@
 
   /* ====================== ДЕМО ====================== */
   function demoApi() {
-    var KEY = 'cheminy_demo_v2', mem = null;
+    var KEY = 'cheminy_demo_v3', mem = null;
     var ago = function (d, h) { return new Date(Date.now() - d * 864e5 - (h || 0) * 36e5).toISOString(); };
     var uid = function () { return 'd' + Math.random().toString(36).slice(2, 10); };
 
@@ -58,11 +58,12 @@
           { user_id: 's1', topic_id: 3, opened_at: ago(3), read_at: ago(3) },
           { user_id: 's2', topic_id: 1, opened_at: ago(6), read_at: ago(6) }, { user_id: 's2', topic_id: 2, opened_at: ago(3), read_at: null }
         ],
+        settings: { test_minutes: 70 },
         results: [
-          { id: 'r1', user_id: 's1', topic_id: 1, score: 4, total: 5, wrong: [{ q: 3, p: 0 }], created_at: ago(12) },
-          { id: 'r2', user_id: 's1', topic_id: 1, score: 5, total: 5, wrong: [], created_at: ago(11) },
-          { id: 'r3', user_id: 's1', topic_id: 2, score: 4, total: 5, wrong: [{ q: 4, p: 0 }], created_at: ago(8) },
-          { id: 'r4', user_id: 's2', topic_id: 1, score: 2, total: 5, wrong: [{ q: 0, p: 1 }, { q: 1, p: 0 }, { q: 3, p: 2 }], created_at: ago(6) }
+          { id: 'r1', user_id: 's1', topic_id: 1, score: 54, total: 77, started_at: ago(12, 1), finished_at: ago(12), duration_sec: 3410, limit_min: 70, detail: null, created_at: ago(12) },
+          { id: 'r2', user_id: 's1', topic_id: 1, score: 67, total: 77, started_at: ago(11, 1), finished_at: ago(11), duration_sec: 3860, limit_min: 70, detail: null, created_at: ago(11) },
+          { id: 'r3', user_id: 's1', topic_id: 2, score: 49, total: 77, started_at: ago(8, 1), finished_at: ago(8), duration_sec: 4020, limit_min: 70, detail: null, created_at: ago(8) },
+          { id: 'r4', user_id: 's2', topic_id: 1, score: 21, total: 77, started_at: ago(6, 1), finished_at: ago(6), duration_sec: 2500, limit_min: 70, detail: null, created_at: ago(6) }
         ]
       };
       return db;
@@ -71,6 +72,7 @@
       if (mem) return mem;
       try { var s = localStorage.getItem(KEY); if (s) mem = JSON.parse(s); } catch (e) {}
       if (!mem) mem = seed();
+      if (!mem.settings) mem.settings = { test_minutes: 70 };
       return mem;
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
@@ -125,7 +127,7 @@
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
-      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [] };
+      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes } };
       if (!m) return ok(out);
       var studentIds = [], parentIds = [];
       if (m.role === 'admin') {
@@ -171,6 +173,23 @@
       var db = load(), m = me(db);
       db.results.push({ id: uid(), user_id: m.id, topic_id: tid, score: score, total: total, wrong: wrong, created_at: new Date().toISOString() });
       save(); return ok();
+    };
+    A.saveAttempt = function (rec) {
+      var db = load(), m = me(db), id = uid();
+      db.results.push({ id: id, user_id: m.id, topic_id: rec.topic_id, score: rec.score, total: rec.total, started_at: rec.started_at, finished_at: rec.finished_at, duration_sec: rec.duration_sec, limit_min: rec.limit_min, detail: rec.detail, created_at: rec.finished_at });
+      save(); return ok(id);
+    };
+    A.setOverride = function (id, overrides, score) {
+      var db = load(), m = me(db), r = db.results.filter(function (x) { return x.id === id; })[0];
+      if (!m || (m.role !== 'admin' && m.role !== 'teacher')) return fail('Нет доступа.');
+      if (!r || !r.detail) return fail('Попытка не найдена.');
+      r.detail.overrides = overrides; r.score = score; save(); return ok();
+    };
+    A.setTestMinutes = function (min) {
+      var db = load(), m = me(db); min = parseInt(min, 10);
+      if (!m || m.role !== 'admin') return fail('Время теста меняет только администратор.');
+      if (!(min >= 5 && min <= 240)) return fail('Укажите время от 5 до 240 минут.');
+      db.settings.test_minutes = min; save(); return ok();
     };
     A.createGroup = function (name) {
       var db = load(); name = String(name).trim();
@@ -265,16 +284,17 @@
 
     A.loadAll = function () {
       return A.session().then(function (me) {
-        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [] };
+        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 } };
         if (!me) return out;
         var q = function (t, o) { var x = sb.from(t).select('*'); return o ? o(x) : x; };
         return Promise.all([
           q('profiles'), q('groups'), q('parent_links'), q('topic_reads'),
           q('test_results', function (x) { return x.order('created_at', { ascending: false }).limit(1000); }),
-          q('teacher_groups'), q('teacher_invites')
+          q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle()
         ]).then(function (r) {
           out.profiles = chk(r[0]); out.groups = chk(r[1]); out.links = chk(r[2]); out.reads = chk(r[3]); out.results = chk(r[4]);
           out.teacherGroups = chk(r[5]); out.invites = chk(r[6]).map(function (i) { return { email: i.email, all_groups: i.all_groups, group_ids: i.group_ids }; });
+          var st = r[7] && r[7].data; if (st && st.value) out.settings.test_minutes = parseInt(st.value, 10) || 70;
           return out;
         });
       });
@@ -295,6 +315,13 @@
         return sb.from('test_results').insert({ user_id: m.id, topic_id: tid, score: score, total: total, wrong: wrong }).then(function (r) { chk(r); });
       });
     };
+    A.saveAttempt = function (rec) {
+      return A.session().then(function (m) {
+        return sb.from('test_results').insert({ user_id: m.id, topic_id: rec.topic_id, score: rec.score, total: rec.total, wrong: [], started_at: rec.started_at, finished_at: rec.finished_at, duration_sec: rec.duration_sec, limit_min: rec.limit_min, detail: rec.detail }).select('id').single().then(function (r) { return chk(r).id; });
+      });
+    };
+    A.setOverride = function (id, overrides, score) { return sb.rpc('set_attempt_override', { p_id: id, p_overrides: overrides, p_score: score }).then(function (r) { chk(r); }); };
+    A.setTestMinutes = function (min) { return sb.rpc('set_test_minutes', { p_min: parseInt(min, 10) }).then(function (r) { chk(r); }); };
     A.createGroup = function (name) {
       name = String(name).trim(); if (!name) return Promise.reject(new Error('Введите название группы.'));
       return sb.from('groups').insert({ name: name }).then(function (r) {

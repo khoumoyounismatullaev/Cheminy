@@ -1,7 +1,7 @@
 /* Экраны сайта: вход, регистрация, кабинеты ученика и родителя, админ-панель, темы и тесты */
 (function () {
   var $app = document.getElementById('app'), esc = C.esc, T = window.TOPICS, N = T.length;
-  var D = null, ME = null, quiz = null, filt = { q: '', g: '', sort: 'name' }, recovery = false;
+  var D = null, ME = null, filt = { q: '', g: '', sort: 'name' }, recovery = false;
 
   /* ---------- мелочи ---------- */
   function toast(m) { var t = document.getElementById('toast'); t.textContent = m; t.className = 'toast show'; clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = 'toast'; }, 2800); }
@@ -22,7 +22,7 @@
     var best = {}, att = {};
     res.forEach(function (r) {
       att[r.topic_id] = (att[r.topic_id] || 0) + 1;
-      if (!best[r.topic_id] || r.score > best[r.topic_id].score) best[r.topic_id] = r;
+      if (!best[r.topic_id] || pct(r.score, r.total) > pct(best[r.topic_id].score, best[r.topic_id].total)) best[r.topic_id] = r;
     });
     var tested = Object.keys(best).length, sum = 0;
     Object.keys(best).forEach(function (k) { sum += pct(best[k].score, best[k].total); });
@@ -48,7 +48,7 @@
     else if (r === 'parent') nav = nvl('#/', 'Главная', cur);
     else {
       nav = '<div class="nav-h">Группы</div>' + nvl('#/admin', 'Ученики', cur) + nvl('#/admin/parents', 'Родители', cur) + nvl('#/admin/requests', 'Запросы родителей', cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur);
+      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/settings', 'Настройки тестов', cur);
       nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
     }
     nav += nvl('#/profile', 'Профиль', cur);
@@ -118,7 +118,7 @@
     return '<div class="tgrid">' + T.map(function (t) {
       var inner = '<span class="num">ТЕМА ' + t.id + '</span><h3>' + t.title + '</h3><p>' + t.subtitle + '</p><div class="chips">' +
         (pr.read.indexOf(t.id) >= 0 ? '<span class="chip ok">прочитано</span>' : '<span class="chip">не прочитано</span>') +
-        (pr.best[t.id] ? '<span class="chip ' + (pr.best[t.id].score === pr.best[t.id].total ? 'ok' : 'brand') + '">тест ' + pr.best[t.id].score + ' из ' + pr.best[t.id].total + '</span>' : '<span class="chip">теста нет</span>') + '</div>';
+        (pr.best[t.id] ? '<span class="chip ' + 'pc-' + TS.band(pct(pr.best[t.id].score, pr.best[t.id].total)) + '">тест ' + TS.fmtPct(pct(pr.best[t.id].score, pr.best[t.id].total)) + '</span>' : '<span class="chip">теста нет</span>') + '</div>';
       return link ? '<a class="tcard" href="#/topic/' + t.id + '">' + inner + '</a>' : '<div class="tcard">' + inner + '</div>';
     }).join('') + '</div>';
   }
@@ -180,8 +180,8 @@
         '<div class="stats"><div class="stat"><div class="n">' + pr.read.length + ' <small>из ' + N + '</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">' + pr.tested + ' <small>из ' + N + '</small></div><div class="t">Тестов пройдено</div></div>' +
         '<div class="stat"><div class="n">' + (pr.tested ? pr.avg + '<small>%</small>' : '—') + '</div><div class="t">Средний результат</div></div><div class="stat"><div class="n" style="font-size:24px;padding-top:8px">' + C.ago(s.last_seen).text + '</div><div class="t">Последний вход</div></div></div>' +
         '<div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Чтение</th><th>Тест (лучший)</th></tr></thead><tbody>' + T.map(function (t) {
-          return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (pr.read.indexOf(t.id) >= 0 ? '<span class="chip ok">прочитано</span>' : '<span class="chip">нет</span>') + '</td><td>' + (pr.best[t.id] ? pr.best[t.id].score + ' из ' + pr.best[t.id].total : '—') + '</td></tr>';
-        }).join('') + '</tbody></table></div></div>';
+          return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (pr.read.indexOf(t.id) >= 0 ? '<span class="chip ok">прочитано</span>' : '<span class="chip">нет</span>') + '</td><td>' + (pr.best[t.id] ? pctChip(pr.best[t.id].score, pr.best[t.id].total) : '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' + (pr.res.length ? '<h3 style="margin:18px 0 8px">Пройденные тесты</h3>' + attemptRows(pr.res, true) : '') + '</div>';
     });
     links.filter(function (l) { return l.status !== 'approved'; }).forEach(function (l) {
       var s = pById(l.student_id);
@@ -226,42 +226,166 @@
   }
 
   /* ---------- тесты ---------- */
+  var TS = window.TESTS, run = null, runTimer = null, resFilter = 'all';
+  function testMinutes() { return (D && D.settings && D.settings.test_minutes) || TS.DEFAULT_MINUTES; }
+  function pctChip(score, total) {
+    var p = total ? score / total * 100 : 0;
+    return '<span class="chip pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span>';
+  }
+  function runKey(tid) { return 'cheminy_run_' + ME.id + '_' + tid; }
+  function loadRun(tid) { try { var s = localStorage.getItem(runKey(tid)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function saveRun() { if (!run) return; try { localStorage.setItem(runKey(run.tid), JSON.stringify(run)); } catch (e) {} }
+  function dropRun(tid) { try { localStorage.removeItem(runKey(tid)); } catch (e) {} }
+  function leftSec(r) { return Math.max(0, Math.round((new Date(r.started).getTime() + r.limitMin * 60000 - Date.now()) / 1000)); }
+  function clock(sec) { var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+  function fullDt(iso) { var d = new Date(iso); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  function topicOf(tid) { return T.filter(function (x) { return x.id === tid; })[0]; }
+  function attemptsOf(uid, tid) { return D.results.filter(function (r) { return r.user_id === uid && (!tid || r.topic_id === tid); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); }
+  function attemptRows(list, showTopic) {
+    return '<div class="tblwrap"><table class="tbl"><thead><tr>' + (showTopic ? '<th>Тема</th>' : '') + '<th>Начало</th><th>Время</th><th>Баллы</th><th>Результат</th><th></th></tr></thead><tbody>' + list.map(function (r) {
+      var t = topicOf(r.topic_id);
+      return '<tr>' + (showTopic ? '<td>' + r.topic_id + '. ' + esc(t ? t.title : '') + '</td>' : '') + '<td>' + (r.started_at ? C.fmtDate(r.started_at) : C.fmtDate(r.created_at)) + '</td><td>' + (r.duration_sec != null ? TS.fmtDur(r.duration_sec) : '—') + '</td><td>' + r.score + ' из ' + r.total + '</td><td>' + pctChip(r.score, r.total) + '</td><td><a class="btn sm ghost" href="#/result/' + r.id + '">Разбор</a></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+
   function pageTests() {
     var pr = prog(ME.id);
-    var h = '<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему. Результаты видны в вашем кабинете. Тест можно проходить сколько угодно раз, считается лучший результат.</p><div class="tgrid">' +
+    var h = '<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему: 35 вопросов, ' + testMinutes() + ' минут. Результат и подробный разбор сохраняются в вашем кабинете.</p><div class="tgrid">' +
       T.map(function (t) {
-        var b = pr.best[t.id];
-        return '<a class="tcard" href="#/topic/' + t.id + '/test"><span class="num">ТЕСТ ' + t.id + '</span><h3>' + t.title + '</h3><p>' + t.test.length + ' вопросов</p><div class="chips">' + (b ? '<span class="chip ' + (b.score === b.total ? 'ok' : 'brand') + '">лучший: ' + b.score + ' из ' + b.total + '</span><span class="chip">попыток: ' + pr.att[t.id] + '</span>' : '<span class="chip">ещё не проходил</span>') + '</div></a>';
+        var b = pr.best[t.id], ready = TS.hasBank(t.id), going = !!loadRun(t.id);
+        return '<a class="tcard" href="#/topic/' + t.id + '/test"><span class="num">ТЕСТ ' + t.id + '</span><h3>' + t.title + '</h3><p>' + (ready ? '35 вопросов · ' + testMinutes() + ' мин' : 'Банк вопросов готовится') + '</p><div class="chips">' +
+          (going ? '<span class="chip warn">тест начат</span>' : '') + (b ? pctChip(b.score, b.total) + '<span class="chip">попыток: ' + pr.att[t.id] + '</span>' : (ready ? '<span class="chip">ещё не проходили</span>' : '')) + '</div></a>';
       }).join('') + '</div>';
     paint(shell('#/tests', h));
   }
-  function pageQuiz(tid) {
-    var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/tests');
-    if (!quiz || quiz.tid !== tid) quiz = { tid: tid, i: 0, picks: [], fin: false, saved: false };
+
+  /* страница перед тестом: правила и история попыток */
+  function pageTestIntro(tid) {
+    var t = topicOf(tid); if (!t) return go('#/tests');
+    var ready = TS.hasBank(tid), going = loadRun(tid), mins = testMinutes();
     var h = '<a class="crumb link" href="#/topic/' + tid + '">← К теме ' + tid + '</a><span class="label">Тема ' + tid + '</span><h1>' + t.title + '</h1>' + tabsHtml(tid, 'test');
-    if (quiz.fin) {
-      var wrong = [], score = 0;
-      t.test.forEach(function (q, i) { if (quiz.picks[i] === q.a) score++; else wrong.push({ q: i, p: quiz.picks[i] }); });
-      h += '<div class="card quiz"><span class="label">Результат</span><div class="score">' + score + '<small> из ' + t.test.length + '</small></div><p class="muted">' + (score === t.test.length ? 'Без ошибок. Отлично!' : score >= 3 ? 'Хороший результат. Разберите ошибки ниже.' : 'Перечитайте тему и попробуйте ещё раз.') + '</p>' +
-        (ME.role !== 'student' ? '<div class="notice info">Результат не сохраняется, потому что вы не ученик.</div>' : '') +
-        wrong.map(function (w) { var q = t.test[w.q]; return '<div class="explain"><b>' + q.q + '</b><div class="wrongq">Ваш ответ: ' + q.o[w.p] + '<br>Верно: <b>' + q.o[q.a] + '</b></div>' + q.e + '</div>'; }).join('') +
-        '<div class="row" style="margin-top:14px"><button class="btn" data-act="restart">Пройти ещё раз</button><a class="btn ghost" href="#/topic/' + tid + '">К теме</a><a class="btn ghost" href="#/">В кабинет</a></div></div>';
-      paint(shell('#/tests', h));
-      if (ME.role === 'student' && !quiz.saved) {
-        quiz.saved = true;
-        API.saveResult(tid, score, t.test.length, wrong).then(function () { return API.loadAll(); }).then(function (d) { D = d; toast('Результат сохранён'); }).catch(function (e) { quiz.saved = false; toast(API.niceError(e)); });
-      }
-      return;
+    if (!ready) { paint(shell('#/tests', h + '<div class="card"><h3>Банк вопросов готовится</h3><p class="muted" style="margin:8px 0 0">Тест по этой теме появится после проверки вопросов.</p></div>')); return; }
+    if (going && leftSec(going) <= 0) { run = going; finishRun(true); return; }
+    h += '<div class="card testrules"><h3>Прочитайте правила перед началом</h3><ul class="rules">' +
+      '<li>В тесте <b>35 вопросов</b>: 10 лёгких (по 1 баллу), 10 средних (по 2 балла), 10 сложных (по 3 балла) и 5 вопросов с открытым ответом.</li>' +
+      '<li>В открытых вопросах несколько пунктов, за каждый верный пункт 1 балл. Всего за тест <b>77 баллов</b>.</li>' +
+      '<li>На весь тест даётся <b>' + mins + ' минут</b>. Таймер идёт сверху и не останавливается, даже если вы закроете страницу.</li>' +
+      '<li>Начинайте с первого вопроса и дойдите до 35-го. Номера вопросов показаны квадратиками, по ним можно переходить, а ответы менять до завершения.</li>' +
+      '<li>Когда время закончится, тест завершится сам и засчитается то, что вы успели ответить.</li>' +
+      '<li>Копировать текст вопросов нельзя. Решайте самостоятельно: учитель и родители увидят ваш результат.</li>' +
+      '<li>После завершения вы увидите результат и разбор: где верно, где ошибка, правильный ответ и объяснение. Время начала, окончания и сколько минут потрачено сохранятся.</li></ul>';
+    if (going) {
+      h += '<div class="notice info" style="margin-top:14px">У вас есть начатый тест. Осталось ' + clock(leftSec(going)) + '.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="runResume" data-id="' + tid + '">Продолжить тест</button></div>';
+    } else {
+      h += '<label class="check" style="margin-top:16px"><input type="checkbox" id="rulesok"> <span>Я прочитал(а) правила и готов(а) начать</span></label><div class="row" style="margin-top:14px"><button class="btn" id="startbtn" data-act="runStart" data-id="' + tid + '" disabled>Начать тест</button></div>';
     }
-    var q = t.test[quiz.i], picked = quiz.picks[quiz.i], has = picked !== undefined;
-    h += '<div class="card quiz"><div class="qhead"><span class="label" style="margin:0">Вопрос ' + (quiz.i + 1) + ' из ' + t.test.length + '</span></div><div class="qprog">' +
-      t.test.map(function (x, i) { return '<i class="' + (quiz.picks[i] !== undefined ? (quiz.picks[i] === x.a ? 'on' : 'bad') : (i === quiz.i ? 'on' : '')) + '" style="' + (i === quiz.i && !has ? 'opacity:.45' : '') + '"></i>'; }).join('') + '</div>' +
-      '<div class="q">' + q.q + '</div><div class="opts">' + q.o.map(function (o, i) {
-        var c = has ? (i === q.a ? ' right' : (i === picked ? ' wrong' : '')) : '';
-        return '<button class="opt' + c + '" data-act="pick" data-i="' + i + '"' + (has ? ' disabled' : '') + '>' + o + '</button>';
-      }).join('') + '</div>' + (has ? '<div class="explain"><b>' + (picked === q.a ? 'Верно. ' : 'Неверно. ') + '</b>' + q.e + '</div><button class="btn" data-act="next">' + (quiz.i + 1 < t.test.length ? 'Дальше' : 'Показать результат') + '</button>' : '') + '</div>';
+    h += '</div>';
+    var list = attemptsOf(ME.id, tid);
+    if (list.length) h += '<div class="card"><h3>Ваши попытки</h3><div style="margin-top:10px">' + attemptRows(list, false) + '</div></div>';
     paint(shell('#/tests', h));
-    window.scrollTo(0, 0);
+  }
+
+  function startRun(tid) {
+    var items = TS.build(tid);
+    run = { tid: tid, items: items, answers: {}, cur: 1, started: new Date().toISOString(), limitMin: testMinutes() };
+    saveRun(); go('#/topic/' + tid + '/run');
+  }
+
+  function sqHtml() {
+    return run.items.map(function (it) {
+      var a = run.answers[it.n], done = it.kind === 'closed' ? (a !== undefined && a !== null) : (a || []).some(function (x) { return String(x || '').trim(); });
+      return '<button class="sq' + (done ? ' done' : '') + (it.n === run.cur ? ' cur' : '') + (it.n === 31 ? ' sep' : '') + '" data-act="goq" data-n="' + it.n + '" aria-label="Вопрос ' + it.n + (done ? ', есть ответ' : '') + '">' + it.n + '</button>';
+    }).join('');
+  }
+  function answeredCount() {
+    return run.items.filter(function (it) { var a = run.answers[it.n]; return it.kind === 'closed' ? (a !== undefined && a !== null) : (a || []).some(function (x) { return String(x || '').trim(); }); }).length;
+  }
+  function pageRun(tid) {
+    if (!run || run.tid !== tid) { run = loadRun(tid); if (!run) return go('#/topic/' + tid + '/test'); }
+    if (leftSec(run) <= 0) return finishRun(true);
+    var t = topicOf(tid), it = run.items[run.cur - 1], a = run.answers[it.n], lv = { 1: 'лёгкий', 2: 'средний', 3: 'сложный' };
+    var h = '<div class="runbar"><div><span class="label" style="margin:0">Тема ' + tid + '</span><b class="rt">' + esc(t.title) + '</b></div><div class="runstat"><span class="muted small" id="runans">Отвечено: ' + answeredCount() + ' из ' + run.items.length + '</span><span class="timer" id="timer">' + clock(leftSec(run)) + '</span></div></div>' +
+      '<div class="sqs" id="sqs">' + sqHtml() + '</div>' +
+      '<div class="card quiz nocopy"><div class="qhead"><span class="label" style="margin:0">Вопрос ' + it.n + ' из ' + run.items.length + '</span><span class="chip ' + (it.kind === 'open' ? 'brand' : '') + '">' + (it.kind === 'open' ? 'открытый · ' + it.points + ' ' + C.plural(it.points, ['балл', 'балла', 'баллов']) : lv[it.level] + ' · ' + it.points + ' ' + C.plural(it.points, ['балл', 'балла', 'баллов'])) + '</span></div><div class="q">' + esc(it.text) + '</div>';
+    if (it.kind === 'closed') {
+      h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt' + (a === i ? ' sel' : '') + '" data-act="pickAns" data-i="' + i + '"><span class="ol">' + 'АБВГ'[i] + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
+    } else {
+      h += '<p class="muted small" style="margin:-6px 0 12px">Впишите ответ в каждое поле. Числа можно писать с запятой или точкой, степени как 10^23.</p><div class="oparts">' + it.parts.map(function (p, i) {
+        return '<label class="field"><span>' + esc(p.label) + '</span><input data-oq="' + i + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc((a && a[i]) || '') + '"></label>';
+      }).join('') + '</div>';
+    }
+    h += '<div class="row runnav"><button class="btn ghost" data-act="goq" data-n="' + (it.n - 1) + '"' + (it.n === 1 ? ' disabled' : '') + '>← Назад</button>' +
+      (it.n < run.items.length ? '<button class="btn" data-act="goq" data-n="' + (it.n + 1) + '">Дальше →</button>' : '') +
+      '<button class="btn ' + (it.n < run.items.length ? 'ghost' : '') + '" data-act="runFinish" style="margin-left:auto">Завершить тест</button></div></div>';
+    paint(shell('#/tests', h));
+    clearInterval(runTimer);
+    runTimer = setInterval(tick, 1000);
+  }
+  function tick() {
+    if (!run || !/\/run$/.test(location.hash)) { clearInterval(runTimer); return; }
+    var s = leftSec(run), el = document.getElementById('timer');
+    if (el) { el.textContent = clock(s); el.classList.toggle('low', s <= 300); }
+    if (s <= 0) { clearInterval(runTimer); toast('Время вышло. Тест завершён.'); finishRun(true); }
+  }
+  function refreshSq() { var s = document.getElementById('sqs'); if (s) s.innerHTML = sqHtml(); var c = document.getElementById('runans'); if (c) c.textContent = 'Отвечено: ' + answeredCount() + ' из ' + run.items.length; }
+
+  function finishRun(timeout) {
+    if (!run) return;
+    clearInterval(runTimer);
+    var r = run, now = new Date(), startedMs = new Date(r.started).getTime();
+    var g = TS.grade(r.items, r.answers, {});
+    var dur = Math.min(Math.round((now.getTime() - startedMs) / 1000), r.limitMin * 60);
+    var finished = timeout ? new Date(startedMs + r.limitMin * 60000).toISOString() : now.toISOString();
+    if (timeout) dur = r.limitMin * 60;
+    API.saveAttempt({ topic_id: r.tid, score: g.score, total: g.max, started_at: r.started, finished_at: finished, duration_sec: dur, limit_min: r.limitMin, detail: { items: r.items, answers: r.answers, overrides: {}, timeout: !!timeout } })
+      .then(function (id) { dropRun(r.tid); run = null; return API.loadAll().then(function (d) { D = d; ME = d.me; go('#/result/' + id); }); })
+      .catch(function (e) { toast(API.niceError(e) + ' Ответы сохранены на этом устройстве, попробуйте завершить ещё раз.'); });
+  }
+
+  /* разбор попытки: ученик, родитель, учитель и администратор видят одно и то же */
+  function pageResult(rid) {
+    var r = D.results.filter(function (x) { return x.id === rid; })[0];
+    if (!r) return go('#/');
+    var own = r.user_id === ME.id, s = pById(r.user_id), t = topicOf(r.topic_id), d = r.detail, canEdit = isStaff() && !own;
+    var back = own ? '#/topic/' + r.topic_id + '/test' : (ME.role === 'parent' ? '#/' : '#/view/student/' + r.user_id);
+    var banner = own ? '' : '<div class="banner"><span>Разбор теста ученика: ' + esc(nm(s)) + '. ' + (canEdit ? 'Открытые ответы можно пересмотреть.' : 'Только чтение.') + '</span><a class="btn sm" href="' + back + '">Назад</a></div>';
+    var h = (own ? '<a class="crumb link" href="' + back + '">← К тесту</a>' : '') + '<span class="label">Результат теста · тема ' + r.topic_id + '</span><h1>' + esc(t ? t.title : '') + '</h1>';
+    var g = d ? TS.grade(d.items, d.answers, d.overrides || {}) : null;
+    var score = g ? g.score : r.score, max = g ? g.max : r.total, p = max ? score / max * 100 : 0;
+    var dur = r.duration_sec != null ? r.duration_sec : null;
+    h += '<div class="card resbig"><div class="rbtop"><div class="score">' + score + '<small> из ' + max + '</small></div><span class="chip big pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span></div>' +
+      '<div class="reslist"><div><span>Начало</span><b>' + (r.started_at ? fullDt(r.started_at) : '—') + '</b></div><div><span>Окончание</span><b>' + (r.finished_at ? fullDt(r.finished_at) : '—') + '</b></div>' +
+      '<div><span>Потрачено времени</span><b>' + (dur != null ? TS.fmtDur(dur) + (r.limit_min ? ' из ' + r.limit_min + ' мин' : '') : '—') + '</b></div><div><span>Как завершён</span><b>' + (d && d.timeout ? 'по истечении времени' : 'учеником') + '</b></div></div>';
+    if (g) {
+      var lv = [['Лёгкие', 1], ['Средние', 2], ['Сложные', 3]];
+      h += '<div class="stats" style="margin-top:18px">' + lv.map(function (x) { return '<div class="stat"><div class="n">' + g.byLevel[x[1]].got + ' <small>из ' + g.byLevel[x[1]].max + '</small></div><div class="t">' + x[0] + ' (закрытые)</div></div>'; }).join('') +
+        '<div class="stat"><div class="n">' + g.open + ' <small>из ' + TS.OPEN_MAX + '</small></div><div class="t">Открытые вопросы</div></div></div>';
+    } else h += '<div class="notice info" style="margin-top:14px">Это демонстрационная запись без подробного разбора.</div>';
+    h += '</div>';
+    if (g) {
+      var wrongN = g.rows.filter(function (x) { return !x.ok; }).length;
+      h += '<div class="sec-h"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="' + (resFilter === 'all' ? 'on' : '') + '" href="javascript:void 0" data-act="resFilter" data-v="all">Все (' + g.rows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + '" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (' + wrongN + ')</a></div></div>';
+      d.items.forEach(function (it, i) {
+        var row = g.rows[i]; if (resFilter === 'bad' && row.ok) return;
+        var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip')), a = d.answers[it.n];
+        var stTxt = { ok: 'верно', part: 'частично', no: 'неверно', skip: 'нет ответа' }[st];
+        h += '<div class="card rq nocopy ' + st + '"><div class="rqh"><span class="rqn">' + it.n + '</span><span class="chip ' + (st === 'ok' ? 'ok' : st === 'no' ? 'bad' : st === 'part' ? 'pc-y' : '') + '">' + stTxt + ' · ' + row.got + ' из ' + row.max + '</span><span class="muted small">' + (it.kind === 'open' ? 'открытый вопрос' : ({ 1: 'лёгкий', 2: 'средний', 3: 'сложный' })[it.level]) + '</span></div><div class="rqt">' + esc(it.text) + '</div>';
+        if (it.kind === 'closed') {
+          h += '<div class="ropts">' + it.opts.map(function (o, k) {
+            var mine = a === k, right = k === it.right;
+            return '<div class="ro' + (right ? ' right' : (mine ? ' wrong' : '')) + '"><span class="ol">' + 'АБВГ'[k] + '</span><span>' + esc(o) + '</span>' + (mine ? '<em>ответ ученика</em>' : '') + (right ? '<em>верный ответ</em>' : '') + '</div>';
+          }).join('') + '</div>' + (a == null ? '<p class="muted small">Ответ не выбран.</p>' : '') + '<div class="explain"><b>Объяснение. </b>' + esc(it.explain) + '</div>';
+        } else {
+          h += '<div class="rparts">' + it.parts.map(function (pt, k) {
+            var ok = row.parts[k], key = it.n + '.' + k, given = (a && a[k]) || '', ov = d.overrides && d.overrides.hasOwnProperty(key);
+            return '<div class="rp ' + (ok ? 'right' : 'wrong') + '"><div class="rpl">' + esc(pt.label) + '</div><div>Ответ: <b>' + (String(given).trim() ? esc(given) : '—') + '</b></div><div class="muted small">Верно: ' + esc(pt.accept[0]) + (ov ? ' · изменено учителем' : '') + '</div>' +
+              (canEdit ? '<button class="btn sm ghost" data-act="ovr" data-id="' + r.id + '" data-k="' + key + '" data-v="' + (ok ? '0' : '1') + '">' + (ok ? 'Снять балл' : 'Засчитать') + '</button>' : '') + '</div>';
+          }).join('') + '</div>';
+        }
+        h += '</div>';
+      });
+    }
+    paint(shell(own ? '#/tests' : (ME.role === 'parent' ? '#/' : '#/admin'), h, banner));
   }
 
   /* ---------- панель администратора и учителя ---------- */
@@ -315,6 +439,12 @@
     if (ap.length) h += '<div class="card"><h3>Подтверждённые связи</h3>' + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + '" data-v="rejected">Отозвать доступ</button></div>'; }).join('') + '</div>';
     paint(shell('#/admin/requests', h));
   }
+  function pageAdminSettings() {
+    var h = '<span class="label">Панель администратора</span><h1>Настройки тестов</h1><div class="card" style="margin-top:18px;max-width:560px"><h3>Время на тест</h3><p class="muted small" style="margin:6px 0 14px">Сколько минут даётся на один тест. Новое время действует для тестов, которые начнутся после сохранения. Менять его может только администратор.</p>' +
+      '<div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Минут</span><input id="mins" type="number" min="5" max="240" value="' + testMinutes() + '" style="width:120px"></label><button class="btn" data-act="saveMinutes">Сохранить</button></div></div>' +
+      '<div class="card" style="max-width:560px"><h3>Состав теста</h3><p class="muted small" style="margin:6px 0 0">35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (3, 3, 3, 4 и 4 пункта по 1 баллу). Всего 77 баллов.</p></div>';
+    paint(shell('#/admin/settings', h));
+  }
   function pageAdminGroups() {
     var h = '<span class="label">Панель администратора</span><h1>Группы</h1><div class="card" style="margin-top:18px"><h3>Создать группу</h3><form data-form="group" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0"><span>Название (например, 105)</span><input name="name" required maxlength="40"></label><button class="btn" style="flex:0 0 auto">Создать группу</button></form><div id="msg" style="margin-top:12px"></div></div>';
     D.groups.forEach(function (g) {
@@ -342,13 +472,9 @@
     var s = pById(sid), pr = prog(sid);
     var h = '<div class="card"><h3>Активность: ' + esc(nm(s)) + '</h3><p class="muted small" style="margin:4px 0 12px">' + esc(s.email) + ' · последний вход: ' + C.ago(s.last_seen).text + '</p><div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Открыл</th><th>Прочитал</th><th>Лучший тест</th><th>Попыток</th></tr></thead><tbody>' + T.map(function (t) {
       var r = pr.rs.filter(function (x) { return x.topic_id === t.id; })[0], b = pr.best[t.id];
-      return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (r ? C.fmtDate(r.opened_at) : '—') + '</td><td>' + (r && r.read_at ? C.fmtDate(r.read_at) : '—') + '</td><td>' + (b ? b.score + ' из ' + b.total : '—') + '</td><td>' + (pr.att[t.id] || 0) + '</td></tr>';
+      return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (r ? C.fmtDate(r.opened_at) : '—') + '</td><td>' + (r && r.read_at ? C.fmtDate(r.read_at) : '—') + '</td><td>' + (b ? pctChip(b.score, b.total) + ' <span class="muted small">' + b.score + ' из ' + b.total + '</span>' : '—') + '</td><td>' + (pr.att[t.id] || 0) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
-    var errs = pr.res.filter(function (r) { return r.wrong && r.wrong.length; }).slice(0, 6);
-    if (errs.length) h += '<h3 style="margin-top:18px">Ошибки в последних тестах</h3>' + errs.map(function (r) {
-      var t = T.filter(function (x) { return x.id === r.topic_id; })[0];
-      return '<details class="err"><summary>Тема ' + r.topic_id + ' · ' + r.score + ' из ' + r.total + ' · ' + C.fmtDate(r.created_at) + '</summary>' + r.wrong.map(function (w) { var q = t && t.test[w.q]; return q ? '<div class="wrongq"><b style="color:inherit">' + plain(q.q) + '</b><br>Ответил: ' + plain(q.o[w.p]) + '. Верно: ' + plain(q.o[q.a]) + '</div>' : ''; }).join('') + '</details>';
-    }).join('');
+    if (pr.res.length) h += '<h3 style="margin-top:18px">Тесты: подробный разбор</h3><div style="margin-top:8px">' + attemptRows(pr.res, true) + '</div>';
     return h + '</div>';
   }
   function pageViewStudent(sid) {
@@ -382,12 +508,14 @@
     if (a === 'demo' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
     if (a === 'profile') return pageProfile();
+    if (a === 'result') return pageResult(parts[1]);
     if (a === 'topics' || a === 'topic' || a === 'tests') {
       if (!canStudy(ME)) return go('#/');
       if (a === 'topics') return pageTopics();
       if (a === 'tests') return pageTests();
       var tid = parseInt(parts[1], 10);
-      return parts[2] === 'test' ? pageQuiz(tid) : pageTopic(tid);
+      if (parts[2] === 'run') return pageRun(tid);
+      return parts[2] === 'test' ? pageTestIntro(tid) : pageTopic(tid);
     }
     if (a === 'admin' || a === 'view') {
       if (!isStaff()) return go('#/');
@@ -397,6 +525,7 @@
       if (b === 'requests') return pageAdminRequests();
       if (b === 'groups' && r === 'admin') return pageAdminGroups();
       if (b === 'teachers' && r === 'admin') return pageAdminTeachers();
+      if (b === 'settings' && r === 'admin') return pageAdminSettings();
       return pageAdminStudents();
     }
     if (r === 'student' || r === 'parent') softRefresh();
@@ -409,7 +538,7 @@
     var before = sig(D);
     API.loadAll().then(function (d) { var changed = sig(d) !== before; D = d; ME = d.me; if (changed && ME && (location.hash === '' || location.hash === '#/')) route(); }).catch(function () {});
   }
-  function quizGuard() { if (!/#\/topic\/\d+\/test/.test(location.hash)) quiz = null; }
+  function quizGuard() { if (!/#\/topic\/\d+\/run/.test(location.hash)) { clearInterval(runTimer); } }
 
   function refresh() { return API.loadAll().then(function (d) { D = d; ME = d.me; route(); }); }
   function fail(e) { toast(API.niceError(e)); }
@@ -420,14 +549,27 @@
     splashGo: splashGo,
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast('Аватар изменён'); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
-    logout: function () { API.signOut().then(function () { ME = null; D = null; quiz = null; try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
+    logout: function () { API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     demoLogin: function (el) { API.loginAs(el.dataset.id).then(function () { return init(true); }).then(function () { go('#/'); }); },
     demoReset: function () { if (confirm('Сбросить все демо-данные до начальных?')) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     markRead: function (el) { API.markRead(parseInt(el.dataset.id, 10)).then(refresh).then(function () { toast('Тема отмечена как прочитанная'); }).catch(fail); },
-    pick: function (el) { quiz.picks[quiz.i] = parseInt(el.dataset.i, 10); pageQuiz(quiz.tid); },
-    next: function () { var t = T.filter(function (x) { return x.id === quiz.tid; })[0]; if (quiz.i + 1 < t.test.length) quiz.i++; else quiz.fin = true; pageQuiz(quiz.tid); },
-    restart: function () { var id = quiz.tid; quiz = null; pageQuiz(id); },
+    runStart: function (el) { var ok = document.getElementById('rulesok'); if (!ok || !ok.checked) return toast('Отметьте, что прочитали правила.'); startRun(parseInt(el.dataset.id, 10)); },
+    runResume: function (el) { var tid = parseInt(el.dataset.id, 10); run = loadRun(tid); if (!run) return pageTestIntro(tid); go('#/topic/' + tid + '/run'); },
+    goq: function (el) { var n = parseInt(el.dataset.n, 10); if (!run || n < 1 || n > run.items.length) return; run.cur = n; saveRun(); pageRun(run.tid); },
+    pickAns: function (el) { var it = run.items[run.cur - 1], i = parseInt(el.dataset.i, 10); if (run.answers[it.n] === i) delete run.answers[it.n]; else run.answers[it.n] = i; saveRun(); pageRun(run.tid); },
+    runFinish: function () {
+      var left = run.items.length - answeredCount();
+      if (confirm(left ? 'Вы не ответили на ' + left + ' ' + C.plural(left, ['вопрос', 'вопроса', 'вопросов']) + '. Завершить тест?' : 'Завершить тест и посмотреть результат?')) finishRun(false);
+    },
+    resFilter: function (el) { resFilter = el.dataset.v; var m = /#\/result\/(.+)$/.exec(location.hash); if (m) pageResult(m[1]); },
+    ovr: function (el) {
+      var r = D.results.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!r || !r.detail) return;
+      var ov = Object.assign({}, r.detail.overrides || {}); ov[el.dataset.k] = el.dataset.v === '1';
+      var g = TS.grade(r.detail.items, r.detail.answers, ov);
+      API.setOverride(r.id, ov, g.score).then(refresh).then(function () { toast('Оценка пересмотрена'); }).catch(fail);
+    },
+    saveMinutes: function () { var v = document.getElementById('mins').value; API.setTestMinutes(v).then(refresh).then(function () { toast('Время теста сохранено'); }).catch(fail); },
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast('Ученик добавлен в группу'); }).catch(fail); },
     removeFromGroup: function (el) { if (confirm('Убрать ученика из группы? Он снова увидит только общий раздел.')) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
     decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? 'Доступ подтверждён' : 'Доступ закрыт'); }).catch(fail); },
@@ -467,12 +609,19 @@
     var fn = forms[f.dataset.form]; if (fn) fn(new FormData(f), f);
   });
   document.addEventListener('input', function (e) {
+    if (e.target.dataset && e.target.dataset.oq !== undefined && run) {
+      var it = run.items[run.cur - 1], arr = run.answers[it.n] || [], k = parseInt(e.target.dataset.oq, 10);
+      for (var z = 0; z < it.parts.length; z++) if (arr[z] === undefined) arr[z] = '';
+      arr[k] = e.target.value; run.answers[it.n] = arr; saveRun(); refreshSq(); return;
+    }
     if (e.target.id === 'fq') { filt.q = e.target.value; var b = document.getElementById('stb'); if (b) b.innerHTML = stBody(); }
   });
   document.addEventListener('change', function (e) {
+    if (e.target.id === 'rulesok') { var sb = document.getElementById('startbtn'); if (sb) sb.disabled = !e.target.checked; }
     if (e.target.id === 'fg') { filt.g = e.target.value; var b = document.getElementById('stb'); if (b) b.innerHTML = stBody(); }
     if (e.target.id === 'fs') { filt.sort = e.target.value; var b2 = document.getElementById('stb'); if (b2) b2.innerHTML = stBody(); }
   });
+  ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest('.nocopy') && !(e.target.tagName === 'INPUT')) e.preventDefault(); }); });
   var ready = false;
   window.addEventListener('hashchange', function () { if (ready) route(); });
 
