@@ -204,6 +204,7 @@ begin
 end $$;
 
 -- журнал: проценты опубликованных экзаменов; отсутствовавшие показываются с 0% и пометкой absent
+drop function if exists public.exam_journal();
 create or replace function public.exam_journal() returns table(exam_id uuid, user_id uuid, pct numeric, name text, avatar text, group_id uuid, absent boolean)
 language sql stable security definer set search_path = public as $$
   select a.exam_id, a.user_id, round(a.score * 100.0 / nullif(a.total, 0), 1),
