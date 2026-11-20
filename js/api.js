@@ -24,10 +24,11 @@
 
   /* ====================== ДЕМО ====================== */
   function demoApi() {
-    var KEY = 'cheminy_demo_v4', mem = null;
+    var KEY = 'cheminy_demo_v5', mem = null;
     var ago = function (d, h) { return new Date(Date.now() - d * 864e5 - (h || 0) * 36e5).toISOString(); };
     var uid = function () { return 'd' + Math.random().toString(36).slice(2, 10); };
 
+    function dstr(n) { var d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
     function seed() {
       var g = 'g105';
       var P = function (id, role, f, l, mail, extra) {
@@ -63,6 +64,10 @@
           { id: 'f1', user_id: 's2', kind: 'idea', text: 'Добавить таблицу Менделеева с цветами по блокам в каждую тему.', author: 'Рустам Каюмов', proposal: true, status: 'new', created_at: ago(2) },
           { id: 'f2', user_id: 's1', kind: 'message', text: 'Здравствуйте! Не получается открыть тему 3 с телефона.', author: 'Айдана Каримова', proposal: false, status: 'new', created_at: ago(0, 5) }
         ],
+        goals: [
+          { id: 'g1', user_id: 's1', day: dstr(2), time: '18:00', text: 'Прочитать тему 4 и пройти тест', done: false, timer: false, created_at: ago(1) },
+          { id: 'g2', user_id: 's1', day: dstr(5), time: '', text: 'Повторить квантовые числа', done: false, timer: false, created_at: ago(1) }
+        ],
         votes: [{ idea_id: 'f1', user_id: 's1', v: 1 }, { idea_id: 'f1', user_id: 's3', v: 1 }],
         results: [
           { id: 'r1', user_id: 's1', topic_id: 1, score: 54, total: 77, started_at: ago(12, 1), finished_at: ago(12), duration_sec: 3410, limit_min: 70, detail: null, created_at: ago(12) },
@@ -79,6 +84,7 @@
       if (!mem) mem = seed();
       if (!mem.settings) mem.settings = { test_minutes: 70 };
       if (!mem.feedback) { mem.feedback = []; mem.votes = []; }
+      if (!mem.goals) mem.goals = [];
       return mem;
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
@@ -133,7 +139,7 @@
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
-      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [] };
+      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [], goals: [] };
       if (!m) return ok(out);
       out.feedback = m.role === 'admin' ? db.feedback : db.feedback.filter(function (f) { return f.user_id === m.id || f.proposal; });
       out.votes = db.votes;
@@ -157,6 +163,7 @@
         studentIds = [m.id]; out.profiles = [m];
         out.groups = db.groups.filter(function (g) { return g.id === m.group_id; });
       }
+      out.goals = db.goals.filter(function (g) { return g.user_id === m.id || (m.role === 'parent' && studentIds.indexOf(g.user_id) >= 0); });
       if (m.role !== 'admin') {
         var vis = studentIds.concat([m.id]);
         out.reads = db.reads.filter(function (r) { return vis.indexOf(r.user_id) >= 0; });
@@ -224,6 +231,26 @@
       if (!m || !f) return fail('Голосование недоступно.');
       var r = db.votes.filter(function (x) { return x.idea_id === id && x.user_id === m.id; })[0];
       if (r && r.v === v) db.votes = db.votes.filter(function (x) { return x !== r; }); else if (r) r.v = v; else db.votes.push({ idea_id: id, user_id: m.id, v: v });
+      save(); return ok();
+    };
+    A.addGoal = function (o) {
+      var db = load(), m = me(db), text = String(o.text || '').trim();
+      if (!m || m.role === 'parent') return fail('Цели ставит ученик, учитель или администратор.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return fail('Выберите день.');
+      if (!text) return fail('Напишите цель.');
+      db.goals.push({ id: uid(), user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : '', text: text.slice(0, 300), done: false, timer: false, created_at: new Date().toISOString() });
+      save(); return ok();
+    };
+    A.updateGoal = function (id, patch) {
+      var db = load(), m = me(db), g = db.goals.filter(function (x) { return x.id === id && x.user_id === m.id; })[0];
+      if (!g) return fail('Цель не найдена.');
+      if (patch.done !== undefined) g.done = !!patch.done;
+      save(); return ok();
+    };
+    A.deleteGoal = function (id) { var db = load(), m = me(db); db.goals = db.goals.filter(function (x) { return !(x.id === id && x.user_id === m.id); }); save(); return ok(); };
+    A.setGoalTimer = function (id) {
+      var db = load(), m = me(db);
+      db.goals.forEach(function (g) { if (g.user_id === m.id) g.timer = (g.id === id); });
       save(); return ok();
     };
     A.createGroup = function (name) {
@@ -319,18 +346,19 @@
 
     A.loadAll = function () {
       return A.session().then(function (me) {
-        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 }, feedback: [], votes: [] };
+        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 }, feedback: [], votes: [], goals: [] };
         if (!me) return out;
         var q = function (t, o) { var x = sb.from(t).select('*'); return o ? o(x) : x; };
         return Promise.all([
           q('profiles'), q('groups'), q('parent_links'), q('topic_reads'),
           q('test_results', function (x) { return x.order('created_at', { ascending: false }).limit(1000); }),
           q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle(),
-          sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(500), sb.from('feedback_votes').select('*')
+          sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(500), sb.from('feedback_votes').select('*'),
+          sb.from('goals').select('*').order('day', { ascending: true }).limit(2000)
         ]).then(function (r) {
           out.profiles = chk(r[0]); out.groups = chk(r[1]); out.links = chk(r[2]); out.reads = chk(r[3]); out.results = chk(r[4]);
           out.teacherGroups = chk(r[5]); out.invites = chk(r[6]).map(function (i) { return { email: i.email, all_groups: i.all_groups, group_ids: i.group_ids }; });
-          out.feedback = (r[8] && r[8].data) || []; out.votes = (r[9] && r[9].data) || [];
+          out.feedback = (r[8] && r[8].data) || []; out.votes = (r[9] && r[9].data) || []; out.goals = ((r[10] && r[10].data) || []).map(function (g) { return Object.assign({}, g, { time: g.time || '' }); });
           var st = r[7] && r[7].data; if (st && st.value) out.settings.test_minutes = parseInt(st.value, 10) || 70;
           return out;
         });
@@ -376,6 +404,21 @@
           if (cur && cur.v === v) return sb.from('feedback_votes').delete().eq('idea_id', id).eq('user_id', m.id).then(function (x) { chk(x); });
           if (cur) return sb.from('feedback_votes').update({ v: v }).eq('idea_id', id).eq('user_id', m.id).then(function (x) { chk(x); });
           return sb.from('feedback_votes').insert({ idea_id: id, user_id: m.id, v: v }).then(function (x) { chk(x); });
+        });
+      });
+    };
+    A.addGoal = function (o) {
+      var text = String(o.text || '').trim(); if (!text) return Promise.reject(new Error('Напишите цель.'));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return Promise.reject(new Error('Выберите день.'));
+      return A.session().then(function (m) { return sb.from('goals').insert({ user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : null, text: text.slice(0, 300) }).then(function (r) { chk(r); }); });
+    };
+    A.updateGoal = function (id, patch) { return sb.from('goals').update(patch).eq('id', id).then(function (r) { chk(r); }); };
+    A.deleteGoal = function (id) { return sb.from('goals').delete().eq('id', id).then(function (r) { chk(r); }); };
+    A.setGoalTimer = function (id) {
+      return A.session().then(function (m) {
+        return sb.from('goals').update({ timer: false }).eq('user_id', m.id).then(function (r) {
+          chk(r); if (!id) return;
+          return sb.from('goals').update({ timer: true }).eq('id', id).then(function (x) { chk(x); });
         });
       });
     };

@@ -51,10 +51,10 @@
       if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
       nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
     }
-    nav += nvl('#/contact', 'Связь и идеи', cur) + nvl('#/profile', 'Профиль', cur);
+    nav += nvl('#/calendar', 'Календарь', cur) + nvl('#/contact', 'Связь и идеи', cur) + nvl('#/profile', 'Профиль', cur);
     var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[r];
     return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + '<span><b>Химия с нуля</b><small>Cheminy</small></span></a>' +
-      '<nav class="nav">' + nav + '</nav><div class="side-foot"><a class="me" href="#/profile" title="Профиль">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
+      '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + '<a class="me" href="#/profile" title="Профиль">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
       '<main class="main">' + (banner || '') + main + '</main></div>' + ribbon();
   }
   function paint(h) { $app.innerHTML = h; window.scrollTo(0, 0); }
@@ -443,6 +443,64 @@
     if (ap.length) h += '<div class="card"><h3>Подтверждённые связи</h3>' + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + '" data-v="rejected">Отозвать доступ</button></div>'; }).join('') + '</div>';
     paint(shell('#/admin/requests', h));
   }
+  /* ---------- календарь, цели и таймер ---------- */
+  var MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  var cal = null, cdTimer = null;
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function goalDate(g) { var p = g.day.split('-'), t = (g.time || '23:59').split(':'); return new Date(+p[0], +p[1] - 1, +p[2], +t[0], +t[1], g.time ? 0 : 59); }
+  function calView() {
+    if (!cal) { var n = new Date(); cal = { y: n.getFullYear(), m: n.getMonth(), sel: ymd(n), child: null }; }
+    if (ME.role === 'parent') {
+      var kids = D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; });
+      if (kids.indexOf(cal.child) < 0) cal.child = kids[0] || null;
+    }
+    return ME.role === 'parent' ? cal.child : ME.id;
+  }
+  function pageCalendar() {
+    var uid = calView(), ro = ME.role === 'parent', goals = uid ? D.goals.filter(function (g) { return g.user_id === uid; }) : [];
+    var first = new Date(cal.y, cal.m, 1), lead = (first.getDay() + 6) % 7, days = new Date(cal.y, cal.m + 1, 0).getDate(), today = ymd(new Date());
+    var h = '<span class="label">' + (ro ? 'Календарь ребёнка' : 'Планирование') + '</span><h1>Календарь</h1>';
+    if (ro) {
+      var kids = D.links.filter(function (l) { return l.status === 'approved'; });
+      if (!kids.length) { paint(shell('#/calendar', h + '<div class="card flat"><p class="muted" style="margin:0">Календарь появится, когда доступ к ребёнку будет подтверждён.</p></div>')); return; }
+      h += '<div class="notice info" style="margin:12px 0">Только просмотр. Цели ставит сам ребёнок.</div>' + (kids.length > 1 ? '<label class="field" style="max-width:320px"><span>Ребёнок</span><select id="calchild">' + kids.map(function (l) { return '<option value="' + l.student_id + '"' + (l.student_id === cal.child ? ' selected' : '') + '>' + esc(nm(pById(l.student_id))) + '</option>'; }).join('') + '</select></label>' : '<p class="muted">' + esc(nm(pById(cal.child))) + '</p>');
+    } else h += '<p class="muted" style="margin:10px 0 18px;max-width:640px">Выберите день и запишите цели: что прочитать, повторить или пройти. Для одной цели можно включить небольшой таймер обратного отсчёта.</p>';
+    h += '<div class="calwrap"><div class="card cal"><div class="calhead"><button class="btn sm ghost" data-act="calPrev" aria-label="Предыдущий месяц">←</button><b>' + MONTHS[cal.m] + ' ' + cal.y + '</b><button class="btn sm ghost" data-act="calNext" aria-label="Следующий месяц">→</button><button class="btn sm ghost" data-act="calToday">Сегодня</button></div>' +
+      '<div class="calgrid">' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('');
+    for (var i = 0; i < lead; i++) h += '<span></span>';
+    for (var d = 1; d <= days; d++) {
+      var key = cal.y + '-' + ('0' + (cal.m + 1)).slice(-2) + '-' + ('0' + d).slice(-2), gs = goals.filter(function (g) { return g.day === key; });
+      var open = gs.filter(function (g) { return !g.done; }).length;
+      h += '<button class="cd-day' + (key === today ? ' today' : '') + (key === cal.sel ? ' sel' : '') + '" data-act="calSel" data-d="' + key + '">' + d + (gs.length ? '<i class="' + (open ? 'dot' : 'dot done') + '"></i>' : '') + '</button>';
+    }
+    h += '</div></div>';
+    var sg = goals.filter(function (g) { return g.day === cal.sel; }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; }), sd = new Date(cal.sel + 'T00:00:00');
+    h += '<div class="card"><h3>' + sd.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) + '</h3><div style="margin-top:10px">' +
+      (sg.length ? sg.map(function (g) {
+        return '<div class="goal' + (g.done ? ' done' : '') + '"><label class="goalmain">' + (ro ? '<span class="gb">' + (g.done ? '✓' : '○') + '</span>' : '<input type="checkbox" data-act="goalDone" data-id="' + g.id + '"' + (g.done ? ' checked' : '') + '>') + '<span><b>' + (g.time ? esc(g.time) + ' ' : '') + '</b>' + esc(g.text) + '</span></label>' +
+          (ro ? '' : '<span class="acts">' + (g.timer ? '<button class="btn sm" data-act="goalTimer" data-id="">Таймер включён</button>' : (g.done ? '' : '<button class="btn sm ghost" data-act="goalTimer" data-id="' + g.id + '">Таймер</button>')) + '<button class="btn sm ghost" data-act="goalDel" data-id="' + g.id + '" aria-label="Удалить цель">Удалить</button></span>') + '</div>';
+      }).join('') : '<p class="muted" style="margin:0">На этот день целей нет.</p>') + '</div>';
+    if (!ro) h += '<form data-form="goal" class="goalform"><div id="msg4"></div><label class="field"><span>Новая цель на этот день</span><input name="text" required maxlength="300" placeholder="Например: пройти тест по теме 3"></label><div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Время (необязательно)</span><input type="time" name="time"></label><button class="btn" type="submit">Добавить цель</button></div></form>';
+    h += '</div></div>';
+    paint(shell('#/calendar', h));
+  }
+  /* маленький таймер до выбранной цели, показывается в боковом меню */
+  function cdGoal() { return D && ME && ME.role !== 'parent' ? D.goals.filter(function (g) { return g.user_id === ME.id && g.timer && !g.done; })[0] : null; }
+  function cdText(g) {
+    var ms = goalDate(g).getTime() - Date.now();
+    if (ms <= 0) return 'время пришло';
+    var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60, z = function (x) { return (x < 10 ? '0' : '') + x; };
+    return (d ? d + ' д ' : '') + z(hh) + ':' + z(mm) + ':' + z(ss);
+  }
+  function cdHtml() {
+    var g = cdGoal(); if (!g) return '';
+    return '<div class="cdbox"><span class="cdl">До цели</span><b class="cdt" id="cdt">' + cdText(g) + '</b><span class="cdg">' + esc(g.text.length > 38 ? g.text.slice(0, 38) + '…' : g.text) + '</span><button class="cdx" data-act="goalTimer" data-id="" aria-label="Выключить таймер" title="Выключить таймер">×</button></div>';
+  }
+  function cdStart() {
+    clearInterval(cdTimer);
+    cdTimer = setInterval(function () { var g = cdGoal(), el = document.getElementById('cdt'); if (g && el) el.textContent = cdText(g); }, 1000);
+  }
+
   /* ---------- связь с администратором и идеи ---------- */
   var ADMIN_MAIL = 'cheminy_family@mail.ru';
   function votesOf(id) {
@@ -561,6 +619,7 @@
     if (a === 'profile') return pageProfile();
     if (a === 'result') return pageResult(parts[1]);
     if (a === 'contact') return pageContact();
+    if (a === 'calendar') return pageCalendar();
     if (a === 'topics' || a === 'topic' || a === 'tests') {
       if (!canStudy(ME)) return go('#/');
       if (a === 'topics') return pageTopics();
@@ -622,6 +681,12 @@
       var g = TS.grade(r.detail.items, r.detail.answers, ov);
       API.setOverride(r.id, ov, g.score).then(refresh).then(function () { toast('Оценка пересмотрена'); }).catch(fail);
     },
+    calPrev: function () { cal.m--; if (cal.m < 0) { cal.m = 11; cal.y--; } pageCalendar(); },
+    calNext: function () { cal.m++; if (cal.m > 11) { cal.m = 0; cal.y++; } pageCalendar(); },
+    calToday: function () { var n = new Date(); cal.y = n.getFullYear(); cal.m = n.getMonth(); cal.sel = ymd(n); pageCalendar(); },
+    calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
+    goalDel: function (el) { if (confirm('Удалить цель?')) API.deleteGoal(el.dataset.id).then(refresh).catch(fail); },
+    goalTimer: function (el) { API.setGoalTimer(el.dataset.id || null).then(refresh).then(function () { toast(el.dataset.id ? 'Таймер включён' : 'Таймер выключен'); }).catch(fail); },
     vote: function (el) { API.vote(el.dataset.id, parseInt(el.dataset.v, 10)).then(refresh).catch(fail); },
     fbDone: function (el) { API.updateFeedback(el.dataset.id, { status: 'done' }).then(refresh).catch(fail); },
     fbPublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: true, status: 'done' }).then(refresh).then(function () { toast('Идея вынесена на голосование'); }).catch(fail); },
@@ -647,6 +712,7 @@
     forgot: function (f) { API.resetPassword(f.get('email')).then(function () { msg('Если такая почта есть, мы отправили на неё письмо со ссылкой.', 'ok'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     newpass: function (f) { API.updatePassword(f.get('password')).then(function () { recovery = false; return init(true); }).then(function () { go('#/'); toast('Пароль изменён'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast('Запрос отправлен'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
+    goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast('Цель добавлена'); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     fbmsg: function (f, form) { API.sendFeedback({ kind: 'message', text: f.get('text') }).then(refresh).then(function () { toast('Сообщение отправлено администратору'); }).catch(function (e) { var m = document.getElementById('msg1'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     fbidea: function (f) { API.sendFeedback({ kind: 'idea', text: f.get('text'), showName: !!f.get('showname') }).then(refresh).then(function () { toast('Спасибо! Идея отправлена'); }).catch(function (e) { var m = document.getElementById('msg2'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     fbprop: function (f) { API.addProposal(f.get('text'), f.get('author')).then(refresh).then(function () { toast('Предложение опубликовано'); }).catch(function (e) { var m = document.getElementById('msg3'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
@@ -677,11 +743,14 @@
     if (e.target.id === 'fq') { filt.q = e.target.value; var b = document.getElementById('stb'); if (b) b.innerHTML = stBody(); }
   });
   document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.act === 'goalDone') { API.updateGoal(e.target.dataset.id, { done: e.target.checked }).then(refresh).catch(fail); return; }
+    if (e.target.id === 'calchild') { cal.child = e.target.value; pageCalendar(); return; }
     if (e.target.id === 'rulesok') { var sb = document.getElementById('startbtn'); if (sb) sb.disabled = !e.target.checked; }
     if (e.target.id === 'fg') { filt.g = e.target.value; var b = document.getElementById('stb'); if (b) b.innerHTML = stBody(); }
     if (e.target.id === 'fs') { filt.sort = e.target.value; var b2 = document.getElementById('stb'); if (b2) b2.innerHTML = stBody(); }
   });
   ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest('.nocopy') && !(e.target.tagName === 'INPUT')) e.preventDefault(); }); });
+  cdStart();
   var ready = false;
   window.addEventListener('hashchange', function () { if (ready) route(); });
 
