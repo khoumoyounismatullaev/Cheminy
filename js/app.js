@@ -449,7 +449,7 @@
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function goalDate(g) { var p = g.day.split('-'), t = (g.time || '23:59').split(':'); return new Date(+p[0], +p[1] - 1, +p[2], +t[0], +t[1], g.time ? 0 : 59); }
   function calView() {
-    if (!cal) { var n = new Date(); cal = { y: n.getFullYear(), m: n.getMonth(), sel: ymd(n), child: null }; }
+    if (!cal) { var n = new Date(); cal = { y: n.getFullYear(), sel: ymd(n), child: null }; }
     if (ME.role === 'parent') {
       var kids = D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; });
       if (kids.indexOf(cal.child) < 0) cal.child = kids[0] || null;
@@ -458,20 +458,24 @@
   }
   function pageCalendar() {
     var uid = calView(), ro = ME.role === 'parent', goals = uid ? D.goals.filter(function (g) { return g.user_id === uid; }) : [];
-    var first = new Date(cal.y, cal.m, 1), lead = (first.getDay() + 6) % 7, days = new Date(cal.y, cal.m + 1, 0).getDate(), today = ymd(new Date());
+    var today = ymd(new Date());
     var h = '<span class="label">' + (ro ? 'Календарь ребёнка' : 'Планирование') + '</span><h1>Календарь</h1>';
     if (ro) {
       var kids = D.links.filter(function (l) { return l.status === 'approved'; });
       if (!kids.length) { paint(shell('#/calendar', h + '<div class="card flat"><p class="muted" style="margin:0">Календарь появится, когда доступ к ребёнку будет подтверждён.</p></div>')); return; }
       h += '<div class="notice info" style="margin:12px 0">Только просмотр. Цели ставит сам ребёнок.</div>' + (kids.length > 1 ? '<label class="field" style="max-width:320px"><span>Ребёнок</span><select id="calchild">' + kids.map(function (l) { return '<option value="' + l.student_id + '"' + (l.student_id === cal.child ? ' selected' : '') + '>' + esc(nm(pById(l.student_id))) + '</option>'; }).join('') + '</select></label>' : '<p class="muted">' + esc(nm(pById(cal.child))) + '</p>');
-    } else h += '<p class="muted" style="margin:10px 0 18px;max-width:640px">Выберите день и запишите цели: что прочитать, повторить или пройти. Для одной цели можно включить небольшой таймер обратного отсчёта.</p>';
-    h += '<div class="calwrap"><div class="card cal"><div class="calhead"><button class="btn sm ghost" data-act="calPrev" aria-label="Предыдущий месяц">←</button><b>' + MONTHS[cal.m] + ' ' + cal.y + '</b><button class="btn sm ghost" data-act="calNext" aria-label="Следующий месяц">→</button><button class="btn sm ghost" data-act="calToday">Сегодня</button></div>' +
-      '<div class="calgrid">' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('');
-    for (var i = 0; i < lead; i++) h += '<span></span>';
-    for (var d = 1; d <= days; d++) {
-      var key = cal.y + '-' + ('0' + (cal.m + 1)).slice(-2) + '-' + ('0' + d).slice(-2), gs = goals.filter(function (g) { return g.day === key; });
-      var open = gs.filter(function (g) { return !g.done; }).length;
-      h += '<button class="cd-day' + (key === today ? ' today' : '') + (key === cal.sel ? ' sel' : '') + '" data-act="calSel" data-d="' + key + '">' + d + (gs.length ? '<i class="' + (open ? 'dot' : 'dot done') + '"></i>' : '') + '</button>';
+    } else h += '<p class="muted" style="margin:10px 0 18px;max-width:640px">Весь год перед глазами: выберите день и запишите цели. Для одной цели можно включить небольшой таймер обратного отсчёта.</p>';
+    h += '<div class="calwrap"><div class="calyear"><div class="calhead"><button class="btn sm ghost" data-act="calPrev" aria-label="Прошлый год">←</button><b>' + cal.y + ' год</b><button class="btn sm ghost" data-act="calNext" aria-label="Следующий год">→</button><button class="btn sm ghost" data-act="calToday">Сегодня</button></div><div class="year12">';
+    for (var mo = 0; mo < 12; mo++) {
+      var lead = (new Date(cal.y, mo, 1).getDay() + 6) % 7, days = new Date(cal.y, mo + 1, 0).getDate();
+      h += '<div class="card mini' + (today.slice(0, 7) === cal.y + '-' + ('0' + (mo + 1)).slice(-2) ? ' curm' : '') + '"><b class="mname">' + MONTHS[mo] + '</b><div class="calgrid">' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('');
+      for (var i = 0; i < lead; i++) h += '<span></span>';
+      for (var d = 1; d <= days; d++) {
+        var key = cal.y + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2), gs = goals.filter(function (g) { return g.day === key; });
+        var open = gs.filter(function (g) { return !g.done; }).length;
+        h += '<button class="cd-day' + (key === today ? ' today' : '') + (key === cal.sel ? ' sel' : '') + '" data-act="calSel" data-d="' + key + '" title="' + (gs.length ? gs.length + ' цел.' : '') + '">' + d + (gs.length ? '<i class="' + (open ? 'dot' : 'dot done') + '"></i>' : '') + '</button>';
+      }
+      h += '</div></div>';
     }
     h += '</div></div>';
     var sg = goals.filter(function (g) { return g.day === cal.sel; }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; }), sd = new Date(cal.sel + 'T00:00:00');
@@ -681,9 +685,9 @@
       var g = TS.grade(r.detail.items, r.detail.answers, ov);
       API.setOverride(r.id, ov, g.score).then(refresh).then(function () { toast('Оценка пересмотрена'); }).catch(fail);
     },
-    calPrev: function () { cal.m--; if (cal.m < 0) { cal.m = 11; cal.y--; } pageCalendar(); },
-    calNext: function () { cal.m++; if (cal.m > 11) { cal.m = 0; cal.y++; } pageCalendar(); },
-    calToday: function () { var n = new Date(); cal.y = n.getFullYear(); cal.m = n.getMonth(); cal.sel = ymd(n); pageCalendar(); },
+    calPrev: function () { cal.y--; pageCalendar(); },
+    calNext: function () { cal.y++; pageCalendar(); },
+    calToday: function () { var n = new Date(); cal.y = n.getFullYear(); cal.sel = ymd(n); pageCalendar(); },
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
     goalDel: function (el) { if (confirm('Удалить цель?')) API.deleteGoal(el.dataset.id).then(refresh).catch(fail); },
     goalTimer: function (el) { API.setGoalTimer(el.dataset.id || null).then(refresh).then(function () { toast(el.dataset.id ? 'Таймер включён' : 'Таймер выключен'); }).catch(fail); },
