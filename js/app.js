@@ -275,13 +275,14 @@
   function needReadToast(tid) { toast(__('Сначала прочитайте тему ') + tid + __(': долистайте до конца и ответьте на два вопроса.')); }
   function isLocked(tid) { return ME && ME.role === 'student' && prog(ME.id).read.indexOf(tid) < 0; }
 
+  function defLink(term) { var l = __(' — это '); if (I18N.lang === 'en') { var p = term.replace(/<[^>]*>/g, '').trim(); if (/ and |s$/i.test(p) && !/(ss|us|ics)$/i.test(p)) l = ' are '; } return l; }
   function capFirst(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
   function pageTopic(tid) {
     var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics');
     var pr = prog(ME.id), isRead = pr.read.indexOf(tid) >= 0, own = ME.role === 'student';
     var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.id + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') +
       '<div class="secnav">' + SECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
-    h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + __(' — это ') + d.d) + '</p></div>'; }).join('') + '</div></section>';
+    h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + defLink(d.t) + d.d) + '</p></div>'; }).join('') + '</div></section>';
     h += __('<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>') + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p></div></div>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>') + t.examples.map(function (e, i) { return __('<div class="ex"><span class="label">Пример ') + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p></div>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>') + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
