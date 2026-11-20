@@ -53,7 +53,7 @@
     }
     if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', 'Группа', cur);
     if (r !== 'parent' || D.exams.length) nav += nvl('#/exams', 'Экзамены', cur) + nvl('#/journal', 'Журнал', cur);
-    nav += nvl('#/calendar', 'Календарь', cur) + nvl('#/profile', 'Профиль', cur) + nvl('#/contact', 'Связь с администратором', cur);
+    nav += '<a class="nv' + (cur === '#/messages' ? ' on' : '') + '" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>' + nvl('#/calendar', 'Календарь', cur) + nvl('#/profile', 'Профиль', cur) + nvl('#/contact', 'Связь с администратором', cur);
     var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[r];
     return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + '<span><b>Химия с нуля</b><small>Cheminy</small></span></a>' +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + '<a class="me" href="#/profile" title="Профиль">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
@@ -691,8 +691,8 @@
     if (ids.length > 1) h += '<label class="field" style="max-width:280px;margin-top:10px"><span>Группа</span><select id="grpsel">' + ids.map(function (g) { return '<option value="' + g + '"' + (g === grp.gid ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
     h += '<div class="tabs" style="margin:14px 0"><button class="btn sm' + (grp.tab === 'members' ? '' : ' ghost') + '" data-act="grpTab" data-t="members">Участники</button><button class="btn sm' + (grp.tab === 'chat' ? '' : ' ghost') + '" data-act="grpTab" data-t="chat">Чат</button><a class="btn sm ghost" href="#/journal">Журнал</a></div>';
     if (grp.tab === 'members') {
-      h += '<div class="card"><h3>' + (teachers.length > 1 ? 'Учителя' : 'Учитель') + '</h3>' + (teachers.length ? teachers.map(function (t) { return '<div class="listrow">' + AVATARS.img({ avatar: t.avatar, role: 'teacher' }, 40) + '<div class="nm"><b>' + esc(t.name) + '</b></div><div class="acts">' + onChip(t) + (ME.role === 'student' ? '<button class="btn sm" data-act="writeTeacher">Написать учителю</button>' : '') + '</div></div>'; }).join('') : '<p class="muted" style="margin:6px 0 0">Учитель пока не назначен.</p>') + '</div>' +
-        '<div class="card" style="margin-top:14px"><h3>Ученики (' + studs.length + ')</h3>' + studs.map(function (p) { return '<div class="listrow">' + AVATARS.img({ avatar: p.avatar, role: 'student' }, 40) + '<div class="nm"><b>' + esc(p.name) + (p.id === ME.id ? ' <span class="muted small">(вы)</span>' : '') + '</b></div><div class="acts">' + onChip(p) + '</div></div>'; }).join('') + '</div>';
+      h += '<div class="card"><h3>' + (teachers.length > 1 ? 'Учителя' : 'Учитель') + '</h3>' + (teachers.length ? teachers.map(function (t) { return '<div class="listrow">' + AVATARS.img({ avatar: t.avatar, role: 'teacher' }, 40) + '<div class="nm"><b>' + esc(t.name) + '</b></div><div class="acts">' + onChip(t) + (ME.role === 'student' ? '<button class="btn sm" data-act="dmTeacher" data-u="' + t.id + '">Написать учителю лично</button><button class="btn sm ghost" data-act="writeTeacher">В общий чат</button>' : '') + '</div></div>'; }).join('') : '<p class="muted" style="margin:6px 0 0">Учитель пока не назначен.</p>') + '</div>' +
+        '<div class="card" style="margin-top:14px"><h3>Ученики (' + studs.length + ')</h3>' + studs.map(function (p) { return '<div class="listrow">' + AVATARS.img({ avatar: p.avatar, role: 'student' }, 40) + '<div class="nm"><b>' + esc(p.name) + (p.id === ME.id ? ' <span class="muted small">(вы)</span>' : '') + '</b></div><div class="acts">' + onChip(p) + (isStaff() && ME.role === 'teacher' || ME.role === 'admin' ? (p.id !== ME.id ? '<button class="btn sm ghost" data-act="dmStudent" data-u="' + p.id + '">Написать лично</button>' : '') : '') + '</div></div>'; }).join('') + '</div>';
     } else if (!rulesOk()) {
       h += '<div class="card"><h3>Правила чата</h3><ul class="plain" style="margin:10px 0"><li>Пишите вежливо и по делу, оскорбления недопустимы.</li><li>Нельзя делиться ответами во время теста или экзамена.</li><li>Файлы и ссылки отправлять нельзя.</li><li>Учитель и администратор видят весь чат, могут удалять сообщения и отключать от чата. На неподходящее сообщение можно пожаловаться.</li></ul><label class="check"><input type="checkbox" id="chatok"> <span>Я прочитал(а) правила и согласен(на) их соблюдать</span></label><div class="row" style="margin-top:12px"><button class="btn" id="chatgo" data-act="chatRules" disabled>Войти в чат</button></div></div>';
     } else {
@@ -707,6 +707,62 @@
       API.loadChat(grp.gid).then(function (c) { var el = document.getElementById('chatlist'); if (!el) return; var sig = JSON.stringify(c.messages.map(function (m) { return m.id + m.reported; })) + c.mutes.join(); if (sig === grp.sig) return; var atEnd = el.scrollTop + el.clientHeight > el.scrollHeight - 40; grp.chat = c; grp.sig = sig; el.innerHTML = chatListHtml(); if (atEnd) el.scrollTop = el.scrollHeight; }).catch(function () {});
     }, 4000);
   }
+
+  /* ---------- личные сообщения: ученик–учитель и человек–администратор ---------- */
+  var dm = { threads: [], cur: null, msgs: [], timer: null, sig: '' };
+  function dmKey(tid) { return 'cheminy_dmr_' + ME.id + '_' + tid; }
+  function dmSeen(t) { try { return localStorage.getItem(dmKey(t.id)) || ''; } catch (e) { return ''; } }
+  function dmMarkSeen(t) { try { localStorage.setItem(dmKey(t.id), t.last_at); } catch (e) {} }
+  function dmIsUnread(t) { return t.last_sender && t.last_sender !== ME.id && String(t.last_at) > dmSeen(t); }
+  function dmUnread() { return dm.threads.filter(dmIsUnread).length; }
+  function dmTitle(t) {
+    if (t.kind === 'admin') return ME.role === 'admin' ? 'Администратору: ' + (t.user_name || '—') : 'Администратор';
+    if (ME.id === t.user_id) return 'Учитель: ' + (t.peer_name || '—');
+    if (ME.id === t.peer_id) return 'Ученик: ' + (t.user_name || '—');
+    return (t.user_name || '—') + ' и ' + (t.peer_name || '—');
+  }
+  function dmPoll() {
+    if (!ME) return;
+    API.dmThreads().then(function (th) {
+      dm.threads = th; var b = document.getElementById('dmbadge'), n = dmUnread();
+      if (b) { b.textContent = n || ''; b.style.display = n ? '' : 'none'; }
+    }).catch(function () {});
+  }
+  function pageMessages(tid) {
+    API.dmThreads().then(function (th) {
+      dm.threads = th; dm.cur = tid ? th.filter(function (t) { return t.id === tid; })[0] || null : null;
+      if (tid && !dm.cur) return go('#/messages');
+      if (dm.cur) return API.dmMessages(tid).then(function (ms) { dm.msgs = ms; drawMessages(); });
+      dm.msgs = []; drawMessages();
+    }).catch(fail);
+  }
+  function dmMsgHtml(m) {
+    var own = m.sender_id === ME.id, t = m.author_role !== 'student' && m.author_role !== 'parent';
+    return '<div class="msg' + (own ? ' own' : '') + '">' + AVATARS.img({ role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (t ? ' <span class="chip brand">' + (m.author_role === 'admin' ? 'администратор' : 'учитель') + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div><div class="mt">' + esc(m.text) + '</div></div></div>';
+  }
+  function drawMessages() {
+    var h = '<span class="label">Личные сообщения</span><h1>Сообщения</h1>', cur = dm.cur;
+    if (cur) dmMarkSeen(cur);
+    h += '<div class="dmwrap"><div class="card dmlist"><h3 style="margin-bottom:8px">Переписки</h3>' + (dm.threads.length ? dm.threads.map(function (t) {
+      return '<a class="dmrow' + (cur && cur.id === t.id ? ' on' : '') + '" href="#/messages/' + t.id + '"><b>' + esc(dmTitle(t)) + (dmIsUnread(t) && !(cur && cur.id === t.id) ? ' <span class="cnt">новое</span>' : '') + '</b><span class="muted small">' + esc((t.last_text || 'Пока нет сообщений').slice(0, 60)) + '</span></a>';
+    }).join('') : '<p class="muted small" style="margin:0">Переписок пока нет. Напишите учителю из раздела «Группа» или администратору из раздела «Связь с администратором».</p>') + '</div>';
+    if (cur) {
+      var canWrite = true;
+      h += '<div class="card dmconv"><h3>' + esc(dmTitle(cur)) + '</h3>' + (ME.role === 'admin' && cur.user_id !== ME.id && cur.peer_id && cur.peer_id !== ME.id ? '<div class="notice info" style="margin:8px 0">Вы видите эту переписку как администратор.</div>' : '') +
+        '<div id="dmlist" class="chatlist" style="margin-top:10px">' + (dm.msgs.length ? dm.msgs.map(dmMsgHtml).join('') : '<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>') + '</div><div id="msg8" style="margin-top:10px"></div>' +
+        (canWrite ? '<form data-form="dmsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="dmin" required maxlength="1000" autocomplete="off" placeholder="Без ссылок и файлов"></label><button class="btn" type="submit">Отправить</button></form>' : '') + '</div>';
+    } else h += '<div class="card dmconv"><p class="muted" style="margin:0">Выберите переписку слева.</p></div>';
+    h += '</div>';
+    paint(shell('#/messages', h));
+    var l = document.getElementById('dmlist'); if (l) l.scrollTop = l.scrollHeight;
+    clearInterval(dm.timer);
+    if (cur) { dm.sig = ''; dm.timer = setInterval(function () {
+      if (!/^#\/messages\//.test(location.hash) || !dm.cur) { clearInterval(dm.timer); return; }
+      API.dmMessages(dm.cur.id).then(function (ms) { var el = document.getElementById('dmlist'); if (!el) return; var sig = ms.map(function (x) { return x.id; }).join(); if (sig === dm.sig || (dm.sig === '' && ms.length === dm.msgs.length)) { dm.sig = sig; return; } dm.sig = sig; dm.msgs = ms; var end = el.scrollTop + el.clientHeight > el.scrollHeight - 40; el.innerHTML = ms.map(dmMsgHtml).join(''); if (end) el.scrollTop = el.scrollHeight; dmPoll(); }).catch(function () {});
+    }, 4000); }
+    dmPoll();
+  }
+  function dmGo(kind, other) { API.dmOpen(kind, other).then(function (id) { go('#/messages/' + id); }).catch(fail); }
 
   /* ---------- связь с администратором и идеи ---------- */
   var ADMIN_MAIL = 'cheminy_family@mail.ru';
@@ -727,9 +783,7 @@
     var mine = D.feedback.filter(function (f) { return f.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     var props = D.feedback.filter(function (f) { return f.proposal; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     var h = '<span class="label">Обратная связь</span><h1>Связь с администратором</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Здесь вы можете связаться с администратором: задать вопрос, сообщить об ошибке или пожаловаться, а также предложить идею, как сделать сайт лучше. Все сообщения и идеи читает команда Cheminy.</p>' +
-      '<div class="card"><h3>Написать администратору</h3><p class="muted small" style="margin:6px 0 12px">Есть два способа: написать здесь, на сайте, или отправить письмо на почту.</p><div id="msg1"></div>' +
-      '<form data-form="fbmsg"><label class="field"><span>Ваше сообщение</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Например: не открывается тема, нашёл ошибку, есть вопрос"></textarea></label>' +
-      '<div class="row"><button class="btn" type="submit">Отправить на сайте</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent('Химия с нуля: сообщение администратору') + '&body=' + encodeURIComponent('Здравствуйте!\n\n\n— ' + nm(ME) + ' (' + ME.email + ')') + '">Написать на почту</a></div></form><p class="muted small" style="margin:10px 0 0">Почта администратора: <b>' + ADMIN_MAIL + '</b></p></div>' +
+      '<div class="card"><h3>Чат с администратором</h3><p class="muted small" style="margin:6px 0 12px">Напишите администратору прямо на сайте, он ответит здесь же. Можно и по почте.</p><div class="row"><button class="btn" data-act="dmAdmin">' + (ME.role === 'admin' ? 'Открыть сообщения' : 'Открыть чат с администратором') + '</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent('Химия с нуля: сообщение администратору') + '&body=' + encodeURIComponent('Здравствуйте!\n\n\n— ' + nm(ME) + ' (' + ME.email + ')') + '">Написать на почту</a></div><p class="muted small" style="margin:12px 0 0">Почта администратора: <b>' + ADMIN_MAIL + '</b></p></div>' +
       '<div class="card"><h3>Поделитесь идеями</h3><p class="muted small" style="margin:6px 0 12px">Что добавить или изменить на сайте? Можно подписать идею своим именем, тогда в случае интереса мы укажем вас как автора.</p><div id="msg2"></div>' +
       '<form data-form="fbidea"><label class="field"><span>Ваша идея</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Опишите идею своими словами"></textarea></label>' +
       '<label class="check" style="margin-bottom:14px"><input type="checkbox" name="showname" checked> <span>Подписать идею моим именем (' + esc(nm(ME)) + ')</span></label><button class="btn" type="submit">Отправить идею</button></form></div>';
@@ -829,6 +883,7 @@
     if (a === 'contact') return pageContact();
     if (a === 'calendar') return pageCalendar();
     if (a === 'group') return pageGroup();
+    if (a === 'messages') return pageMessages(parts[1] || null);
     if (a === 'exams') return pageExams();
     if (a === 'journal') return pageJournal();
     if (a === 'exam') { if (parts[1] === 'new') return pageExamEdit(null); if (parts[2] === 'edit') return pageExamEdit(parts[1]); if (parts[2] === 'run') return pageExamRun(parts[1]); if (parts[2] === 'results') return pageExamResults(parts[1]); if (parts[2] === 'review') return pageExamReview(parts[1], parts[3]); return go('#/exams'); }
@@ -903,6 +958,9 @@
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
     exPublish: function (el) { if (confirm('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?')) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast('Опубликовано'); }).catch(fail); },
     exDel: function (el) { if (confirm('Удалить экзамен вместе с результатами? Вы уверены?')) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
+    dmTeacher: function (el) { dmGo('teacher', el.dataset.u); },
+    dmStudent: function (el) { dmGo(ME.role === 'admin' ? 'admin' : 'teacher', el.dataset.u); },
+    dmAdmin: function () { if (ME.role === 'admin') go('#/messages'); else dmGo('admin', null); },
     grpTab: function (el) { grp.tab = el.dataset.t; grp.sig = null; pageGroup(); },
     writeTeacher: function () { grp.tab = 'chat'; grp.prefill = 'Здравствуйте! '; pageGroup(); },
     chatRules: function () { try { localStorage.setItem(rulesKey(), '1'); } catch (e) {} pageGroup(); },
@@ -941,6 +999,10 @@
     child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast('Запрос отправлен'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast('Цель добавлена'); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     music: function (f) { musicStart(f.get('url')); },
+    dmsend: function (f) {
+      API.dmSend(dm.cur.id, f.get('text')).then(function () { return API.dmMessages(dm.cur.id); }).then(function (ms) { dm.msgs = ms; dm.threads.forEach(function (t) { if (t.id === dm.cur.id) { t.last_sender = ME.id; } }); return API.dmThreads(); }).then(function (th) { dm.threads = th; dm.cur = th.filter(function (t) { return t.id === dm.cur.id; })[0] || dm.cur; drawMessages(); var i = document.getElementById('dmin'); if (i) i.focus(); })
+        .catch(function (e) { var m = document.getElementById('msg8'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
+    },
     chatsend: function (f) {
       API.sendMessage(grp.gid, f.get('text')).then(function () { return API.loadChat(grp.gid); }).then(function (c) { grp.chat = c; grp.sig = null; grp.prefill = ''; drawGroup(); var i = document.getElementById('chatin'); if (i) i.focus(); })
         .catch(function (e) { var m = document.getElementById('msg7'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
@@ -994,6 +1056,7 @@
   });
   ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest('.nocopy') && !(e.target.tagName === 'INPUT')) e.preventDefault(); }); });
   cdStart();
+  setInterval(dmPoll, 20000);
   setInterval(function () { if (ME && API.session) API.session().catch(function () {}); }, 60000);
   var ready = false;
   window.addEventListener('hashchange', function () { if (ready) route(); });

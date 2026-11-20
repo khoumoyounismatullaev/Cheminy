@@ -74,6 +74,15 @@
           { id: 'xa2', exam_id: 'x1', user_id: 's2', answers: { c: ['A', 'B', 'B', 'D', 'C', 'B'], o: ['2', ''] }, score: 4, total: 8, started_at: ago(7, 1), finished_at: ago(7), detail: null },
           { id: 'xa3', exam_id: 'x1', user_id: 's3', answers: { c: ['B', 'A', 'C', 'D', 'C', 'A'], o: ['', ''] }, score: 1, total: 8, started_at: ago(7, 1), finished_at: ago(7), detail: null }
         ],
+        dm_threads: [
+          { id: 'd1', kind: 'teacher', user_id: 's1', peer_id: 'tch', last_at: ago(0, 2), created_at: ago(0, 3) },
+          { id: 'd2', kind: 'admin', user_id: 's1', peer_id: null, last_at: ago(0, 6), created_at: ago(0, 6) }
+        ],
+        dm_messages: [
+          { id: 'dm1', thread_id: 'd1', sender_id: 's1', author: 'Айдана Каримова', author_role: 'student', text: 'Здравствуйте! Можно ли пересдать тест по теме 2?', created_at: ago(0, 3) },
+          { id: 'dm2', thread_id: 'd1', sender_id: 'tch', author: 'Нодира Каримова', author_role: 'teacher', text: 'Да, пересдавайте, лучшая попытка сохранится.', created_at: ago(0, 2) },
+          { id: 'dm3', thread_id: 'd2', sender_id: 's1', author: 'Айдана Каримова', author_role: 'student', text: 'Здравствуйте! Не открывается тема 3 с телефона.', created_at: ago(0, 6) }
+        ],
         messages: [
           { id: 'm1', group_id: g, user_id: 'tch', author: 'Нодира Каримова', author_role: 'teacher', avatar: null, text: 'Добрый день! В пятницу контрольная по строению атома, повторите темы 1 и 2.', reported: false, created_at: ago(0, 5) },
           { id: 'm2', group_id: g, user_id: 's2', author: 'Рустам Каюмов', author_role: 'student', avatar: null, text: 'Здравствуйте, а на сколько минут контрольная?', reported: false, created_at: ago(0, 4) },
@@ -101,6 +110,7 @@
       if (!mem.settings) mem.settings = { test_minutes: 70 };
       if (!mem.feedback) { mem.feedback = []; mem.votes = []; }
       if (!mem.goals) mem.goals = [];
+      if (!mem.dm_threads) { mem.dm_threads = []; mem.dm_messages = []; }
       if (!mem.messages) { mem.messages = []; mem.mutes = []; }
       if (!mem.exams) { mem.exams = []; mem.exam_keys = {}; mem.exam_attempts = []; }
       return mem;
@@ -228,6 +238,39 @@
       db.exam_attempts.push(a); save(); return ok(a.id);
     };
     function chatOK(db, m, gid) { return m && gid && (m.role === 'admin' || (m.role === 'teacher' && teacherGroups(db, m).indexOf(gid) >= 0) || (m.role === 'student' && m.group_id === gid)); }
+    function dmName(db, id) { var p = db.profiles.filter(function (x) { return x.id === id; })[0]; return p ? ((p.first_name || '') + ' ' + (p.last_name || '')).trim() : ''; }
+    function dmCan(db, m, t) { return m && t && (m.role === 'admin' || t.user_id === m.id || t.peer_id === m.id); }
+    A.dmThreads = function () {
+      var db = load(), m = me(db); if (!m) return ok([]);
+      return ok(db.dm_threads.filter(function (t) { return dmCan(db, m, t); }).map(function (t) {
+        var ms = db.dm_messages.filter(function (x) { return x.thread_id === t.id; }), l = ms[ms.length - 1];
+        return { id: t.id, kind: t.kind, user_id: t.user_id, peer_id: t.peer_id, user_name: dmName(db, t.user_id), peer_name: t.peer_id ? dmName(db, t.peer_id) : '', last_at: t.last_at, last_text: l ? l.text : '', last_sender: l ? l.sender_id : null };
+      }).sort(function (a, b) { return a.last_at < b.last_at ? 1 : -1; }));
+    };
+    A.dmOpen = function (kind, other) {
+      var db = load(), m = me(db), uid_, pid = null; if (!m) return fail('Войдите в аккаунт.');
+      if (kind === 'admin') { uid_ = m.role === 'admin' ? other : m.id; if (!uid_) return fail('Не указан собеседник.'); }
+      else {
+        var o = db.profiles.filter(function (x) { return x.id === other; })[0]; if (!o) return fail('Собеседник не найден.');
+        if (m.role === 'student' && o.role === 'teacher' && teacherGroups(db, o).indexOf(m.group_id) >= 0) { uid_ = m.id; pid = o.id; }
+        else if (m.role === 'teacher' && o.role === 'student' && teacherGroups(db, m).indexOf(o.group_id) >= 0) { uid_ = o.id; pid = m.id; }
+        else return fail('Нет доступа.');
+      }
+      var t = db.dm_threads.filter(function (x) { return x.kind === kind && x.user_id === uid_ && (x.peer_id || null) === pid; })[0];
+      if (!t) { t = { id: uid(), kind: kind, user_id: uid_, peer_id: pid, last_at: new Date().toISOString(), created_at: new Date().toISOString() }; db.dm_threads.push(t); save(); }
+      return ok(t.id);
+    };
+    A.dmMessages = function (tid) {
+      var db = load(), m = me(db), t = db.dm_threads.filter(function (x) { return x.id === tid; })[0]; if (!dmCan(db, m, t)) return fail('Нет доступа.');
+      return ok(JSON.parse(JSON.stringify(db.dm_messages.filter(function (x) { return x.thread_id === tid; }))));
+    };
+    A.dmSend = function (tid, text) {
+      var db = load(), m = me(db), t = db.dm_threads.filter(function (x) { return x.id === tid; })[0], s_ = String(text || '').trim(); if (!dmCan(db, m, t)) return fail('Нет доступа.');
+      if (!s_) return fail('Напишите сообщение.'); if (s_.length > 1000) return fail('Сообщение длиннее 1000 знаков.');
+      if (m.role !== 'admin' && /(https?:|www\.|\w\.(com|ru|uz|org|net)\b)/i.test(s_)) return fail('Ссылки отправлять нельзя.');
+      var last = db.dm_messages.filter(function (x) { return x.sender_id === m.id; }).pop(); if (last && Date.now() - new Date(last.created_at).getTime() < 1000) return fail('Не так быстро.');
+      db.dm_messages.push({ id: uid(), thread_id: tid, sender_id: m.id, author: dmName(db, m.id), author_role: m.role, text: s_, created_at: new Date().toISOString() }); t.last_at = new Date().toISOString(); save(); return ok();
+    };
     A.groupMembers = function (gid) {
       var db = load(), m = me(db); if (!chatOK(db, m, gid)) return fail('Нет доступа.');
       var tg = db.profiles.filter(function (p) { return p.role === 'teacher' && teacherGroups(db, p).indexOf(gid) >= 0; }), st = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id === gid; });
@@ -517,6 +560,10 @@
     A.deleteExam = function (id) { return sb.from('exams').delete().eq('id', id).then(function (r) { chk(r); }); };
     A.publishExam = function (id, on) { return sb.from('exams').update({ published: !!on }).eq('id', id).then(function (r) { chk(r); }); };
     A.submitExam = function (id, answers, started) { return sb.rpc('submit_exam', { p_exam: id, p_answers: answers, p_started: started }).then(function (r) { return chk(r); }); };
+    A.dmThreads = function () { return sb.rpc('dm_threads_list').then(function (r) { return chk(r) || []; }); };
+    A.dmOpen = function (kind, other) { return sb.rpc('dm_open', { p_kind: kind, p_other: other || null }).then(function (r) { return chk(r); }); };
+    A.dmMessages = function (tid) { return sb.from('dm_messages').select('*').eq('thread_id', tid).order('created_at', { ascending: true }).limit(500).then(function (r) { return chk(r) || []; }); };
+    A.dmSend = function (tid, text) { return sb.rpc('dm_send', { p_thread: tid, p_text: String(text || '') }).then(function (r) { chk(r); }); };
     A.groupMembers = function (gid) { return sb.rpc('group_members', { p_group: gid }).then(function (r) { return chk(r) || []; }); };
     A.loadChat = function (gid) {
       return Promise.all([sb.from('chat_messages').select('*').eq('group_id', gid).order('created_at', { ascending: false }).limit(200), sb.from('chat_mutes').select('user_id').eq('group_id', gid)])
