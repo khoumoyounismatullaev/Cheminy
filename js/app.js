@@ -48,10 +48,10 @@
     else if (r === 'parent') nav = nvl('#/', 'Главная', cur);
     else {
       nav = '<div class="nav-h">Группы</div>' + nvl('#/admin', 'Ученики', cur) + nvl('#/admin/parents', 'Родители', cur) + nvl('#/admin/requests', 'Запросы родителей', cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/settings', 'Настройки тестов', cur);
+      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
       nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
     }
-    nav += nvl('#/profile', 'Профиль', cur);
+    nav += nvl('#/contact', 'Связь и идеи', cur) + nvl('#/profile', 'Профиль', cur);
     var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[r];
     return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + '<span><b>Химия с нуля</b><small>Cheminy</small></span></a>' +
       '<nav class="nav">' + nav + '</nav><div class="side-foot"><a class="me" href="#/profile" title="Профиль">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
@@ -443,6 +443,53 @@
     if (ap.length) h += '<div class="card"><h3>Подтверждённые связи</h3>' + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + '" data-v="rejected">Отозвать доступ</button></div>'; }).join('') + '</div>';
     paint(shell('#/admin/requests', h));
   }
+  /* ---------- связь с администратором и идеи ---------- */
+  var ADMIN_MAIL = 'cheminy_family@mail.ru';
+  function votesOf(id) {
+    var up = 0, down = 0, mine = 0;
+    D.votes.forEach(function (v) { if (v.idea_id !== id) return; if (v.v === 1) up++; else down++; if (v.user_id === ME.id) mine = v.v; });
+    return { up: up, down: down, mine: mine };
+  }
+  function proposalCard(f, adminTools) {
+    var v = votesOf(f.id), who = f.author ? esc(f.author) : 'участник (без имени)';
+    return '<div class="card prop"><span class="label">Предложение участника</span><p class="proptext">' + esc(f.text) + '</p><p class="muted small" style="margin:0 0 12px">Предложил: <b>' + who + '</b></p>' +
+      '<p style="margin:0 0 10px;font-weight:700">Согласны ли вы с этим?</p><div class="row" style="align-items:center">' +
+      '<button class="btn sm ' + (v.mine === 1 ? '' : 'ghost') + '" data-act="vote" data-id="' + f.id + '" data-v="1">Согласен · ' + v.up + '</button>' +
+      '<button class="btn sm ' + (v.mine === -1 ? 'danger' : 'ghost') + '" data-act="vote" data-id="' + f.id + '" data-v="-1">Не согласен · ' + v.down + '</button>' +
+      (adminTools ? '<button class="btn sm ghost" data-act="fbUnpublish" data-id="' + f.id + '">Снять с голосования</button>' : '') + '</div></div>';
+  }
+  function pageContact() {
+    var mine = D.feedback.filter(function (f) { return f.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+    var props = D.feedback.filter(function (f) { return f.proposal; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+    var h = '<span class="label">Обратная связь</span><h1>Связь и идеи</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Напишите администратору или поделитесь идеей, как сделать сайт лучше. Идеи читает команда Cheminy.</p>' +
+      '<div class="card"><h3>Написать администратору</h3><p class="muted small" style="margin:6px 0 12px">Есть два способа: написать здесь, на сайте, или отправить письмо на почту.</p><div id="msg1"></div>' +
+      '<form data-form="fbmsg"><label class="field"><span>Ваше сообщение</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Например: не открывается тема, нашёл ошибку, есть вопрос"></textarea></label>' +
+      '<div class="row"><button class="btn" type="submit">Отправить на сайте</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent('Химия с нуля: сообщение администратору') + '&body=' + encodeURIComponent('Здравствуйте!\n\n\n— ' + nm(ME) + ' (' + ME.email + ')') + '">Написать на почту</a></div></form><p class="muted small" style="margin:10px 0 0">Почта администратора: <b>' + ADMIN_MAIL + '</b></p></div>' +
+      '<div class="card"><h3>Поделитесь идеями</h3><p class="muted small" style="margin:6px 0 12px">Что добавить или изменить на сайте? Можно подписать идею своим именем, тогда в случае интереса мы укажем вас как автора.</p><div id="msg2"></div>' +
+      '<form data-form="fbidea"><label class="field"><span>Ваша идея</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Опишите идею своими словами"></textarea></label>' +
+      '<label class="check" style="margin-bottom:14px"><input type="checkbox" name="showname" checked> <span>Подписать идею моим именем (' + esc(nm(ME)) + ')</span></label><button class="btn" type="submit">Отправить идею</button></form></div>';
+    if (props.length) h += '<div class="sec-h"><h2>Предложения участников</h2></div>' + props.map(function (f) { return proposalCard(f, false); }).join('');
+    if (mine.length) h += '<div class="sec-h"><h2>Ваши обращения</h2></div><div class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th>Дата</th><th>Тип</th><th>Текст</th><th>Статус</th></tr></thead><tbody>' + mine.map(function (f) {
+      return '<tr><td>' + C.fmtDate(f.created_at) + '</td><td>' + (f.kind === 'idea' ? 'Идея' : 'Сообщение') + '</td><td>' + esc(f.text.length > 90 ? f.text.slice(0, 90) + '…' : f.text) + '</td><td>' + (f.status === 'done' ? '<span class="chip ok">прочитано</span>' : '<span class="chip">отправлено</span>') + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>';
+    paint(shell('#/contact', h));
+  }
+  function pageAdminInbox() {
+    var all = D.feedback.slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+    var h = '<span class="label">Панель администратора</span><h1>Сообщения и идеи</h1>' +
+      '<div class="card" style="margin-top:18px"><h3>Новое предложение участника</h3><p class="muted small" style="margin:6px 0 12px">Запишите идею, которую предложил участник. Все увидят её на странице «Связь и идеи» и смогут ответить «согласен» или «не согласен».</p><div id="msg3"></div>' +
+      '<form data-form="fbprop"><label class="field"><span>Текст предложения</span><textarea name="text" rows="3" required maxlength="3000"></textarea></label><label class="field"><span>Кто предложил (имя)</span><input name="author" maxlength="80" placeholder="Например: Алишер ака"></label><button class="btn" type="submit">Опубликовать для голосования</button></form></div>';
+    if (!all.length) h += '<div class="card flat"><p class="muted" style="margin:0">Пока ничего нет.</p></div>';
+    all.forEach(function (f) {
+      var s = pById(f.user_id), v = f.proposal ? votesOf(f.id) : null;
+      h += '<div class="card"><div class="rqh"><span class="chip ' + (f.kind === 'idea' ? 'brand' : '') + '">' + (f.kind === 'idea' ? 'Идея' : 'Сообщение') + '</span>' + (f.status === 'new' ? '<span class="chip warn">новое</span>' : '<span class="chip ok">прочитано</span>') + (f.proposal ? '<span class="chip pc-y">на голосовании: ' + v.up + ' за, ' + v.down + ' против</span>' : '') +
+        '<span class="muted small">' + esc(f.author || (s ? nm(s) : 'без имени')) + (s ? ' · ' + esc(s.email) : '') + ' · ' + C.fmtDate(f.created_at) + '</span></div><p class="proptext">' + esc(f.text) + '</p><div class="row">' +
+        (f.status === 'new' ? '<button class="btn sm ghost" data-act="fbDone" data-id="' + f.id + '">Отметить прочитанным</button>' : '') +
+        (f.kind === 'idea' ? '<button class="btn sm ghost" data-act="' + (f.proposal ? 'fbUnpublish' : 'fbPublish') + '" data-id="' + f.id + '">' + (f.proposal ? 'Снять с голосования' : 'Вынести на голосование') + '</button>' : '') + '</div></div>';
+    });
+    paint(shell('#/admin/inbox', h));
+  }
+
   function pageAdminSettings() {
     var h = '<span class="label">Панель администратора</span><h1>Настройки тестов</h1><div class="card" style="margin-top:18px;max-width:560px"><h3>Время на тест</h3><p class="muted small" style="margin:6px 0 14px">Сколько минут даётся на один тест. Новое время действует для тестов, которые начнутся после сохранения. Менять его может только администратор.</p>' +
       '<div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Минут</span><input id="mins" type="number" min="5" max="240" value="' + testMinutes() + '" style="width:120px"></label><button class="btn" data-act="saveMinutes">Сохранить</button></div></div>' +
@@ -513,6 +560,7 @@
     var r = ME.role;
     if (a === 'profile') return pageProfile();
     if (a === 'result') return pageResult(parts[1]);
+    if (a === 'contact') return pageContact();
     if (a === 'topics' || a === 'topic' || a === 'tests') {
       if (!canStudy(ME)) return go('#/');
       if (a === 'topics') return pageTopics();
@@ -530,6 +578,7 @@
       if (b === 'groups' && r === 'admin') return pageAdminGroups();
       if (b === 'teachers' && r === 'admin') return pageAdminTeachers();
       if (b === 'settings' && r === 'admin') return pageAdminSettings();
+      if (b === 'inbox' && r === 'admin') return pageAdminInbox();
       return pageAdminStudents();
     }
     if (r === 'student' || r === 'parent') softRefresh();
@@ -573,6 +622,10 @@
       var g = TS.grade(r.detail.items, r.detail.answers, ov);
       API.setOverride(r.id, ov, g.score).then(refresh).then(function () { toast('Оценка пересмотрена'); }).catch(fail);
     },
+    vote: function (el) { API.vote(el.dataset.id, parseInt(el.dataset.v, 10)).then(refresh).catch(fail); },
+    fbDone: function (el) { API.updateFeedback(el.dataset.id, { status: 'done' }).then(refresh).catch(fail); },
+    fbPublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: true, status: 'done' }).then(refresh).then(function () { toast('Идея вынесена на голосование'); }).catch(fail); },
+    fbUnpublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: false }).then(refresh).then(function () { toast('Идея снята с голосования'); }).catch(fail); },
     saveMinutes: function () { var v = document.getElementById('mins').value; API.setTestMinutes(v).then(refresh).then(function () { toast('Время теста сохранено'); }).catch(fail); },
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast('Ученик добавлен в группу'); }).catch(fail); },
     removeFromGroup: function (el) { if (confirm('Убрать ученика из группы? Он снова увидит только общий раздел.')) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
@@ -594,6 +647,9 @@
     forgot: function (f) { API.resetPassword(f.get('email')).then(function () { msg('Если такая почта есть, мы отправили на неё письмо со ссылкой.', 'ok'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     newpass: function (f) { API.updatePassword(f.get('password')).then(function () { recovery = false; return init(true); }).then(function () { go('#/'); toast('Пароль изменён'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast('Запрос отправлен'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
+    fbmsg: function (f, form) { API.sendFeedback({ kind: 'message', text: f.get('text') }).then(refresh).then(function () { toast('Сообщение отправлено администратору'); }).catch(function (e) { var m = document.getElementById('msg1'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    fbidea: function (f) { API.sendFeedback({ kind: 'idea', text: f.get('text'), showName: !!f.get('showname') }).then(refresh).then(function () { toast('Спасибо! Идея отправлена'); }).catch(function (e) { var m = document.getElementById('msg2'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    fbprop: function (f) { API.addProposal(f.get('text'), f.get('author')).then(refresh).then(function () { toast('Предложение опубликовано'); }).catch(function (e) { var m = document.getElementById('msg3'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     group: function (f) { API.createGroup(f.get('name')).then(refresh).then(function () { toast('Группа создана'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     teacher: function (f, form) {
       var gids = Array.prototype.map.call(form.querySelectorAll('input[name=g]:checked'), function (x) { return x.value; }), all = !!form.querySelector('input[name=all]:checked');

@@ -24,7 +24,7 @@
 
   /* ====================== ДЕМО ====================== */
   function demoApi() {
-    var KEY = 'cheminy_demo_v3', mem = null;
+    var KEY = 'cheminy_demo_v4', mem = null;
     var ago = function (d, h) { return new Date(Date.now() - d * 864e5 - (h || 0) * 36e5).toISOString(); };
     var uid = function () { return 'd' + Math.random().toString(36).slice(2, 10); };
 
@@ -59,6 +59,11 @@
           { user_id: 's2', topic_id: 1, opened_at: ago(6), read_at: ago(6) }, { user_id: 's2', topic_id: 2, opened_at: ago(3), read_at: null }
         ],
         settings: { test_minutes: 70 },
+        feedback: [
+          { id: 'f1', user_id: 's2', kind: 'idea', text: 'Добавить таблицу Менделеева с цветами по блокам в каждую тему.', author: 'Рустам Каюмов', proposal: true, status: 'new', created_at: ago(2) },
+          { id: 'f2', user_id: 's1', kind: 'message', text: 'Здравствуйте! Не получается открыть тему 3 с телефона.', author: 'Айдана Каримова', proposal: false, status: 'new', created_at: ago(0, 5) }
+        ],
+        votes: [{ idea_id: 'f1', user_id: 's1', v: 1 }, { idea_id: 'f1', user_id: 's3', v: 1 }],
         results: [
           { id: 'r1', user_id: 's1', topic_id: 1, score: 54, total: 77, started_at: ago(12, 1), finished_at: ago(12), duration_sec: 3410, limit_min: 70, detail: null, created_at: ago(12) },
           { id: 'r2', user_id: 's1', topic_id: 1, score: 67, total: 77, started_at: ago(11, 1), finished_at: ago(11), duration_sec: 3860, limit_min: 70, detail: null, created_at: ago(11) },
@@ -73,6 +78,7 @@
       try { var s = localStorage.getItem(KEY); if (s) mem = JSON.parse(s); } catch (e) {}
       if (!mem) mem = seed();
       if (!mem.settings) mem.settings = { test_minutes: 70 };
+      if (!mem.feedback) { mem.feedback = []; mem.votes = []; }
       return mem;
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
@@ -127,8 +133,10 @@
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
-      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes } };
+      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [] };
       if (!m) return ok(out);
+      out.feedback = m.role === 'admin' ? db.feedback : db.feedback.filter(function (f) { return f.user_id === m.id || f.proposal; });
+      out.votes = db.votes;
       var studentIds = [], parentIds = [];
       if (m.role === 'admin') {
         out.profiles = db.profiles; out.groups = db.groups; out.links = db.links; out.reads = db.reads; out.results = db.results; out.teacherGroups = db.teacher_groups; out.invites = db.invites;
@@ -190,6 +198,33 @@
       if (!m || m.role !== 'admin') return fail('Время теста меняет только администратор.');
       if (!(min >= 5 && min <= 240)) return fail('Укажите время от 5 до 240 минут.');
       db.settings.test_minutes = min; save(); return ok();
+    };
+    A.sendFeedback = function (o) {
+      var db = load(), m = me(db), text = String(o.text || '').trim();
+      if (!m) return fail('Войдите в аккаунт.');
+      if (text.length < 3) return fail('Напишите хотя бы несколько слов.');
+      db.feedback.push({ id: uid(), user_id: m.id, kind: o.kind === 'idea' ? 'idea' : 'message', text: text.slice(0, 3000), author: o.showName === false ? '' : ((m.first_name || '') + ' ' + (m.last_name || '')).trim(), proposal: false, status: 'new', created_at: new Date().toISOString() });
+      save(); return ok();
+    };
+    A.addProposal = function (text, author) {
+      var db = load(), m = me(db); text = String(text || '').trim();
+      if (!m || m.role !== 'admin') return fail('Только администратор.');
+      if (text.length < 3) return fail('Напишите текст предложения.');
+      db.feedback.push({ id: uid(), user_id: m.id, kind: 'idea', text: text.slice(0, 3000), author: String(author || '').trim().slice(0, 80), proposal: true, status: 'done', created_at: new Date().toISOString() });
+      save(); return ok();
+    };
+    A.updateFeedback = function (id, patch) {
+      var db = load(), m = me(db), f = db.feedback.filter(function (x) { return x.id === id; })[0];
+      if (!m || m.role !== 'admin') return fail('Только администратор.');
+      if (f) { if (patch.status) f.status = patch.status; if (patch.proposal !== undefined) f.proposal = !!patch.proposal; }
+      save(); return ok();
+    };
+    A.vote = function (id, v) {
+      var db = load(), m = me(db), f = db.feedback.filter(function (x) { return x.id === id && x.proposal; })[0];
+      if (!m || !f) return fail('Голосование недоступно.');
+      var r = db.votes.filter(function (x) { return x.idea_id === id && x.user_id === m.id; })[0];
+      if (r && r.v === v) db.votes = db.votes.filter(function (x) { return x !== r; }); else if (r) r.v = v; else db.votes.push({ idea_id: id, user_id: m.id, v: v });
+      save(); return ok();
     };
     A.createGroup = function (name) {
       var db = load(); name = String(name).trim();
@@ -284,16 +319,18 @@
 
     A.loadAll = function () {
       return A.session().then(function (me) {
-        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 } };
+        var out = { me: me, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: 70 }, feedback: [], votes: [] };
         if (!me) return out;
         var q = function (t, o) { var x = sb.from(t).select('*'); return o ? o(x) : x; };
         return Promise.all([
           q('profiles'), q('groups'), q('parent_links'), q('topic_reads'),
           q('test_results', function (x) { return x.order('created_at', { ascending: false }).limit(1000); }),
-          q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle()
+          q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle(),
+          sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(500), sb.from('feedback_votes').select('*')
         ]).then(function (r) {
           out.profiles = chk(r[0]); out.groups = chk(r[1]); out.links = chk(r[2]); out.reads = chk(r[3]); out.results = chk(r[4]);
           out.teacherGroups = chk(r[5]); out.invites = chk(r[6]).map(function (i) { return { email: i.email, all_groups: i.all_groups, group_ids: i.group_ids }; });
+          out.feedback = (r[8] && r[8].data) || []; out.votes = (r[9] && r[9].data) || [];
           var st = r[7] && r[7].data; if (st && st.value) out.settings.test_minutes = parseInt(st.value, 10) || 70;
           return out;
         });
@@ -322,6 +359,26 @@
     };
     A.setOverride = function (id, overrides, score) { return sb.rpc('set_attempt_override', { p_id: id, p_overrides: overrides, p_score: score }).then(function (r) { chk(r); }); };
     A.setTestMinutes = function (min) { return sb.rpc('set_test_minutes', { p_min: parseInt(min, 10) }).then(function (r) { chk(r); }); };
+    A.sendFeedback = function (o) {
+      var text = String(o.text || '').trim(); if (text.length < 3) return Promise.reject(new Error('Напишите хотя бы несколько слов.'));
+      return A.session().then(function (m) {
+        return sb.from('feedback').insert({ user_id: m.id, kind: o.kind === 'idea' ? 'idea' : 'message', text: text.slice(0, 3000), author: o.showName === false ? '' : ((m.first_name || '') + ' ' + (m.last_name || '')).trim() }).then(function (r) { chk(r); });
+      });
+    };
+    A.addProposal = function (text, author) {
+      return A.session().then(function (m) { return sb.from('feedback').insert({ user_id: m.id, kind: 'idea', text: String(text || '').trim().slice(0, 3000), author: String(author || '').trim().slice(0, 80), proposal: true, status: 'done' }).then(function (r) { chk(r); }); });
+    };
+    A.updateFeedback = function (id, patch) { return sb.from('feedback').update(patch).eq('id', id).then(function (r) { chk(r); }); };
+    A.vote = function (id, v) {
+      return A.session().then(function (m) {
+        return sb.from('feedback_votes').select('v').eq('idea_id', id).eq('user_id', m.id).maybeSingle().then(function (r) {
+          var cur = r.data;
+          if (cur && cur.v === v) return sb.from('feedback_votes').delete().eq('idea_id', id).eq('user_id', m.id).then(function (x) { chk(x); });
+          if (cur) return sb.from('feedback_votes').update({ v: v }).eq('idea_id', id).eq('user_id', m.id).then(function (x) { chk(x); });
+          return sb.from('feedback_votes').insert({ idea_id: id, user_id: m.id, v: v }).then(function (x) { chk(x); });
+        });
+      });
+    };
     A.createGroup = function (name) {
       name = String(name).trim(); if (!name) return Promise.reject(new Error('Введите название группы.'));
       return sb.from('groups').insert({ name: name }).then(function (r) {
