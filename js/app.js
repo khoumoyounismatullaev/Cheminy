@@ -573,7 +573,7 @@
         if (at) { body = pcChip(at.score / at.total * 100) + ' <span class="muted small">' + at.score + ' из ' + at.total + '</span>'; acts = '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + uid + '">Открыть</a>'; }
         else if (uid && exDone(e.id, uid)) body = '<span class="chip warn">Сдан, результат ещё не опубликован</span>';
         else if (e.published) body = '<span class="chip">Закрыт</span>';
-        else if (ME.role === 'student') { body = '<span class="chip brand">Можно сдавать</span>'; acts = '<a class="btn sm" href="#/exam/' + e.id + '/run">Сдать экзамен</a>'; }
+        else if (ME.role === 'student') { body = '<span class="chip brand">Можно сдавать</span>'; acts = '<button class="btn sm" data-act="exStart" data-id="' + e.id + '">Сдать экзамен</button>'; }
         else body = '<span class="chip">Ребёнок ещё не сдал</span>';
       }
       h += '<div class="card" style="margin-top:12px"><div class="listrow" style="padding:0;border:0"><div class="nm"><b>' + esc(e.title) + '</b><div class="muted small">' + exWhen(e) + ' · ' + e.minutes + ' мин · ' + e.n_closed + ' закрытых, ' + e.n_open + ' открытых</div></div><div class="acts">' + acts + '</div></div><div style="margin-top:8px">' + body + '</div></div>';
@@ -765,7 +765,7 @@
   /* ---------- маршрутизация ---------- */
   function route() {
     quizGuard();
-    MUSIC.lock(/^#\/topic\/\d+\/run/.test(location.hash));
+    MUSIC.lock(/^#\/topic\/\d+\/run/.test(location.hash) || /^#\/exam\/[^/]+\/run/.test(location.hash));
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), a = parts[0] || '';
     if (recovery) return pageNewPass();
     if (!ME) {
@@ -857,6 +857,7 @@
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
     exPublish: function (el) { if (confirm('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?')) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast('Опубликовано'); }).catch(fail); },
     exDel: function (el) { if (confirm('Удалить экзамен вместе с результатами? Вы уверены?')) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
+    exStart: function (el) { musicGate(function () { go('#/exam/' + el.dataset.id + '/run'); }); },
     exRegrade: function (el) { if (confirm(el.dataset.a ? 'Перепроверить эту работу по ключу? Ручные правки в ней будут сброшены. Вы уверены?' : 'Перепроверить все работы по текущему ключу? Ручные правки будут сброшены. Вы уверены?')) API.regradeExam(el.dataset.id, el.dataset.a || null).then(refresh).then(function () { toast('Работы перепроверены'); }).catch(fail); },
     exItem: function (el) { API.setExamItem(el.dataset.a, +el.dataset.i, el.dataset.v === '1').then(refresh).catch(fail); },
     goalDel: function (el) { if (confirm('Удалить цель?')) API.deleteGoal(el.dataset.id).then(refresh).catch(fail); },
