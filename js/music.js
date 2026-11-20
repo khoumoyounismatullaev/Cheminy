@@ -4,9 +4,6 @@
   var M = window.MUSIC = {};
   /* 10 готовых вариантов без лицензионных ограничений: список согласуется с администратором, у каждого трека проверяется лицензия. */
   M.PRESETS = [
-    { title: 'Lofi: радио для учёбы', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
-    { title: 'Lofi: тихий вечер', url: 'https://www.youtube.com/watch?v=5qap5aO4i9A' },
-    { title: 'Synthwave: ночной город', url: 'https://www.youtube.com/watch?v=4xDzrJKXOOY' },
     { title: 'Глубокий фокус', url: 'https://www.youtube.com/watch?v=u0Riy2fTBvU' },
     { title: 'Утренний чай', url: 'https://www.youtube.com/watch?v=IYd1-cPwQCk' },
     { title: 'Тихая библиотека', url: 'https://www.youtube.com/watch?v=f8u6riOK3Qk' },
