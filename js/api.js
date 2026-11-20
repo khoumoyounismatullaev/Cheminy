@@ -11,14 +11,14 @@
 
   function niceError(err) {
     var m = String((err && err.message) || err || '');
-    if (/Invalid login/i.test(m)) return 'Неверная почта или пароль.';
-    if (/not confirmed/i.test(m)) return 'Почта ещё не подтверждена. Откройте письмо и нажмите на ссылку в нём.';
-    if (/already registered|already been registered/i.test(m)) return 'Эта почта уже зарегистрирована. Попробуйте войти.';
-    if (/at least|weak/i.test(m)) return 'Пароль слишком простой. Нужно минимум 8 символов.';
-    if (/rate limit|too many|security purposes/i.test(m)) return 'Слишком много попыток или писем. Подождите несколько минут и попробуйте снова.';
-    if (/valid email|invalid format/i.test(m)) return 'Проверьте адрес почты.';
-    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Нет связи с сервером. Проверьте интернет.';
-    return m || 'Что-то пошло не так. Попробуйте ещё раз.';
+    if (/Invalid login/i.test(m)) return __('Неверная почта или пароль.');
+    if (/not confirmed/i.test(m)) return __('Почта ещё не подтверждена. Откройте письмо и нажмите на ссылку в нём.');
+    if (/already registered|already been registered/i.test(m)) return __('Эта почта уже зарегистрирована. Попробуйте войти.');
+    if (/at least|weak/i.test(m)) return __('Пароль слишком простой. Нужно минимум 8 символов.');
+    if (/rate limit|too many|security purposes/i.test(m)) return __('Слишком много попыток или писем. Подождите несколько минут и попробуйте снова.');
+    if (/valid email|invalid format/i.test(m)) return __('Проверьте адрес почты.');
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return __('Нет связи с сервером. Проверьте интернет.');
+    return m || __('Что-то пошло не так. Попробуйте ещё раз.');
   }
   API.niceError = niceError;
 
@@ -38,15 +38,15 @@
         session: null,
         groups: [{ id: g, name: '105', created_at: ago(20) }],
         profiles: [
-          P('adm', 'admin', 'Хумоюн', 'И.', 'humoyun@demo.cheminy', { last_seen: ago(0, 1) }),
-          P('tch', 'teacher', 'Нодира', 'Каримова', 'teacher@demo.cheminy', { last_seen: ago(1) }),
-          P('s1', 'student', 'Айдана', 'Каримова', 'aidana@demo.cheminy', { group_id: g, parent_code: 'AID7K2', last_seen: ago(1) }),
-          P('s2', 'student', 'Рустам', 'Каюмов', 'rustam@demo.cheminy', { group_id: g, parent_code: 'RUS4M9', last_seen: ago(3) }),
-          P('s3', 'student', 'Мария', 'Ким', 'maria@demo.cheminy', { group_id: g, parent_code: 'MAR8Q3', last_seen: ago(9) }),
-          P('s4', 'student', 'Дилноза', 'Расулова', 'dilnoza@demo.cheminy', { parent_code: 'DIL5X6', last_seen: ago(0, 3) }),
-          P('s5', 'student', 'Жасур', 'Турсунов', 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6) }),
-          P('p1', 'parent', 'Гульнара', 'Каримова', 'gulnara@demo.cheminy', { last_seen: ago(2) }),
-          P('p2', 'parent', 'Бахтиёр', 'Каримов', 'bahtiyor@demo.cheminy', { last_seen: ago(0, 2) })
+          P('adm', 'admin', __('Хумоюн'), __('И.'), 'humoyun@demo.cheminy', { last_seen: ago(0, 1) }),
+          P('tch', 'teacher', __('Нодира'), __('Каримова'), 'teacher@demo.cheminy', { last_seen: ago(1) }),
+          P('s1', 'student', __('Айдана'), __('Каримова'), 'aidana@demo.cheminy', { group_id: g, parent_code: 'AID7K2', last_seen: ago(1) }),
+          P('s2', 'student', __('Рустам'), __('Каюмов'), 'rustam@demo.cheminy', { group_id: g, parent_code: 'RUS4M9', last_seen: ago(3) }),
+          P('s3', 'student', __('Мария'), __('Ким'), 'maria@demo.cheminy', { group_id: g, parent_code: 'MAR8Q3', last_seen: ago(9) }),
+          P('s4', 'student', __('Дилноза'), __('Расулова'), 'dilnoza@demo.cheminy', { parent_code: 'DIL5X6', last_seen: ago(0, 3) }),
+          P('s5', 'student', __('Жасур'), __('Турсунов'), 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6) }),
+          P('p1', 'parent', __('Гульнара'), __('Каримова'), 'gulnara@demo.cheminy', { last_seen: ago(2) }),
+          P('p2', 'parent', __('Бахтиёр'), __('Каримов'), 'bahtiyor@demo.cheminy', { last_seen: ago(0, 2) })
         ],
         teacher_groups: [{ teacher_id: 'tch', group_id: g }],
         invites: [],
@@ -61,12 +61,12 @@
         ],
         settings: { test_minutes: 70 },
         feedback: [
-          { id: 'f1', user_id: 's2', kind: 'idea', text: 'Добавить таблицу Менделеева с цветами по блокам в каждую тему.', author: 'Рустам Каюмов', proposal: true, status: 'new', created_at: ago(2) },
-          { id: 'f2', user_id: 's1', kind: 'message', text: 'Здравствуйте! Не получается открыть тему 3 с телефона.', author: 'Айдана Каримова', proposal: false, status: 'new', created_at: ago(0, 5) }
+          { id: 'f1', user_id: 's2', kind: 'idea', text: __('Добавить таблицу Менделеева с цветами по блокам в каждую тему.'), author: __('Рустам Каюмов'), proposal: true, status: 'new', created_at: ago(2) },
+          { id: 'f2', user_id: 's1', kind: 'message', text: __('Здравствуйте! Не получается открыть тему 3 с телефона.'), author: __('Айдана Каримова'), proposal: false, status: 'new', created_at: ago(0, 5) }
         ],
         exams: [
-          { id: 'x1', group_id: g, teacher_id: 'tch', title: 'Контрольная: строение атома', exam_date: dstr(-6), exam_time: '15:00', minutes: 40, pdf_url: '', n_closed: 6, n_open: 2, published: true, created_at: ago(8) },
-          { id: 'x2', group_id: g, teacher_id: 'tch', title: 'Экзамен: периодический закон', exam_date: dstr(3), exam_time: '16:00', minutes: 60, pdf_url: '', n_closed: 5, n_open: 1, published: false, created_at: ago(1) }
+          { id: 'x1', group_id: g, teacher_id: 'tch', title: __('Контрольная: строение атома'), exam_date: dstr(-6), exam_time: '15:00', minutes: 40, pdf_url: '', n_closed: 6, n_open: 2, published: true, created_at: ago(8) },
+          { id: 'x2', group_id: g, teacher_id: 'tch', title: __('Экзамен: периодический закон'), exam_date: dstr(3), exam_time: '16:00', minutes: 60, pdf_url: '', n_closed: 5, n_open: 1, published: false, created_at: ago(1) }
         ],
         exam_keys: { x1: { closed: ['A', 'C', 'B', 'D', 'A', 'B'], open: [['3'], ['1s2 2s2 2p6', '1s²2s²2p⁶']] }, x2: { closed: ['B', 'B', 'A', 'C', 'D'], open: [['16']] } },
         exam_attempts: [
@@ -79,19 +79,19 @@
           { id: 'd2', kind: 'admin', user_id: 's1', peer_id: null, last_at: ago(0, 6), created_at: ago(0, 6) }
         ],
         dm_messages: [
-          { id: 'dm1', thread_id: 'd1', sender_id: 's1', author: 'Айдана Каримова', author_role: 'student', text: 'Здравствуйте! Можно ли пересдать тест по теме 2?', created_at: ago(0, 3) },
-          { id: 'dm2', thread_id: 'd1', sender_id: 'tch', author: 'Нодира Каримова', author_role: 'teacher', text: 'Да, пересдавайте, лучшая попытка сохранится.', created_at: ago(0, 2) },
-          { id: 'dm3', thread_id: 'd2', sender_id: 's1', author: 'Айдана Каримова', author_role: 'student', text: 'Здравствуйте! Не открывается тема 3 с телефона.', created_at: ago(0, 6) }
+          { id: 'dm1', thread_id: 'd1', sender_id: 's1', author: __('Айдана Каримова'), author_role: 'student', text: __('Здравствуйте! Можно ли пересдать тест по теме 2?'), created_at: ago(0, 3) },
+          { id: 'dm2', thread_id: 'd1', sender_id: 'tch', author: __('Нодира Каримова'), author_role: 'teacher', text: __('Да, пересдавайте, лучшая попытка сохранится.'), created_at: ago(0, 2) },
+          { id: 'dm3', thread_id: 'd2', sender_id: 's1', author: __('Айдана Каримова'), author_role: 'student', text: __('Здравствуйте! Не открывается тема 3 с телефона.'), created_at: ago(0, 6) }
         ],
         messages: [
-          { id: 'm1', group_id: g, user_id: 'tch', author: 'Нодира Каримова', author_role: 'teacher', avatar: null, text: 'Добрый день! В пятницу контрольная по строению атома, повторите темы 1 и 2.', reported: false, created_at: ago(0, 5) },
-          { id: 'm2', group_id: g, user_id: 's2', author: 'Рустам Каюмов', author_role: 'student', avatar: null, text: 'Здравствуйте, а на сколько минут контрольная?', reported: false, created_at: ago(0, 4) },
-          { id: 'm3', group_id: g, user_id: 'tch', author: 'Нодира Каримова', author_role: 'teacher', avatar: null, text: 'На 40 минут.', reported: false, created_at: ago(0, 4) }
+          { id: 'm1', group_id: g, user_id: 'tch', author: __('Нодира Каримова'), author_role: 'teacher', avatar: null, text: __('Добрый день! В пятницу контрольная по строению атома, повторите темы 1 и 2.'), reported: false, created_at: ago(0, 5) },
+          { id: 'm2', group_id: g, user_id: 's2', author: __('Рустам Каюмов'), author_role: 'student', avatar: null, text: __('Здравствуйте, а на сколько минут контрольная?'), reported: false, created_at: ago(0, 4) },
+          { id: 'm3', group_id: g, user_id: 'tch', author: __('Нодира Каримова'), author_role: 'teacher', avatar: null, text: __('На 40 минут.'), reported: false, created_at: ago(0, 4) }
         ],
         mutes: [],
         goals: [
-          { id: 'g1', user_id: 's1', day: dstr(2), time: '18:00', text: 'Прочитать тему 4 и пройти тест', done: false, timer: false, created_at: ago(1) },
-          { id: 'g2', user_id: 's1', day: dstr(5), time: '', text: 'Повторить квантовые числа', done: false, timer: false, created_at: ago(1) }
+          { id: 'g1', user_id: 's1', day: dstr(2), time: '18:00', text: __('Прочитать тему 4 и пройти тест'), done: false, timer: false, created_at: ago(1) },
+          { id: 'g2', user_id: 's1', day: dstr(5), time: '', text: __('Повторить квантовые числа'), done: false, timer: false, created_at: ago(1) }
         ],
         votes: [{ idea_id: 'f1', user_id: 's1', v: 1 }, { idea_id: 'f1', user_id: 's3', v: 1 }],
         results: [
@@ -145,23 +145,23 @@
       var mail = String(email).trim().toLowerCase();
       return hashPw(mail, String(pw || '')).then(function (h) {
         var db = load(), m = db.profiles.filter(function (p) { return p.email === mail; })[0];
-        if (!m || !db.creds || db.creds[m.id] !== h) throw new Error('Неверная почта или пароль.');
+        if (!m || !db.creds || db.creds[m.id] !== h) throw new Error(__('Неверная почта или пароль.'));
         db.session = m.id; save();
       });
     };
     A.loginAs = function (id) { var db = load(); db.session = id; save(); return ok(); };
     A.signUp = function (o) {
       var mail0 = String(o.email).trim().toLowerCase();
-      if (String(o.password || '').length < 8) return fail('Пароль: минимум 8 символов.');
+      if (String(o.password || '').length < 8) return fail(__('Пароль: минимум 8 символов.'));
       return hashPw(mail0, String(o.password)).then(function (h) { return A.signUp0(o, h); });
     };
     A.signUp0 = function (o, h) {
       var db = load(), mail = String(o.email).trim().toLowerCase();
-      if (db.profiles.some(function (p) { return p.email === mail; })) return fail('Эта почта уже зарегистрирована. Попробуйте войти.');
+      if (db.profiles.some(function (p) { return p.email === mail; })) return fail(__('Эта почта уже зарегистрирована. Попробуйте войти.'));
       var role = o.role === 'parent' ? 'parent' : 'student', sid = null;
       if (role === 'parent' && o.childCode) {
         var st = db.profiles.filter(function (p) { return p.role === 'student' && p.parent_code === String(o.childCode).trim().toUpperCase(); })[0];
-        if (!st) return fail('Код ребёнка не найден. Проверьте код в кабинете ученика.');
+        if (!st) return fail(__('Код ребёнка не найден. Проверьте код в кабинете ученика.'));
         sid = st.id;
       }
       var id = uid(), p = { id: id, role: role, first_name: o.first, last_name: o.last, email: mail, group_id: null, teacher_all: false, parent_code: role === 'student' ? genCode(db) : null, last_seen: new Date().toISOString(), created_at: new Date().toISOString() };
@@ -177,7 +177,7 @@
       var db = load(); return ok(db.profiles.some(function (p) { return p.role === 'student' && p.parent_code === String(code).trim().toUpperCase(); }));
     };
     A.signOut = function () { var db = load(); db.session = null; save(); return ok(); };
-    A.resetPassword = function () { return fail('Письма пока не отправляются: почта сайта ещё не подключена.'); };
+    A.resetPassword = function () { return fail(__('Письма пока не отправляются: почта сайта ещё не подключена.')); };
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
@@ -231,49 +231,49 @@
     }
     A.saveExam = function (o) {
       var db = load(), m = me(db), title = String(o.title || '').trim();
-      if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail('Нет доступа.');
-      if (!title) return fail('Введите название.'); if (!o.group_id) return fail('Выберите группу.');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return fail('Укажите дату.');
+      if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.'));
+      if (!title) return fail(__('Введите название.')); if (!o.group_id) return fail(__('Выберите группу.'));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return fail(__('Укажите дату.'));
       var e = o.id && db.exams.filter(function (x) { return x.id === o.id; })[0];
-      if (e && e.published) return fail('Экзамен опубликован, менять его нельзя.');
+      if (e && e.published) return fail(__('Экзамен опубликован, менять его нельзя.'));
       if (!e) { e = { id: uid(), teacher_id: m.id, published: false, created_at: new Date().toISOString() }; db.exams.push(e); }
       e.group_id = o.group_id; e.title = title.slice(0, 120); e.exam_date = o.exam_date; e.exam_time = o.exam_time || ''; e.minutes = Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)); e.pdf_url = String(o.pdf_url || '').trim().slice(0, 500);
       e.n_closed = o.closed.length; e.n_open = o.open.length; db.exam_keys[e.id] = { closed: o.closed, open: o.open };
       save(); return ok(e.id);
     };
-    A.getExamKey = function (id) { var db = load(), m = me(db); if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail('Нет доступа.'); return ok(db.exam_keys[id] || { closed: [], open: [] }); };
+    A.getExamKey = function (id) { var db = load(), m = me(db); if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.')); return ok(db.exam_keys[id] || { closed: [], open: [] }); };
     A.deleteExam = function (id) { var db = load(); db.exams = db.exams.filter(function (e) { return e.id !== id; }); db.exam_attempts = db.exam_attempts.filter(function (a) { return a.exam_id !== id; }); delete db.exam_keys[id]; save(); return ok(); };
     A.publishExam = function (id, on) { var db = load(), e = db.exams.filter(function (x) { return x.id === id; })[0]; if (e) e.published = !!on; save(); return ok(); };
     A.submitExam = function (id, answers, started) {
       var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0];
-      if (!m || m.role !== 'student' || !e || e.group_id !== m.group_id) return fail('Нет доступа.');
-      if (e.published) return fail('Экзамен уже закрыт.');
-      if (db.exam_attempts.some(function (a) { return a.exam_id === id && a.user_id === m.id; })) return fail('Вы уже сдали этот экзамен.');
+      if (!m || m.role !== 'student' || !e || e.group_id !== m.group_id) return fail(__('Нет доступа.'));
+      if (e.published) return fail(__('Экзамен уже закрыт.'));
+      if (db.exam_attempts.some(function (a) { return a.exam_id === id && a.user_id === m.id; })) return fail(__('Вы уже сдали этот экзамен.'));
       var a = gradeExam(e, db.exam_keys[id], { id: uid(), exam_id: id, user_id: m.id, answers: answers, started_at: started, finished_at: new Date().toISOString() });
       db.exam_attempts.push(a); save(); return ok(a.id);
     };
     function chatOK(db, m, gid) { return m && gid && (m.role === 'admin' || (m.role === 'teacher' && teacherGroups(db, m).indexOf(gid) >= 0) || (m.role === 'student' && m.group_id === gid)); }
     A.requestChange = function (o) {
       var db = load(), m = me(db), f = String(o.first || '').trim(), l = String(o.last || '').trim(), e = String(o.email || '').trim().toLowerCase();
-      if (!m) return fail('Войдите в аккаунт.'); if (!f || !l) return fail('Введите имя и фамилию.'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return fail('Проверьте адрес почты.');
-      if (f === m.first_name && l === m.last_name && e === m.email) return fail('Вы ничего не изменили.');
-      if (db.changes.some(function (c) { return c.user_id === m.id && c.status === 'pending'; })) return fail('Предыдущий запрос ещё не рассмотрен.');
+      if (!m) return fail(__('Войдите в аккаунт.')); if (!f || !l) return fail(__('Введите имя и фамилию.')); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return fail(__('Проверьте адрес почты.'));
+      if (f === m.first_name && l === m.last_name && e === m.email) return fail(__('Вы ничего не изменили.'));
+      if (db.changes.some(function (c) { return c.user_id === m.id && c.status === 'pending'; })) return fail(__('Предыдущий запрос ещё не рассмотрен.'));
       var last = db.changes.filter(function (c) { return c.user_id === m.id && c.status !== 'rejected'; }).pop();
-      if (last && Date.now() - new Date(last.created_at).getTime() < 3 * 864e5) return fail('Изменять данные можно раз в 3 дня. Следующая возможность: ' + new Date(new Date(last.created_at).getTime() + 3 * 864e5).toLocaleDateString('ru-RU') + '.');
-      if (e !== m.email && db.profiles.some(function (p) { return p.email === e; })) return fail('Эта почта уже занята.');
+      if (last && Date.now() - new Date(last.created_at).getTime() < 3 * 864e5) return fail(__('Изменять данные можно раз в 3 дня. Следующая возможность: ') + new Date(new Date(last.created_at).getTime() + 3 * 864e5).toLocaleDateString('ru-RU') + '.');
+      if (e !== m.email && db.profiles.some(function (p) { return p.email === e; })) return fail(__('Эта почта уже занята.'));
       db.changes.push({ id: uid(), user_id: m.id, old_first: m.first_name, old_last: m.last_name, old_email: m.email, new_first: f.slice(0, 60), new_last: l.slice(0, 60), new_email: e, status: 'pending', created_at: new Date().toISOString(), decided_at: null }); save(); return ok();
     };
     A.decideChange = function (id, yes) {
-      var db = load(), m = me(db), c = db.changes.filter(function (x) { return x.id === id && x.status === 'pending'; })[0]; if (!m || m.role !== 'admin' || !c) return fail('Нет доступа.');
+      var db = load(), m = me(db), c = db.changes.filter(function (x) { return x.id === id && x.status === 'pending'; })[0]; if (!m || m.role !== 'admin' || !c) return fail(__('Нет доступа.'));
       if (yes) { var u = db.profiles.filter(function (p) { return p.id === c.user_id; })[0]; if (u) { u.first_name = c.new_first; u.last_name = c.new_last; } c.status = c.new_email !== c.old_email ? 'approved' : 'done'; } else c.status = 'rejected';
       c.decided_at = new Date().toISOString(); save(); return ok();
     };
-    A.finishChange = function (id) { var db = load(), m = me(db), c = db.changes.filter(function (x) { return x.id === id && x.user_id === m.id && x.status === 'approved'; })[0]; if (!c) return fail('Запрос не найден.'); m.email = c.new_email; c.status = 'done'; save(); return ok(); };
+    A.finishChange = function (id) { var db = load(), m = me(db), c = db.changes.filter(function (x) { return x.id === id && x.user_id === m.id && x.status === 'approved'; })[0]; if (!c) return fail(__('Запрос не найден.')); m.email = c.new_email; c.status = 'done'; save(); return ok(); };
     A.changePassword = function (oldp, newp) {
-      if (String(newp || '').length < 8) return fail('Новый пароль: минимум 8 символов.');
-      var db = load(), m = me(db); if (!m) return fail('Войдите в аккаунт.');
+      if (String(newp || '').length < 8) return fail(__('Новый пароль: минимум 8 символов.'));
+      var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.'));
       return hashPw(m.email, String(oldp || '')).then(function (h) {
-        if (!db.creds || db.creds[m.id] !== h) throw new Error('Старый пароль указан неверно.');
+        if (!db.creds || db.creds[m.id] !== h) throw new Error(__('Старый пароль указан неверно.'));
         return hashPw(m.email, String(newp));
       }).then(function (h2) { db.creds[m.id] = h2; save(); });
     };
@@ -287,62 +287,62 @@
       }).sort(function (a, b) { return a.last_at < b.last_at ? 1 : -1; }));
     };
     A.dmOpen = function (kind, other) {
-      var db = load(), m = me(db), uid_, pid = null; if (!m) return fail('Войдите в аккаунт.');
-      if (kind === 'admin') { uid_ = m.role === 'admin' ? other : m.id; if (!uid_) return fail('Не указан собеседник.'); }
+      var db = load(), m = me(db), uid_, pid = null; if (!m) return fail(__('Войдите в аккаунт.'));
+      if (kind === 'admin') { uid_ = m.role === 'admin' ? other : m.id; if (!uid_) return fail(__('Не указан собеседник.')); }
       else {
-        var o = db.profiles.filter(function (x) { return x.id === other; })[0]; if (!o) return fail('Собеседник не найден.');
+        var o = db.profiles.filter(function (x) { return x.id === other; })[0]; if (!o) return fail(__('Собеседник не найден.'));
         if (m.role === 'student' && o.role === 'teacher' && teacherGroups(db, o).indexOf(m.group_id) >= 0) { uid_ = m.id; pid = o.id; }
         else if (m.role === 'teacher' && o.role === 'student' && teacherGroups(db, m).indexOf(o.group_id) >= 0) { uid_ = o.id; pid = m.id; }
-        else return fail('Нет доступа.');
+        else return fail(__('Нет доступа.'));
       }
       var t = db.dm_threads.filter(function (x) { return x.kind === kind && x.user_id === uid_ && (x.peer_id || null) === pid; })[0];
       if (!t) { t = { id: uid(), kind: kind, user_id: uid_, peer_id: pid, last_at: new Date().toISOString(), created_at: new Date().toISOString() }; db.dm_threads.push(t); save(); }
       return ok(t.id);
     };
     A.dmMessages = function (tid) {
-      var db = load(), m = me(db), t = db.dm_threads.filter(function (x) { return x.id === tid; })[0]; if (!dmCan(db, m, t)) return fail('Нет доступа.');
+      var db = load(), m = me(db), t = db.dm_threads.filter(function (x) { return x.id === tid; })[0]; if (!dmCan(db, m, t)) return fail(__('Нет доступа.'));
       return ok(JSON.parse(JSON.stringify(db.dm_messages.filter(function (x) { return x.thread_id === tid; }))));
     };
     A.dmSend = function (tid, text) {
-      var db = load(), m = me(db), t = db.dm_threads.filter(function (x) { return x.id === tid; })[0], s_ = String(text || '').trim(); if (!dmCan(db, m, t)) return fail('Нет доступа.');
-      if (!s_) return fail('Напишите сообщение.'); if (s_.length > 1000) return fail('Сообщение длиннее 1000 знаков.');
-      if (m.role !== 'admin' && /(https?:|www\.|\w\.(com|ru|uz|org|net)\b)/i.test(s_)) return fail('Ссылки отправлять нельзя.');
-      var last = db.dm_messages.filter(function (x) { return x.sender_id === m.id; }).pop(); if (last && Date.now() - new Date(last.created_at).getTime() < 1000) return fail('Не так быстро.');
+      var db = load(), m = me(db), t = db.dm_threads.filter(function (x) { return x.id === tid; })[0], s_ = String(text || '').trim(); if (!dmCan(db, m, t)) return fail(__('Нет доступа.'));
+      if (!s_) return fail(__('Напишите сообщение.')); if (s_.length > 1000) return fail(__('Сообщение длиннее 1000 знаков.'));
+      if (m.role !== 'admin' && /(https?:|www\.|\w\.(com|ru|uz|org|net)\b)/i.test(s_)) return fail(__('Ссылки отправлять нельзя.'));
+      var last = db.dm_messages.filter(function (x) { return x.sender_id === m.id; }).pop(); if (last && Date.now() - new Date(last.created_at).getTime() < 1000) return fail(__('Не так быстро.'));
       db.dm_messages.push({ id: uid(), thread_id: tid, sender_id: m.id, author: dmName(db, m.id), author_role: m.role, text: s_, created_at: new Date().toISOString() }); t.last_at = new Date().toISOString(); save(); return ok();
     };
     A.groupMembers = function (gid) {
-      var db = load(), m = me(db); if (!chatOK(db, m, gid)) return fail('Нет доступа.');
+      var db = load(), m = me(db); if (!chatOK(db, m, gid)) return fail(__('Нет доступа.'));
       var tg = db.profiles.filter(function (p) { return p.role === 'teacher' && teacherGroups(db, p).indexOf(gid) >= 0; }), st = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id === gid; });
       return ok(tg.concat(st).map(function (p) { return { id: p.id, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), role: p.role, avatar: p.avatar || null, last_seen: p.hide_online ? null : p.last_seen }; }));
     };
     A.loadChat = function (gid) {
-      var db = load(), m = me(db); if (!chatOK(db, m, gid)) return fail('Нет доступа.');
+      var db = load(), m = me(db); if (!chatOK(db, m, gid)) return fail(__('Нет доступа.'));
       return ok({ messages: JSON.parse(JSON.stringify(db.messages.filter(function (x) { return x.group_id === gid; }).slice(-200))), mutes: db.mutes.filter(function (x) { return x.group_id === gid; }).map(function (x) { return x.user_id; }) });
     };
     A.sendMessage = function (gid, text) {
-      var db = load(), m = me(db), t = String(text || '').trim(); if (!chatOK(db, m, gid)) return fail('Нет доступа.');
-      if (!t) return fail('Напишите сообщение.'); if (t.length > 500) return fail('Сообщение длиннее 500 знаков.');
-      if (/(https?:|www\.|\w\.(com|ru|uz|org|net)\b)/i.test(t)) return fail('Ссылки в чате отправлять нельзя.');
-      if (db.mutes.some(function (x) { return x.group_id === gid && x.user_id === m.id; })) return fail('Вам временно нельзя писать в чат.');
-      var last = db.messages.filter(function (x) { return x.user_id === m.id; }).pop(); if (last && Date.now() - new Date(last.created_at).getTime() < 2000) return fail('Не так быстро.');
+      var db = load(), m = me(db), t = String(text || '').trim(); if (!chatOK(db, m, gid)) return fail(__('Нет доступа.'));
+      if (!t) return fail(__('Напишите сообщение.')); if (t.length > 500) return fail(__('Сообщение длиннее 500 знаков.'));
+      if (/(https?:|www\.|\w\.(com|ru|uz|org|net)\b)/i.test(t)) return fail(__('Ссылки в чате отправлять нельзя.'));
+      if (db.mutes.some(function (x) { return x.group_id === gid && x.user_id === m.id; })) return fail(__('Вам временно нельзя писать в чат.'));
+      var last = db.messages.filter(function (x) { return x.user_id === m.id; }).pop(); if (last && Date.now() - new Date(last.created_at).getTime() < 2000) return fail(__('Не так быстро.'));
       db.messages.push({ id: uid(), group_id: gid, user_id: m.id, author: ((m.first_name || '') + ' ' + (m.last_name || '')).trim(), author_role: m.role, avatar: m.avatar || null, text: t, reported: false, created_at: new Date().toISOString() });
       save(); return ok();
     };
-    A.deleteMessage = function (id) { var db = load(), m = me(db), x = db.messages.filter(function (y) { return y.id === id; })[0]; if (!x || !m || !(x.user_id === m.id || ((m.role === 'admin' || m.role === 'teacher') && chatOK(db, m, x.group_id)))) return fail('Нет доступа.'); db.messages = db.messages.filter(function (y) { return y.id !== id; }); save(); return ok(); };
+    A.deleteMessage = function (id) { var db = load(), m = me(db), x = db.messages.filter(function (y) { return y.id === id; })[0]; if (!x || !m || !(x.user_id === m.id || ((m.role === 'admin' || m.role === 'teacher') && chatOK(db, m, x.group_id)))) return fail(__('Нет доступа.')); db.messages = db.messages.filter(function (y) { return y.id !== id; }); save(); return ok(); };
     A.reportMessage = function (id) { var db = load(), x = db.messages.filter(function (y) { return y.id === id; })[0]; if (x) x.reported = true; save(); return ok(); };
     A.setMute = function (gid, uid_, on) {
-      var db = load(), m = me(db); if (!m || (m.role !== 'admin' && m.role !== 'teacher') || !chatOK(db, m, gid)) return fail('Нет доступа.');
+      var db = load(), m = me(db); if (!m || (m.role !== 'admin' && m.role !== 'teacher') || !chatOK(db, m, gid)) return fail(__('Нет доступа.'));
       db.mutes = db.mutes.filter(function (x) { return !(x.group_id === gid && x.user_id === uid_); }); if (on) db.mutes.push({ group_id: gid, user_id: uid_ }); save(); return ok();
     };
     A.setHideOnline = function (on) { var db = load(), m = me(db); if (m) m.hide_online = !!on; save(); return ok(); };
     A.regradeExam = function (id, aid) {
       var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0];
-      if (!m || (m.role !== 'teacher' && m.role !== 'admin') || !e) return fail('Нет доступа.');
+      if (!m || (m.role !== 'teacher' && m.role !== 'admin') || !e) return fail(__('Нет доступа.'));
       db.exam_attempts.forEach(function (a) { if (a.exam_id === id && (!aid || a.id === aid)) gradeExam(e, db.exam_keys[id], a); });
       save(); return ok();
     };
     A.setExamItem = function (aid, idx, val) {
-      var db = load(), a = db.exam_attempts.filter(function (x) { return x.id === aid; })[0], m = me(db); if (!a || !m || (m.role !== 'teacher' && m.role !== 'admin')) return fail('Нет доступа.');
+      var db = load(), a = db.exam_attempts.filter(function (x) { return x.id === aid; })[0], m = me(db); if (!a || !m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.'));
       a.detail[idx].ok = !!val; a.score = a.detail.filter(function (d) { return d.ok; }).length; save(); return ok();
     };
 
@@ -365,60 +365,60 @@
     };
     A.saveAttempt = function (rec) {
       var db = load(), m = me(db), id = uid();
-      if (m.role === 'student' && !db.reads.some(function (r) { return r.user_id === m.id && r.topic_id === rec.topic_id && r.read_at; })) return fail('Сначала прочитайте тему ' + rec.topic_id + '.');
+      if (m.role === 'student' && !db.reads.some(function (r) { return r.user_id === m.id && r.topic_id === rec.topic_id && r.read_at; })) return fail(__('Сначала прочитайте тему ') + rec.topic_id + '.');
       db.results.push({ id: id, user_id: m.id, topic_id: rec.topic_id, score: rec.score, total: rec.total, started_at: rec.started_at, finished_at: rec.finished_at, duration_sec: rec.duration_sec, limit_min: rec.limit_min, detail: rec.detail, created_at: rec.finished_at });
       save(); return ok(id);
     };
     A.setOverride = function (id, overrides, score) {
       var db = load(), m = me(db), r = db.results.filter(function (x) { return x.id === id; })[0];
-      if (!m || (m.role !== 'admin' && m.role !== 'teacher')) return fail('Нет доступа.');
-      if (!r || !r.detail) return fail('Попытка не найдена.');
+      if (!m || (m.role !== 'admin' && m.role !== 'teacher')) return fail(__('Нет доступа.'));
+      if (!r || !r.detail) return fail(__('Попытка не найдена.'));
       r.detail.overrides = overrides; r.score = score; save(); return ok();
     };
     A.setTestMinutes = function (min) {
       var db = load(), m = me(db); min = parseInt(min, 10);
-      if (!m || m.role !== 'admin') return fail('Время теста меняет только администратор.');
-      if (!(min >= 5 && min <= 240)) return fail('Укажите время от 5 до 240 минут.');
+      if (!m || m.role !== 'admin') return fail(__('Время теста меняет только администратор.'));
+      if (!(min >= 5 && min <= 240)) return fail(__('Укажите время от 5 до 240 минут.'));
       db.settings.test_minutes = min; save(); return ok();
     };
     A.sendFeedback = function (o) {
       var db = load(), m = me(db), text = String(o.text || '').trim();
-      if (!m) return fail('Войдите в аккаунт.');
-      if (text.length < 3) return fail('Напишите хотя бы несколько слов.');
+      if (!m) return fail(__('Войдите в аккаунт.'));
+      if (text.length < 3) return fail(__('Напишите хотя бы несколько слов.'));
       db.feedback.push({ id: uid(), user_id: m.id, kind: o.kind === 'idea' ? 'idea' : 'message', text: text.slice(0, 3000), author: o.showName === false ? '' : ((m.first_name || '') + ' ' + (m.last_name || '')).trim(), proposal: false, status: 'new', created_at: new Date().toISOString() });
       save(); return ok();
     };
     A.addProposal = function (text, author) {
       var db = load(), m = me(db); text = String(text || '').trim();
-      if (!m || m.role !== 'admin') return fail('Только администратор.');
-      if (text.length < 3) return fail('Напишите текст предложения.');
+      if (!m || m.role !== 'admin') return fail(__('Только администратор.'));
+      if (text.length < 3) return fail(__('Напишите текст предложения.'));
       db.feedback.push({ id: uid(), user_id: m.id, kind: 'idea', text: text.slice(0, 3000), author: String(author || '').trim().slice(0, 80), proposal: true, status: 'done', created_at: new Date().toISOString() });
       save(); return ok();
     };
     A.updateFeedback = function (id, patch) {
       var db = load(), m = me(db), f = db.feedback.filter(function (x) { return x.id === id; })[0];
-      if (!m || m.role !== 'admin') return fail('Только администратор.');
+      if (!m || m.role !== 'admin') return fail(__('Только администратор.'));
       if (f) { if (patch.status) f.status = patch.status; if (patch.proposal !== undefined) f.proposal = !!patch.proposal; }
       save(); return ok();
     };
     A.vote = function (id, v) {
       var db = load(), m = me(db), f = db.feedback.filter(function (x) { return x.id === id && x.proposal; })[0];
-      if (!m || !f) return fail('Голосование недоступно.');
+      if (!m || !f) return fail(__('Голосование недоступно.'));
       var r = db.votes.filter(function (x) { return x.idea_id === id && x.user_id === m.id; })[0];
       if (r && r.v === v) db.votes = db.votes.filter(function (x) { return x !== r; }); else if (r) r.v = v; else db.votes.push({ idea_id: id, user_id: m.id, v: v });
       save(); return ok();
     };
     A.addGoal = function (o) {
       var db = load(), m = me(db), text = String(o.text || '').trim();
-      if (!m || m.role === 'parent') return fail('Цели ставит ученик, учитель или администратор.');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return fail('Выберите день.');
-      if (!text) return fail('Напишите цель.');
+      if (!m || m.role === 'parent') return fail(__('Цели ставит ученик, учитель или администратор.'));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return fail(__('Выберите день.'));
+      if (!text) return fail(__('Напишите цель.'));
       db.goals.push({ id: uid(), user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : '', text: text.slice(0, 300), done: false, timer: false, created_at: new Date().toISOString() });
       save(); return ok();
     };
     A.updateGoal = function (id, patch) {
       var db = load(), m = me(db), g = db.goals.filter(function (x) { return x.id === id && x.user_id === m.id; })[0];
-      if (!g) return fail('Цель не найдена.');
+      if (!g) return fail(__('Цель не найдена.'));
       if (patch.done !== undefined) g.done = !!patch.done;
       save(); return ok();
     };
@@ -430,13 +430,13 @@
     };
     A.createGroup = function (name) {
       var db = load(); name = String(name).trim();
-      if (!name) return fail('Введите название группы.');
-      if (db.groups.some(function (g) { return g.name.toLowerCase() === name.toLowerCase(); })) return fail('Группа с таким названием уже есть.');
+      if (!name) return fail(__('Введите название группы.'));
+      if (db.groups.some(function (g) { return g.name.toLowerCase() === name.toLowerCase(); })) return fail(__('Группа с таким названием уже есть.'));
       db.groups.push({ id: uid(), name: name, created_at: new Date().toISOString() }); save(); return ok();
     };
-    A.setAvatar = function (id) { var db = load(), m = me(db); if (!m) return fail('Войдите в аккаунт.'); m.avatar = String(id || '').slice(0, 30); save(); return ok(); };
-    A.setMusic = function (url) { var db = load(), m = me(db); if (!m) return fail('Войдите в аккаунт.'); m.music_url = String(url || '').trim().slice(0, 300) || null; save(); return ok(); };
-    A.clearMusic = function (uid) { var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === uid; })[0]; if (!m || m.role !== 'admin') return fail('Нет доступа.'); if (s) s.music_url = null; save(); return ok(); };
+    A.setAvatar = function (id) { var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.')); m.avatar = String(id || '').slice(0, 30); save(); return ok(); };
+    A.setMusic = function (url) { var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.')); m.music_url = String(url || '').trim().slice(0, 300) || null; save(); return ok(); };
+    A.clearMusic = function (uid) { var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === uid; })[0]; if (!m || m.role !== 'admin') return fail(__('Нет доступа.')); if (s) s.music_url = null; save(); return ok(); };
     A.setGroup = function (sid, gid) {
       var db = load(), s = db.profiles.filter(function (p) { return p.id === sid; })[0]; if (s) s.group_id = gid || null; save(); return ok();
     };
@@ -446,15 +446,15 @@
     A.requestChild = function (code) {
       var db = load(), m = me(db);
       var st = db.profiles.filter(function (p) { return p.role === 'student' && p.parent_code === String(code).trim().toUpperCase(); })[0];
-      if (!st) return fail('Код ребёнка не найден.');
+      if (!st) return fail(__('Код ребёнка не найден.'));
       if (!db.links.some(function (l) { return l.parent_id === m.id && l.student_id === st.id; })) db.links.push({ id: uid(), parent_id: m.id, student_id: st.id, status: 'pending', created_at: new Date().toISOString() });
       save(); return ok();
     };
     A.addTeacher = function (email, all, gids) {
       var db = load(); email = String(email).trim().toLowerCase();
-      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Проверьте адрес почты.');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail(__('Проверьте адрес почты.'));
       var ex = db.profiles.filter(function (p) { return p.email === email; })[0];
-      if (ex && ex.role !== 'teacher') return fail('Этот человек уже зарегистрирован как ' + (ex.role === 'admin' ? 'администратор' : 'ученик или родитель') + '. Для учителя нужна новая почта.');
+      if (ex && ex.role !== 'teacher') return fail(__('Этот человек уже зарегистрирован как ') + (ex.role === 'admin' ? __('администратор') : __('ученик или родитель')) + __('. Для учителя нужна новая почта.'));
       if (ex) {
         ex.teacher_all = !!all; db.teacher_groups = db.teacher_groups.filter(function (x) { return x.teacher_id !== ex.id; });
         if (!all) gids.forEach(function (g) { db.teacher_groups.push({ teacher_id: ex.id, group_id: g }); });
@@ -482,7 +482,7 @@
         if (window.supabase) return res();
         var s = document.createElement('script');
         s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
-        s.onload = res; s.onerror = function () { rej(new Error('Не удалось загрузить библиотеку Supabase. Проверьте интернет.')); };
+        s.onload = res; s.onerror = function () { rej(new Error(__('Не удалось загрузить библиотеку Supabase. Проверьте интернет.'))); };
         document.head.appendChild(s);
       });
     }
@@ -512,7 +512,7 @@
         options: { emailRedirectTo: authCallbackUrl(), data: { role: o.role, first_name: o.first, last_name: o.last, child_code: o.childCode || '' } }
       }).then(function (r) {
         var d = chk(r);
-        if (d.user && d.user.identities && d.user.identities.length === 0) throw new Error('Эта почта уже зарегистрирована. Попробуйте войти.');
+        if (d.user && d.user.identities && d.user.identities.length === 0) throw new Error(__('Эта почта уже зарегистрирована. Попробуйте войти.'));
         return { needConfirm: !d.session };
       });
     };
@@ -568,7 +568,7 @@
     A.setOverride = function (id, overrides, score) { return sb.rpc('set_attempt_override', { p_id: id, p_overrides: overrides, p_score: score }).then(function (r) { chk(r); }); };
     A.setTestMinutes = function (min) { return sb.rpc('set_test_minutes', { p_min: parseInt(min, 10) }).then(function (r) { chk(r); }); };
     A.sendFeedback = function (o) {
-      var text = String(o.text || '').trim(); if (text.length < 3) return Promise.reject(new Error('Напишите хотя бы несколько слов.'));
+      var text = String(o.text || '').trim(); if (text.length < 3) return Promise.reject(new Error(__('Напишите хотя бы несколько слов.')));
       return A.session().then(function (m) {
         return sb.from('feedback').insert({ user_id: m.id, kind: o.kind === 'idea' ? 'idea' : 'message', text: text.slice(0, 3000), author: o.showName === false ? '' : ((m.first_name || '') + ' ' + (m.last_name || '')).trim() }).then(function (r) { chk(r); });
       });
@@ -588,8 +588,8 @@
       });
     };
     A.saveExam = function (o) {
-      var title = String(o.title || '').trim(); if (!title) return Promise.reject(new Error('Введите название.')); if (!o.group_id) return Promise.reject(new Error('Выберите группу.'));
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return Promise.reject(new Error('Укажите дату.'));
+      var title = String(o.title || '').trim(); if (!title) return Promise.reject(new Error(__('Введите название.'))); if (!o.group_id) return Promise.reject(new Error(__('Выберите группу.')));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return Promise.reject(new Error(__('Укажите дату.')));
       return A.session().then(function (m) {
         var row = { group_id: o.group_id, title: title.slice(0, 120), exam_date: o.exam_date, exam_time: /^\d{2}:\d{2}$/.test(o.exam_time || '') ? o.exam_time : null, minutes: Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)), pdf_url: String(o.pdf_url || '').trim().slice(0, 500) || null, n_closed: o.closed.length, n_open: o.open.length };
         var p = o.id ? sb.from('exams').update(row).eq('id', o.id).select('id').single() : sb.from('exams').insert(Object.assign({ teacher_id: m.id }, row)).select('id').single();
@@ -607,8 +607,8 @@
         .then(function (r) { chk(r); return sb.rpc('finish_profile_change', { p_id: id }); }).then(function (r) { chk(r); });
     };
     A.changePassword = function (oldp, newp) {
-      if (String(newp || '').length < 8) return Promise.reject(new Error('Новый пароль: минимум 8 символов.'));
-      return A.session().then(function (m) { return sb.auth.signInWithPassword({ email: m.email, password: oldp }); }).then(function (r) { if (r.error) throw new Error('Старый пароль указан неверно.'); return sb.auth.updateUser({ password: newp }); }).then(function (r) { chk(r); });
+      if (String(newp || '').length < 8) return Promise.reject(new Error(__('Новый пароль: минимум 8 символов.')));
+      return A.session().then(function (m) { return sb.auth.signInWithPassword({ email: m.email, password: oldp }); }).then(function (r) { if (r.error) throw new Error(__('Старый пароль указан неверно.')); return sb.auth.updateUser({ password: newp }); }).then(function (r) { chk(r); });
     };
     A.dmThreads = function () { return sb.rpc('dm_threads_list').then(function (r) { return chk(r) || []; }); };
     A.dmOpen = function (kind, other) { return sb.rpc('dm_open', { p_kind: kind, p_other: other || null }).then(function (r) { return chk(r); }); };
@@ -627,8 +627,8 @@
     A.regradeExam = function (id, aid) { return sb.rpc('regrade_exam', { p_exam: id, p_attempt: aid || null }).then(function (r) { chk(r); }); };
     A.setExamItem = function (aid, idx, val) { return sb.rpc('set_exam_item', { p_attempt: aid, p_index: idx, p_ok: !!val }).then(function (r) { chk(r); }); };
     A.addGoal = function (o) {
-      var text = String(o.text || '').trim(); if (!text) return Promise.reject(new Error('Напишите цель.'));
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return Promise.reject(new Error('Выберите день.'));
+      var text = String(o.text || '').trim(); if (!text) return Promise.reject(new Error(__('Напишите цель.')));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return Promise.reject(new Error(__('Выберите день.')));
       return A.session().then(function (m) { return sb.from('goals').insert({ user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : null, text: text.slice(0, 300) }).then(function (r) { chk(r); }); });
     };
     A.updateGoal = function (id, patch) { return sb.from('goals').update(patch).eq('id', id).then(function (r) { chk(r); }); };
@@ -642,9 +642,9 @@
       });
     };
     A.createGroup = function (name) {
-      name = String(name).trim(); if (!name) return Promise.reject(new Error('Введите название группы.'));
+      name = String(name).trim(); if (!name) return Promise.reject(new Error(__('Введите название группы.')));
       return sb.from('groups').insert({ name: name }).then(function (r) {
-        if (r.error && r.error.code === '23505') throw new Error('Группа с таким названием уже есть.');
+        if (r.error && r.error.code === '23505') throw new Error(__('Группа с таким названием уже есть.'));
         chk(r);
       });
     };
@@ -654,7 +654,7 @@
     A.setGroup = function (sid, gid) { return sb.from('profiles').update({ group_id: gid || null }).eq('id', sid).then(function (r) { chk(r); }); };
     A.decideLink = function (id, status) { return sb.from('parent_links').update({ status: status }).eq('id', id).then(function (r) { chk(r); }); };
     A.requestChild = function (code) {
-      return sb.rpc('request_child', { p_code: code }).then(function (r) { if (chk(r) !== 'ok') throw new Error('Код ребёнка не найден.'); });
+      return sb.rpc('request_child', { p_code: code }).then(function (r) { if (chk(r) !== 'ok') throw new Error(__('Код ребёнка не найден.')); });
     };
     A.addTeacher = function (email, all, gids) { return sb.rpc('add_teacher', { p_email: email, p_all: !!all, p_groups: gids }).then(function (r) { chk(r); }); };
     A.removeTeacher = function (email) { return sb.rpc('remove_teacher', { p_email: email }).then(function (r) { chk(r); }); };

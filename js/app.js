@@ -35,25 +35,25 @@
   function ribbon() { return ''; }
   function authShell(inner, opt) {
     opt = opt || {};
-    return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + '<span class="wordmark">Химия с нуля</span></a>' +
-      (opt.noLogin ? '<span></span>' : '<a class="link" href="#/role">← Выбрать роль</a>') + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
+    return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + __('<span class="wordmark">Химия с нуля</span></a>') +
+      (opt.noLogin ? '<span></span>' : __('<a class="link" href="#/role">← Выбрать роль</a>')) + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
   function shell(cur, main, banner) {
     var nav = '', r = ME.role, pend = D.links.filter(function (l) { return l.status === 'pending'; }).length;
-    if (r === 'student') { nav = nvl('#/', 'Главная', cur); if (canStudy(ME)) nav += nvl('#/topics', 'Темы', cur) + nvl('#/tests', 'Тесты', cur); }
-    else if (r === 'parent') nav = nvl('#/', 'Главная', cur);
+    if (r === 'student') { nav = nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl('#/topics', __('Темы'), cur) + nvl('#/tests', __('Тесты'), cur); }
+    else if (r === 'parent') nav = nvl('#/', __('Главная'), cur);
     else {
-      nav = '<div class="nav-h">Группы</div>' + nvl('#/admin', 'Ученики', cur) + nvl('#/admin/parents', 'Родители', cur) + nvl('#/admin/requests', 'Запросы родителей', cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', 'Группы', cur) + nvl('#/admin/music', 'Музыка пользователей', cur) + nvl('#/admin/changes', 'Запросы на изменение', cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', 'Учителя', cur) + nvl('#/admin/inbox', 'Сообщения и идеи', cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', 'Настройки тестов', cur);
-      nav += '<div class="nav-h">Материалы</div>' + nvl('#/topics', 'Темы', cur);
+      nav = __('<div class="nav-h">Группы</div>') + nvl('#/admin', __('Ученики'), cur) + nvl('#/admin/parents', __('Родители'), cur) + nvl('#/admin/requests', __('Запросы родителей'), cur, pend);
+      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur);
+      nav += __('<div class="nav-h">Материалы</div>') + nvl('#/topics', __('Темы'), cur);
     }
-    if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', 'Группа', cur);
-    if (r !== 'parent' || D.exams.length) nav += nvl('#/exams', 'Экзамены', cur) + nvl('#/journal', 'Журнал', cur);
-    nav += '<a class="nv' + (cur === '#/messages' ? ' on' : '') + '" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>' + nvl('#/calendar', 'Календарь', cur) + nvl('#/profile', 'Профиль', cur) + nvl('#/info', 'Информация', cur) + nvl('#/contact', 'Связь с администратором', cur);
-    var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[r];
-    return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + '<span><b>Химия с нуля</b><small>Cheminy</small></span></a>' +
-      '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + '<a class="me" href="#/profile" title="Профиль">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>' +
+    if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', __('Группа'), cur);
+    if (r !== 'parent' || D.exams.length) nav += nvl('#/exams', __('Экзамены'), cur) + nvl('#/journal', __('Журнал'), cur);
+    nav += '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur) + nvl('#/contact', __('Связь с администратором'), cur);
+    var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[r];
+    return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + __('<span><b>Химия с нуля</b><small>Cheminy</small></span></a>') +
+      '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + __('</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>') +
       '<main class="main">' + (banner || '') + main + '</main></div>' + ribbon();
   }
   var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -62,8 +62,8 @@
     $app.querySelectorAll('input[type=password]').forEach(function (i) {
       if (i.parentNode.classList && i.parentNode.classList.contains('pw')) return;
       var w = document.createElement('span'); w.className = 'pw'; i.parentNode.insertBefore(w, i); w.appendChild(i);
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'pweye'; b.setAttribute('aria-label', 'Показать пароль'); b.title = 'Показать пароль'; b.innerHTML = EYE;
-      b.addEventListener('click', function () { var show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; var t = show ? 'Скрыть пароль' : 'Показать пароль'; b.setAttribute('aria-label', t); b.title = t; i.focus(); });
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pweye'; b.setAttribute('aria-label', __('Показать пароль')); b.title = __('Показать пароль'); b.innerHTML = EYE;
+      b.addEventListener('click', function () { var show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; var t = show ? __('Скрыть пароль') : __('Показать пароль'); b.setAttribute('aria-label', t); b.title = t; i.focus(); });
       w.appendChild(b);
     });
   }
@@ -73,51 +73,51 @@
   var splashOn = false;
   function pageSplash() {
     splashOn = true;
-    paint('<div class="mol-bg">' + C.molBg() + '</div><div class="splash" data-act="splashGo">' + C.logo('big', 210) + '<div class="hint">нажмите, чтобы продолжить</div></div>');
+    paint('<div class="mol-bg">' + C.molBg() + '</div><div class="splash" data-act="splashGo">' + C.logo('big', 210) + __('<div class="hint">нажмите, чтобы продолжить</div></div>'));
     clearTimeout(pageSplash.t); pageSplash.t = setTimeout(function () { if (document.querySelector('.splash')) splashGo(); }, 2200);
   }
   function splashGo() { clearTimeout(pageSplash.t); splashOn = false; route(); }
 
   function pageRole() {
-    paint(authShell('<span class="label">Добро пожаловать</span><h1>Кто вы на сайте?</h1><p class="muted sub">Выберите, кем вы являетесь, чтобы продолжить.</p>' +
-      '<div class="rolecards"><a class="rolecard" href="#/auth/student"><span class="ic">' + C.icons.cap + '</span><h3>Я ученик</h3><p>Хочу учиться, проходить тесты и отслеживать свой прогресс.</p><span class="go">' + C.icons.arrow + '</span></a>' +
-      '<a class="rolecard" href="#/auth/parent"><span class="ic">' + C.icons.people + '</span><h3>Я родитель</h3><p>Хочу отслеживать успехи ребёнка.</p><span class="go">' + C.icons.arrow + '</span></a></div>', { noLogin: true }));
+    paint(authShell(__('<span class="label">Добро пожаловать</span><h1>Кто вы на сайте?</h1><p class="muted sub">Выберите, кем вы являетесь, чтобы продолжить.</p>') +
+      '<div class="rolecards"><a class="rolecard" href="#/auth/student"><span class="ic">' + C.icons.cap + __('</span><h3>Я ученик</h3><p>Хочу учиться, проходить тесты и отслеживать свой прогресс.</p><span class="go">') + C.icons.arrow + '</span></a>' +
+      '<a class="rolecard" href="#/auth/parent"><span class="ic">' + C.icons.people + __('</span><h3>Я родитель</h3><p>Хочу отслеживать успехи ребёнка.</p><span class="go">') + C.icons.arrow + '</span></a></div>', { noLogin: true }));
   }
   function authTabs(role, tab) {
-    return '<div class="authtabs"><a class="' + (tab === 'login' ? 'on' : '') + '" href="#/auth/' + role + '">Войти</a><a class="' + (tab === 'register' ? 'on' : '') + '" href="#/auth/' + role + '/register">Зарегистрироваться</a></div>';
+    return '<div class="authtabs"><a class="' + (tab === 'login' ? 'on' : '') + '" href="#/auth/' + role + __('">Войти</a><a class="') + (tab === 'register' ? 'on' : '') + '" href="#/auth/' + role + __('/register">Зарегистрироваться</a></div>');
   }
   function pageAuth(role, tab) {
-    var par = role === 'parent', h = '<div class="card authcard"><span class="label">' + (par ? 'Я родитель' : 'Я ученик') + '</span>' + authTabs(role, tab) + '<div id="msg"></div>';
+    var par = role === 'parent', h = '<div class="card authcard"><span class="label">' + (par ? __('Я родитель') : __('Я ученик')) + '</span>' + authTabs(role, tab) + '<div id="msg"></div>';
     if (tab === 'login') {
-      h += '<h2>С возвращением</h2><form data-form="login"><label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>' +
-        '<label class="field"><span>Пароль</span><input type="password" name="password" required autocomplete="current-password"></label>' +
-        '<button class="btn block" type="submit">Войти</button></form>' +
-        '<p class="small center" style="margin:16px 0 0"><a href="#/forgot">Забыли пароль?</a></p>' + (par ? '' : '<p class="small center muted" style="margin:10px 0 0">Учителя и администратор входят здесь же, с почтой, которую им указал администратор.</p>');
+      h += __('<h2>С возвращением</h2><form data-form="login"><label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>') +
+        __('<label class="field"><span>Пароль</span><input type="password" name="password" required autocomplete="current-password"></label>') +
+        __('<button class="btn block" type="submit">Войти</button></form>') +
+        __('<p class="small center" style="margin:16px 0 0"><a href="#/forgot">Забыли пароль?</a></p>') + (par ? '' : __('<p class="small center muted" style="margin:10px 0 0">Учителя и администратор входят здесь же, с почтой, которую им указал администратор.</p>'));
     } else {
-      h += '<h2>' + (par ? 'Здравствуйте! Создайте аккаунт родителя' : 'Здравствуйте! Создайте аккаунт ученика') + '</h2>' +
-        '<form data-form="register" data-role="' + role + '" autocomplete="on"><div class="row"><label class="field"><span>Имя</span><input name="first" required maxlength="60" autocomplete="given-name"></label><label class="field"><span>Фамилия</span><input name="last" required maxlength="60" autocomplete="family-name"></label></div>' +
-        '<label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>' +
-        '<label class="field"><span>Пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>' +
-        (par ? '<label class="field"><span>Код ребёнка</span><input name="code" required maxlength="12" placeholder="Например, K7M2QX" style="text-transform:uppercase" autocomplete="off"><small class="muted">Код есть в кабинете ученика. Доступ откроется, когда администратор или учитель его подтвердит.</small></label>' : '') +
-        '<button class="btn block" type="submit">Зарегистрироваться</button></form>';
+      h += '<h2>' + (par ? __('Здравствуйте! Создайте аккаунт родителя') : __('Здравствуйте! Создайте аккаунт ученика')) + '</h2>' +
+        '<form data-form="register" data-role="' + role + __('" autocomplete="on"><div class="row"><label class="field"><span>Имя</span><input name="first" required maxlength="60" autocomplete="given-name"></label><label class="field"><span>Фамилия</span><input name="last" required maxlength="60" autocomplete="family-name"></label></div>') +
+        __('<label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>') +
+        __('<label class="field"><span>Пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>') +
+        (par ? __('<label class="field"><span>Код ребёнка</span><input name="code" required maxlength="12" placeholder="Например, K7M2QX" style="text-transform:uppercase" autocomplete="off"><small class="muted">Код есть в кабинете ученика. Доступ откроется, когда администратор или учитель его подтвердит.</small></label>') : '') +
+        __('<button class="btn block" type="submit">Зарегистрироваться</button></form>');
     }
     paint(authShell(h + '</div>'));
   }
   function pageForgot() {
-    paint(authShell('<div class="card authcard"><span class="label">Пароль</span><h2>Восстановление</h2><p class="muted small">Укажите почту, мы отправим ссылку для нового пароля.</p><div id="msg"></div>' +
-      '<form data-form="forgot"><label class="field"><span>Почта</span><input type="email" name="email" required></label><button class="btn block" type="submit">Отправить ссылку</button></form>' +
-      '<p class="small center" style="margin:16px 0 0"><a href="#/auth/student">← Назад ко входу</a></p></div>'));
+    paint(authShell(__('<div class="card authcard"><span class="label">Пароль</span><h2>Восстановление</h2><p class="muted small">Укажите почту, мы отправим ссылку для нового пароля.</p><div id="msg"></div>') +
+      __('<form data-form="forgot"><label class="field"><span>Почта</span><input type="email" name="email" required></label><button class="btn block" type="submit">Отправить ссылку</button></form>') +
+      __('<p class="small center" style="margin:16px 0 0"><a href="#/auth/student">← Назад ко входу</a></p></div>')));
   }
   function pageNewPass() {
-    paint(authShell('<div class="card authcard"><span class="label">Пароль</span><h2>Новый пароль</h2><div id="msg"></div><form data-form="newpass"><label class="field"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label><button class="btn block" type="submit">Сохранить</button></form></div>', { noLogin: true }));
+    paint(authShell(__('<div class="card authcard"><span class="label">Пароль</span><h2>Новый пароль</h2><div id="msg"></div><form data-form="newpass"><label class="field"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label><button class="btn block" type="submit">Сохранить</button></form></div>'), { noLogin: true }));
   }
   function pageConfirm(email) {
-    paint(authShell('<div class="card authcard center"><span class="label">Почти готово</span><h2>Проверьте почту</h2><p class="muted">Мы отправили письмо на <b>' + esc(email) + '</b>. Откройте его и нажмите на ссылку, чтобы подтвердить аккаунт. Если письма нет, загляните в «Спам».</p><a class="btn block" href="#/login">Перейти ко входу</a></div>'));
+    paint(authShell(__('<div class="card authcard center"><span class="label">Почти готово</span><h2>Проверьте почту</h2><p class="muted">Мы отправили письмо на <b>') + esc(email) + __('</b>. Откройте его и нажмите на ссылку, чтобы подтвердить аккаунт. Если письма нет, загляните в «Спам».</p><a class="btn block" href="#/login">Перейти ко входу</a></div>')));
   }
   function pageDemo() {
-    var items = [['adm', 'Администратор', 'Хумоюн: все группы, ученики, родители, учителя'], ['tch', 'Учитель', 'Видит только открытую ему группу 105'], ['s1', 'Ученик в группе', 'Айдана К.: темы, тесты, достижения'],
-      ['s4', 'Ученик ждёт группу', 'Дилноза Р.: видит только общий раздел'], ['p1', 'Родитель подтверждён', 'Гульнара К.: видит успехи Айданы'], ['p2', 'Родитель ждёт подтверждения', 'Бахтиёр К.: экран ожидания']];
-    paint(authShell('<span class="label">Временная страница</span><h1>Проверка ролей</h1><p class="muted sub">Эта страница не показывается пользователям и исчезнет, когда будет подключён Supabase. Здесь можно открыть сайт глазами любой роли.</p><div class="rolecards" style="max-width:820px;text-align:left">' +
+    var items = [['adm', __('Администратор'), __('Хумоюн: все группы, ученики, родители, учителя')], ['tch', __('Учитель'), __('Видит только открытую ему группу 105')], ['s1', __('Ученик в группе'), __('Айдана К.: темы, тесты, достижения')],
+      ['s4', __('Ученик ждёт группу'), __('Дилноза Р.: видит только общий раздел')], ['p1', __('Родитель подтверждён'), __('Гульнара К.: видит успехи Айданы')], ['p2', __('Родитель ждёт подтверждения'), __('Бахтиёр К.: экран ожидания')]];
+    paint(authShell(__('<span class="label">Временная страница</span><h1>Проверка ролей</h1><p class="muted sub">Эта страница не показывается пользователям и исчезнет, когда будет подключён Supabase. Здесь можно открыть сайт глазами любой роли.</p><div class="rolecards" style="max-width:820px;text-align:left">') +
       items.map(function (i) { return '<a class="rolecard" style="align-items:flex-start" href="#/roles-check" data-act="demoLogin" data-id="' + i[0] + '"><h3 style="font-size:20px">' + i[1] + '</h3><p style="margin:2px 0 0">' + i[2] + '</p></a>'; }).join('') + '</div>', { noLogin: false }));
   }
 
@@ -125,41 +125,41 @@
   function badge(on, ic, t, d) { return '<div class="badge' + (on ? ' on' : '') + '"><span class="m">' + ic + '</span><div><b>' + t + '</b><span>' + d + '</span></div></div>'; }
   function topicCards(pr, link) {
     return '<div class="tgrid">' + T.map(function (t) {
-      var inner = '<span class="num">ТЕМА ' + t.id + '</span><h3>' + t.title + '</h3><p>' + t.subtitle + '</p><div class="chips">' +
-        (pr.read.indexOf(t.id) >= 0 ? '<span class="chip ok">прочитано</span>' : '<span class="chip">не прочитано</span>') +
-        (pr.best[t.id] ? '<span class="chip ' + 'pc-' + TS.band(pct(pr.best[t.id].score, pr.best[t.id].total)) + '">тест ' + TS.fmtPct(pct(pr.best[t.id].score, pr.best[t.id].total)) + '</span>' : '<span class="chip">теста нет</span>') + '</div>';
+      var inner = __('<span class="num">ТЕМА ') + t.id + '</span><h3>' + t.title + '</h3><p>' + t.subtitle + '</p><div class="chips">' +
+        (pr.read.indexOf(t.id) >= 0 ? __('<span class="chip ok">прочитано</span>') : __('<span class="chip">не прочитано</span>')) +
+        (pr.best[t.id] ? '<span class="chip ' + 'pc-' + TS.band(pct(pr.best[t.id].score, pr.best[t.id].total)) + __('">тест ') + TS.fmtPct(pct(pr.best[t.id].score, pr.best[t.id].total)) + '</span>' : __('<span class="chip">теста нет</span>')) + '</div>';
       return link ? '<a class="tcard" href="#/topic/' + t.id + '">' + inner + '</a>' : '<div class="tcard">' + inner + '</div>';
     }).join('') + '</div>';
   }
   function studentDash(sid, viewing) {
     var s = pById(sid), pr = prog(sid), total = N * 2, doneN = pr.read.length + pr.tested, link = !viewing;
     var next = null;
-    for (var i = 0; i < N && !next; i++) { var t = T[i]; if (pr.read.indexOf(t.id) < 0) next = { href: '#/topic/' + t.id, text: 'Прочитайте тему ' + t.id + ': ' + t.title }; else if (!pr.best[t.id]) next = { href: '#/topic/' + t.id + '/test', text: 'Пройдите тест по теме ' + t.id }; }
+    for (var i = 0; i < N && !next; i++) { var t = T[i]; if (pr.read.indexOf(t.id) < 0) next = { href: '#/topic/' + t.id, text: __('Прочитайте тему ') + t.id + ': ' + t.title }; else if (!pr.best[t.id]) next = { href: '#/topic/' + t.id + '/test', text: __('Пройдите тест по теме ') + t.id }; }
     var h = '';
-    if (pr.done) h += '<div class="celebrate">' + C.icons.trophy + ' ' + (viewing ? esc(shortNm(s)) + ' прошёл' : 'Вы прошли') + ' все темы и тесты. Отличная работа!</div>';
-    h += '<section class="hero"><span class="label">' + (viewing ? 'Кабинет ученика' : 'Личный кабинет') + '</span><h1>' + (viewing ? esc(nm(s)) : 'Здравствуйте, ' + esc(s.first_name || 'друг') + '!') + '</h1><p>' +
-      (viewing ? 'Группа ' + esc(gName(s.group_id) || '—') + '.' : 'Группа ' + esc(gName(s.group_id) || '—') + '.') + ' Выполнено ' + doneN + ' из ' + total + ' шагов (чтение темы и тест считаются отдельно).</p><div class="bar"><i style="width:' + pct(doneN, total) + '%"></i></div>' +
-      (next && !viewing ? '<p style="margin:18px 0 0"><a class="btn" style="background:#fff;color:#075e51" href="' + next.href + '">Продолжить ' + C.icons.arrow + '</a></p>' : '') + '</section>';
-    h += '<div class="stats"><div class="stat"><div class="n">' + pr.read.length + ' <small>из ' + N + '</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">' + pr.tested + ' <small>из ' + N + '</small></div><div class="t">Тестов пройдено</div></div>' +
-      '<div class="stat"><div class="n">' + (pr.tested ? pr.avg + '<small>%</small>' : '—') + '</div><div class="t">Средний результат</div></div><div class="stat"><div class="n" style="font-size:24px;padding-top:8px">' + C.ago(s.last_seen).text + '</div><div class="t">Последний вход</div></div></div>';
-    h += '<div class="cols"><div><div class="sec-h"><h2>Мои темы</h2>' + (link ? '<a class="link" href="#/topics">Все темы</a>' : '') + '</div>' + topicCards(pr, link) +
-      '<div class="sec-h"><h2>Достижения</h2></div><div class="ach">' +
-      badge(pr.read.length >= 1, C.icons.book, 'Первый шаг', 'прочитана первая тема') +
-      badge(pr.tested >= 1, C.icons.flask, 'Первый тест', 'пройден хотя бы один тест') +
-      badge(pr.perfect, C.icons.star, 'Без ошибок', 'тест на максимум') +
-      badge(pr.read.length >= N, C.icons.check, 'Все темы', 'прочитаны все ' + N) +
-      badge(pr.tested >= N, C.icons.trophy, 'Все тесты', 'пройдены все ' + N) + '</div></div>';
+    if (pr.done) h += '<div class="celebrate">' + C.icons.trophy + ' ' + (viewing ? esc(shortNm(s)) + __(' прошёл') : __('Вы прошли')) + __(' все темы и тесты. Отличная работа!</div>');
+    h += '<section class="hero"><span class="label">' + (viewing ? __('Кабинет ученика') : __('Личный кабинет')) + '</span><h1>' + (viewing ? esc(nm(s)) : __('Здравствуйте, ') + esc(s.first_name || __('друг')) + '!') + '</h1><p>' +
+      (viewing ? __('Группа ') + esc(gName(s.group_id) || '—') + '.' : __('Группа ') + esc(gName(s.group_id) || '—') + '.') + __(' Выполнено ') + doneN + __(' из ') + total + __(' шагов (чтение темы и тест считаются отдельно).</p><div class="bar"><i style="width:') + pct(doneN, total) + '%"></i></div>' +
+      (next && !viewing ? '<p style="margin:18px 0 0"><a class="btn" style="background:#fff;color:#075e51" href="' + next.href + __('">Продолжить ') + C.icons.arrow + '</a></p>' : '') + '</section>';
+    h += '<div class="stats"><div class="stat"><div class="n">' + pr.read.length + __(' <small>из ') + N + __('</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">') + pr.tested + __(' <small>из ') + N + __('</small></div><div class="t">Тестов пройдено</div></div>') +
+      '<div class="stat"><div class="n">' + (pr.tested ? pr.avg + '<small>%</small>' : '—') + __('</div><div class="t">Средний результат</div></div><div class="stat"><div class="n" style="font-size:24px;padding-top:8px">') + C.ago(s.last_seen).text + __('</div><div class="t">Последний вход</div></div></div>');
+    h += __('<div class="cols"><div><div class="sec-h"><h2>Мои темы</h2>') + (link ? __('<a class="link" href="#/topics">Все темы</a>') : '') + '</div>' + topicCards(pr, link) +
+      __('<div class="sec-h"><h2>Достижения</h2></div><div class="ach">') +
+      badge(pr.read.length >= 1, C.icons.book, __('Первый шаг'), __('прочитана первая тема')) +
+      badge(pr.tested >= 1, C.icons.flask, __('Первый тест'), __('пройден хотя бы один тест')) +
+      badge(pr.perfect, C.icons.star, __('Без ошибок'), __('тест на максимум')) +
+      badge(pr.read.length >= N, C.icons.check, __('Все темы'), __('прочитаны все ') + N) +
+      badge(pr.tested >= N, C.icons.trophy, __('Все тесты'), __('пройдены все ') + N) + '</div></div>';
     h += '<aside>';
-    if (!viewing) h += '<div class="card"><h3>Что дальше</h3><div class="todo" style="margin-top:12px"><span class="dot">' + C.icons.arrow + '</span><div>' + (next ? '<a href="' + next.href + '">' + esc(next.text) + '</a>' : 'Всё выполнено. Можно перечитать темы и улучшить результаты тестов.') + '</div></div></div>';
-    if (s.parent_code) h += '<div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите этот код родителю при регистрации. Доступ откроется после подтверждения администратором или учителем.</p><div class="code">' + esc(s.parent_code) + '</div></div>';
+    if (!viewing) h += __('<div class="card"><h3>Что дальше</h3><div class="todo" style="margin-top:12px"><span class="dot">') + C.icons.arrow + '</span><div>' + (next ? '<a href="' + next.href + '">' + esc(next.text) + '</a>' : __('Всё выполнено. Можно перечитать темы и улучшить результаты тестов.')) + '</div></div></div>';
+    if (s.parent_code) h += __('<div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите этот код родителю при регистрации. Доступ откроется после подтверждения администратором или учителем.</p><div class="code">') + esc(s.parent_code) + '</div></div>';
     h += '</aside></div>';
     return h;
   }
   function pageProfile() {
-    var role = { student: 'Ученик', parent: 'Родитель', teacher: 'Учитель', admin: 'Администратор' }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
+    var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
     AVATARS.forRole(ME.role).forEach(function (x) { if (!groups[x.group]) { groups[x.group] = []; order.push(x.group); } groups[x.group].push(x); });
     var h = '<section class="prof-head">' + AVATARS.img(ME, 96) + '<div><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>' +
-      '<div class="card" style="margin-top:22px"><h3>Аватар</h3><p class="muted small" style="margin:6px 0 0">Выберите аватар, он будет показан в вашем профиле.</p>' +
+      __('<div class="card" style="margin-top:22px"><h3>Аватар</h3><p class="muted small" style="margin:6px 0 0">Выберите аватар, он будет показан в вашем профиле.</p>') +
       order.map(function (g) {
         return '<div class="avgrid" style="margin-top:16px">' + groups[g].map(function (x) {
           return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 84) + '<span>' + x.label + '</span></button>';
@@ -167,27 +167,27 @@
       }).join('') + '</div>';
     var chs = D.changes.filter(function (c) { return c.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), pend = chs.filter(function (c) { return c.status === 'pending'; })[0], appr = chs.filter(function (c) { return c.status === 'approved'; })[0], lastc = chs.filter(function (c) { return c.status !== 'rejected'; })[0];
     var nextOk = lastc ? new Date(new Date(lastc.created_at).getTime() + 3 * 864e5) : null, wait = nextOk && nextOk.getTime() > Date.now();
-    h += '<div class="card" style="margin-top:18px"><h3>Мои данные</h3><div id="msg9" style="margin-top:8px"></div>' +
-      '<div class="listrow"><span class="muted">Имя</span><b>' + esc(ME.first_name || '') + '</b></div><div class="listrow"><span class="muted">Фамилия</span><b>' + esc(ME.last_name || '') + '</b></div><div class="listrow"><span class="muted">Почта</span><b>' + esc(ME.email) + '</b></div>' +
-      (pend ? '<div class="notice info" style="margin-top:12px">Запрос на изменение отправлен администратору: ' + esc(pend.new_first + ' ' + pend.new_last + ', ' + pend.new_email) + '. Ждём решения.</div>' :
-        appr ? '<div class="notice ok" style="margin-top:12px">Администратор одобрил изменение. Новое имя уже применено. Чтобы сменить почту на <b>' + esc(appr.new_email) + '</b>, нажмите кнопку: мы отправим письмо с подтверждением.<div class="row" style="margin-top:10px"><button class="btn sm" data-act="chgFinish" data-id="' + appr.id + '">Подтвердить новую почту</button></div></div>' :
-        wait ? '<p class="muted small" style="margin:12px 0 0">Менять данные можно раз в 3 дня. Следующая возможность: ' + nextOk.toLocaleDateString('ru-RU') + '.</p>' :
-        '<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="chgOpen">Изменить</button></div><form data-form="chgreq" id="chgform" hidden style="margin-top:12px"><div class="row"><label class="field" style="flex:1;min-width:160px"><span>Имя</span><input name="first" required maxlength="60" value="' + esc(ME.first_name || '') + '"></label><label class="field" style="flex:1;min-width:160px"><span>Фамилия</span><input name="last" required maxlength="60" value="' + esc(ME.last_name || '') + '"></label></div><label class="field"><span>Почта</span><input type="email" name="email" required maxlength="120" value="' + esc(ME.email) + '"></label><p class="muted small">Изменение отправится администратору на проверку. Менять данные можно раз в 3 дня. Новая почта подтверждается письмом.</p><button class="btn" type="submit">Отправить запрос</button></form>') +
-      (chs.filter(function (c) { return c.status === 'rejected'; })[0] && !pend ? '<p class="muted small" style="margin:12px 0 0">Последний запрос был отклонён. Если это ошибка, напишите администратору.</p>' : '') + '</div>' +
-      '<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>';
-    h += '<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"' + (ME.hide_online ? '' : ' checked') + '> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>';
+    h += __('<div class="card" style="margin-top:18px"><h3>Мои данные</h3><div id="msg9" style="margin-top:8px"></div>') +
+      __('<div class="listrow"><span class="muted">Имя</span><b>') + esc(ME.first_name || '') + __('</b></div><div class="listrow"><span class="muted">Фамилия</span><b>') + esc(ME.last_name || '') + __('</b></div><div class="listrow"><span class="muted">Почта</span><b>') + esc(ME.email) + '</b></div>' +
+      (pend ? __('<div class="notice info" style="margin-top:12px">Запрос на изменение отправлен администратору: ') + esc(pend.new_first + ' ' + pend.new_last + ', ' + pend.new_email) + __('. Ждём решения.</div>') :
+        appr ? __('<div class="notice ok" style="margin-top:12px">Администратор одобрил изменение. Новое имя уже применено. Чтобы сменить почту на <b>') + esc(appr.new_email) + __('</b>, нажмите кнопку: мы отправим письмо с подтверждением.<div class="row" style="margin-top:10px"><button class="btn sm" data-act="chgFinish" data-id="') + appr.id + __('">Подтвердить новую почту</button></div></div>') :
+        wait ? __('<p class="muted small" style="margin:12px 0 0">Менять данные можно раз в 3 дня. Следующая возможность: ') + nextOk.toLocaleDateString(I18N.loc) + '.</p>' :
+        __('<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="chgOpen">Изменить</button></div><form data-form="chgreq" id="chgform" hidden style="margin-top:12px"><div class="row"><label class="field" style="flex:1;min-width:160px"><span>Имя</span><input name="first" required maxlength="60" value="') + esc(ME.first_name || '') + __('"></label><label class="field" style="flex:1;min-width:160px"><span>Фамилия</span><input name="last" required maxlength="60" value="') + esc(ME.last_name || '') + __('"></label></div><label class="field"><span>Почта</span><input type="email" name="email" required maxlength="120" value="') + esc(ME.email) + __('"></label><p class="muted small">Изменение отправится администратору на проверку. Менять данные можно раз в 3 дня. Новая почта подтверждается письмом.</p><button class="btn" type="submit">Отправить запрос</button></form>')) +
+      (chs.filter(function (c) { return c.status === 'rejected'; })[0] && !pend ? __('<p class="muted small" style="margin:12px 0 0">Последний запрос был отклонён. Если это ошибка, напишите администратору.</p>') : '') + '</div>' +
+      __('<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>');
+    h += __('<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"') + (ME.hide_online ? '' : ' checked') + __('> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>');
     h += musicCard();
-    h += '<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>';
+    h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
     paint(shell('#/profile', h));
   }
   function musicCard() {
     var on = MUSIC.isOn(), pl = MUSIC.isPlaying(), lk = MUSIC.isLocked();
-    return '<div class="card" style="margin-top:18px" id="musiccard"><h3>Музыка</h3><p class="muted small" style="margin:6px 0 0">Вставьте ссылку на видео или плейлист YouTube. Музыка играет прямо на сайте, по умолчанию она выключена.</p>' +
-      '<div id="msg5" style="margin-top:10px"></div><form data-form="music" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Ссылка</span><input name="url" value="' + esc(ME.music_url || '') + '" placeholder="https://www.youtube.com/watch?v=…" maxlength="300"' + (lk ? ' disabled' : '') + '></label>' +
-      '<button class="btn" type="submit"' + (lk ? ' disabled' : '') + '>' + (on ? 'Сменить и включить' : 'Включить') + '</button></form>' +
-      '<p class="muted small" style="margin:8px 0 0">Некоторые видео защищены авторскими правами или запрещены для встраивания: такая ссылка может не проиграться. Если в видео есть реклама, она тоже прозвучит вместе с музыкой.</p>' +
-      '<div class="row" style="margin-top:12px">' + (ME.music_url && !on ? '<button class="btn ghost" data-act="musicOn">Включить сохранённую</button>' : '') + (on ? '<button class="btn ghost" data-act="musicOff"' + (lk ? ' disabled' : '') + '>Выключить музыку</button>' : '') + (ME.music_url ? '<button class="btn ghost" data-act="musicDel"' + (lk ? ' disabled' : '') + '>Убрать ссылку</button>' : '') + '</div>' +
-      (MUSIC.PRESETS.length ? '<h4 style="margin:18px 0 8px">Готовые варианты</h4><div class="row">' + MUSIC.PRESETS.map(function (x, i) { return '<button class="btn sm ghost" data-act="musicPreset" data-i="' + i + '"' + (lk ? ' disabled' : '') + '>' + esc(x.title) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+    return __('<div class="card" style="margin-top:18px" id="musiccard"><h3>Музыка</h3><p class="muted small" style="margin:6px 0 0">Вставьте ссылку на видео или плейлист YouTube. Музыка играет прямо на сайте, по умолчанию она выключена.</p>') +
+      __('<div id="msg5" style="margin-top:10px"></div><form data-form="music" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Ссылка</span><input name="url" value="') + esc(ME.music_url || '') + '" placeholder="https://www.youtube.com/watch?v=…" maxlength="300"' + (lk ? ' disabled' : '') + '></label>' +
+      '<button class="btn" type="submit"' + (lk ? ' disabled' : '') + '>' + (on ? __('Сменить и включить') : __('Включить')) + '</button></form>' +
+      __('<p class="muted small" style="margin:8px 0 0">Некоторые видео защищены авторскими правами или запрещены для встраивания: такая ссылка может не проиграться. Если в видео есть реклама, она тоже прозвучит вместе с музыкой.</p>') +
+      '<div class="row" style="margin-top:12px">' + (ME.music_url && !on ? __('<button class="btn ghost" data-act="musicOn">Включить сохранённую</button>') : '') + (on ? '<button class="btn ghost" data-act="musicOff"' + (lk ? ' disabled' : '') + __('>Выключить музыку</button>') : '') + (ME.music_url ? '<button class="btn ghost" data-act="musicDel"' + (lk ? ' disabled' : '') + __('>Убрать ссылку</button>') : '') + '</div>' +
+      (MUSIC.PRESETS.length ? __('<h4 style="margin:18px 0 8px">Готовые варианты</h4><div class="row">') + MUSIC.PRESETS.map(function (x, i) { return '<button class="btn sm ghost" data-act="musicPreset" data-i="' + i + '"' + (lk ? ' disabled' : '') + '>' + esc(x.title) + '</button>'; }).join('') + '</div>' : '') + '</div>';
   }
   function musicStart(url) {
     var m = document.getElementById('msg5'); if (m) m.innerHTML = '';
@@ -199,7 +199,7 @@
   /* Перед тестом: если музыка играет, спрашиваем; во время теста плеер заблокирован. */
   function musicGate(next) {
     if (!MUSIC.isPlaying()) return next();
-    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = '<div class="card mdlg-in" role="dialog" aria-modal="true"><h3>Музыка играет</h3><p>Во время теста музыку нельзя будет выключить или переключить. Подумайте.</p><div class="row" style="margin-top:14px"><button class="btn" data-g="off">Выключить музыку</button><button class="btn ghost" data-g="keep">Оставить как есть</button></div></div>';
+    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = __('<div class="card mdlg-in" role="dialog" aria-modal="true"><h3>Музыка играет</h3><p>Во время теста музыку нельзя будет выключить или переключить. Подумайте.</p><div class="row" style="margin-top:14px"><button class="btn" data-g="off">Выключить музыку</button><button class="btn ghost" data-g="keep">Оставить как есть</button></div></div>');
     document.body.appendChild(o);
     o.addEventListener('click', function (e) { var g = e.target.dataset && e.target.dataset.g; if (!g) return; if (g === 'off') MUSIC.stop(); o.remove(); next(); });
   }
@@ -208,10 +208,10 @@
     paint(shell('#/', studentDash(ME.id, false)));
   }
   function pendingStudent() {
-    var h = '<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ' + esc(ME.first_name || 'гость') + '!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>';
+    var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + __('!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>');
     h += '<div class="cols"><div><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted">' + esc(GENERAL.intro) + '</p>' +
       GENERAL.cards.map(function (c) { return '<div class="def" style="margin-bottom:12px"><b>' + esc(c.h) + '</b>' + esc(c.p) + '</div>'; }).join('') + '</div>' +
-      '<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">' + esc(ME.parent_code || '') + '</div></div></aside></div>';
+      __('<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">') + esc(ME.parent_code || '') + '</div></div></aside></div>';
     return h;
   }
 
@@ -221,37 +221,37 @@
     var ok = links.filter(function (l) { return l.status === 'approved'; });
     ok.forEach(function (l) {
       var s = pById(l.student_id); if (!s) return; var pr = prog(s.id);
-      h += '<div class="card"><div class="sec-h" style="margin-top:0"><h2>' + esc(nm(s)) + '</h2><span class="chip brand">Группа ' + esc(gName(s.group_id) || '—') + '</span></div>' +
-        '<div class="stats"><div class="stat"><div class="n">' + pr.read.length + ' <small>из ' + N + '</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">' + pr.tested + ' <small>из ' + N + '</small></div><div class="t">Тестов пройдено</div></div>' +
-        '<div class="stat"><div class="n">' + (pr.tested ? pr.avg + '<small>%</small>' : '—') + '</div><div class="t">Средний результат</div></div><div class="stat"><div class="n" style="font-size:24px;padding-top:8px">' + C.ago(s.last_seen).text + '</div><div class="t">Последний вход</div></div></div>' +
-        '<div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Чтение</th><th>Тест (лучший)</th></tr></thead><tbody>' + T.map(function (t) {
-          return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (pr.read.indexOf(t.id) >= 0 ? '<span class="chip ok">прочитано</span>' : '<span class="chip">нет</span>') + '</td><td>' + (pr.best[t.id] ? pctChip(pr.best[t.id].score, pr.best[t.id].total) : '—') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' + (pr.res.length ? '<h3 style="margin:18px 0 8px">Пройденные тесты</h3>' + attemptRows(pr.res, true) : '') + '</div>';
+      h += '<div class="card"><div class="sec-h" style="margin-top:0"><h2>' + esc(nm(s)) + __('</h2><span class="chip brand">Группа ') + esc(gName(s.group_id) || '—') + '</span></div>' +
+        '<div class="stats"><div class="stat"><div class="n">' + pr.read.length + __(' <small>из ') + N + __('</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">') + pr.tested + __(' <small>из ') + N + __('</small></div><div class="t">Тестов пройдено</div></div>') +
+        '<div class="stat"><div class="n">' + (pr.tested ? pr.avg + '<small>%</small>' : '—') + __('</div><div class="t">Средний результат</div></div><div class="stat"><div class="n" style="font-size:24px;padding-top:8px">') + C.ago(s.last_seen).text + __('</div><div class="t">Последний вход</div></div></div>') +
+        __('<div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Чтение</th><th>Тест (лучший)</th></tr></thead><tbody>') + T.map(function (t) {
+          return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (pr.read.indexOf(t.id) >= 0 ? __('<span class="chip ok">прочитано</span>') : __('<span class="chip">нет</span>')) + '</td><td>' + (pr.best[t.id] ? pctChip(pr.best[t.id].score, pr.best[t.id].total) : '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' + (pr.res.length ? __('<h3 style="margin:18px 0 8px">Пройденные тесты</h3>') + attemptRows(pr.res, true) : '') + '</div>';
     });
     links.filter(function (l) { return l.status !== 'approved'; }).forEach(function (l) {
       var s = pById(l.student_id);
-      h += '<div class="card flat"><div class="listrow" style="padding:0;border:0"><span>' + (s ? 'Ребёнок: ' + esc(nm(s)) : 'Запрос на доступ к ребёнку') + '</span><span class="chip ' + (l.status === 'rejected' ? 'bad' : 'warn') + '">' + (l.status === 'rejected' ? 'отклонено' : 'ждём подтверждения') + '</span></div></div>';
+      h += '<div class="card flat"><div class="listrow" style="padding:0;border:0"><span>' + (s ? __('Ребёнок: ') + esc(nm(s)) : __('Запрос на доступ к ребёнку')) + '</span><span class="chip ' + (l.status === 'rejected' ? 'bad' : 'warn') + '">' + (l.status === 'rejected' ? __('отклонено') : __('ждём подтверждения')) + '</span></div></div>';
     });
-    if (own) h += '<div class="card"><h3>Добавить ребёнка по коду</h3><form data-form="child" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0"><span>Код ребёнка</span><input name="code" required maxlength="12" style="text-transform:uppercase" autocomplete="off"></label><button class="btn" style="flex:0 0 auto">Отправить запрос</button></form><div id="msg" style="margin-top:12px"></div></div>';
+    if (own) h += __('<div class="card"><h3>Добавить ребёнка по коду</h3><form data-form="child" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0"><span>Код ребёнка</span><input name="code" required maxlength="12" style="text-transform:uppercase" autocomplete="off"></label><button class="btn" style="flex:0 0 auto">Отправить запрос</button></form><div id="msg" style="margin-top:12px"></div></div>');
     return h;
   }
   function pageParentHome() {
     var ok = D.links.some(function (l) { return l.status === 'approved'; });
-    var h = '<section class="hero"><span class="label">Кабинет родителя</span><h1>' + (ok ? 'Успехи ребёнка' : 'Ждём подтверждения') + '</h1><p>' +
-      (ok ? 'Здесь видно, какие темы прочитаны, как пройдены тесты и когда ребёнок заходил на сайт.' : 'Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.') + '</p></section>';
-    if (!ok) h += '<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия с нуля» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>';
+    var h = __('<section class="hero"><span class="label">Кабинет родителя</span><h1>') + (ok ? __('Успехи ребёнка') : __('Ждём подтверждения')) + '</h1><p>' +
+      (ok ? __('Здесь видно, какие темы прочитаны, как пройдены тесты и когда ребёнок заходил на сайт.') : __('Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.')) + '</p></section>';
+    if (!ok) h += __('<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия с нуля» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>');
     paint(shell('#/', h + childrenBlock(ME.id, true)));
   }
 
   /* ---------- темы ---------- */
   function pageTopics() {
     var pr = prog(ME.id);
-    var h = '<span class="label">' + N + ' тем из 63 готово к чтению</span><h1>Список тем</h1><p class="muted" style="max-width:640px;margin:10px 0 24px">Названия берём из учебной программы, с порядковым номером. Сейчас готовы первые ' + N + ' тем, остальные появятся по мере готовности.</p>' + topicCards(pr, true) +
-      '<div class="card flat" style="border-style:dashed;margin-bottom:20px">Темы ' + (N + 1) + '–63 появятся здесь по мере готовности.</div><p class="foot-note">Тексты тем — черновики, химию ещё проверяет учитель.</p>';
+    var h = '<span class="label">' + N + __(' тем из 63 готово к чтению</span><h1>Список тем</h1><p class="muted" style="max-width:640px;margin:10px 0 24px">Названия берём из учебной программы, с порядковым номером. Сейчас готовы первые ') + N + __(' тем, остальные появятся по мере готовности.</p>') + topicCards(pr, true) +
+      __('<div class="card flat" style="border-style:dashed;margin-bottom:20px">Темы ') + (N + 1) + __('–63 появятся здесь по мере готовности.</div><p class="foot-note">Тексты тем — черновики, химию ещё проверяет учитель.</p>');
     paint(shell('#/topics', h));
   }
-  function tabsHtml(tid, cur) { return '<div class="tabs"><a class="' + (cur === 'read' ? 'on' : '') + '" href="#/topic/' + tid + '">Конспект</a><a class="' + (cur === 'test' ? 'on' : '') + '" href="#/topic/' + tid + '/test">Тест</a></div>'; }
-  var SECS = [['defs', 'Определения'], ['expl', 'Объяснение'], ['ex', 'Примеры'], ['img', 'Изображения'], ['sum', 'Вывод'], ['more', 'Дополнительно']];
+  function tabsHtml(tid, cur) { return '<div class="tabs"><a class="' + (cur === 'read' ? 'on' : '') + '" href="#/topic/' + tid + __('">Конспект</a><a class="') + (cur === 'test' ? 'on' : '') + '" href="#/topic/' + tid + __('/test">Тест</a></div>'); }
+  var SECS = [['defs', __('Определения')], ['expl', __('Объяснение')], ['ex', __('Примеры')], ['img', __('Изображения')], ['sum', __('Вывод')], ['more', __('Дополнительно')]];
   /* автоотметка «прочитано»: пролистать до конца, провести на странице время, ответить на 2 контрольных вопроса */
   var rd = null, rdTimer = null, READ_SECS = 45;
   function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
@@ -260,7 +260,7 @@
   function readUpdate() {
     var st = readState(), el = document.getElementById('readchk'), b = document.getElementById('readbtn'); if (!st || !el) return;
     var left = Math.max(0, READ_SECS - rd.secs);
-    el.innerHTML = '<span>' + (st.scroll ? '✓' : '○') + ' Долистали до конца</span> · <span>' + (st.time ? '✓' : '○') + ' Время на странице' + (st.time ? '' : ' (ещё ' + left + ' с)') + '</span> · <span>' + (st.ctl ? '✓' : '○') + ' Верные ответы на 2 вопроса</span>';
+    el.innerHTML = '<span>' + (st.scroll ? '✓' : '○') + __(' Долистали до конца</span> · <span>') + (st.time ? '✓' : '○') + __(' Время на странице') + (st.time ? '' : __(' (ещё ') + left + __(' с)')) + '</span> · <span>' + (st.ctl ? '✓' : '○') + __(' Верные ответы на 2 вопроса</span>');
     if (b) b.disabled = !(st.scroll && st.time && st.ctl);
   }
   function readScroll() { if (!rd || rd.scrolled) return; var bar = document.querySelector('.done-bar'); if (bar && bar.getBoundingClientRect().top < window.innerHeight + 40 && document.documentElement.scrollHeight > 0) { rd.scrolled = true; readUpdate(); } }
@@ -272,30 +272,31 @@
     }, 1000);
     setTimeout(readScroll, 300);
   }
-  function needReadToast(tid) { toast('Сначала прочитайте тему ' + tid + ': долистайте до конца и ответьте на два вопроса.'); }
+  function needReadToast(tid) { toast(__('Сначала прочитайте тему ') + tid + __(': долистайте до конца и ответьте на два вопроса.')); }
   function isLocked(tid) { return ME && ME.role === 'student' && prog(ME.id).read.indexOf(tid) < 0; }
 
+  function capFirst(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
   function pageTopic(tid) {
     var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics');
     var pr = prog(ME.id), isRead = pr.read.indexOf(tid) >= 0, own = ME.role === 'student';
-    var h = '<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ' + t.id + (t.status === 'draft' ? ' · черновик' : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') +
+    var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.id + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') +
       '<div class="secnav">' + SECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
-    h += '<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">' + t.defs.map(function (d) { return '<div class="def"><b>' + d.t + '</b>' + d.d + '</div>'; }).join('') + '</div></section>';
-    h += '<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>' + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p></div></div>'; }).join('') + '</section>';
-    h += '<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>' + t.examples.map(function (e, i) { return '<div class="ex"><span class="label">Пример ' + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p></div>'; }).join('') + '</section>';
-    h += '<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
-    h += '<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>Вывод</h2><ul>' + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
-    h += '<section class="sec" id="s-more"><span class="label">6</span><h2>Дополнительно</h2>' + t.extra.map(function (x) { return '<details class="extra"><summary>' + x.h + '</summary><p>' + x.p + '</p></details>'; }).join('') + '</section>';
+    h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + __(' — это ') + d.d) + '</p></div>'; }).join('') + '</div></section>';
+    h += __('<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>') + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p></div></div>'; }).join('') + '</section>';
+    h += __('<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>') + t.examples.map(function (e, i) { return __('<div class="ex"><span class="label">Пример ') + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p></div>'; }).join('') + '</section>';
+    h += __('<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>') + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
+    h += __('<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>Вывод</h2><ul>') + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
+    h += __('<section class="sec" id="s-more"><span class="label">6</span><h2>Дополнительно</h2>') + t.extra.map(function (x) { return '<details class="extra"><summary>' + x.h + '</summary><p>' + x.p + '</p></details>'; }).join('') + '</section>';
     var gate = own && !isRead;
     if (gate) {
       rd = { id: tid, scrolled: false, secs: parseInt(sessionStorageGet('cheminy_rt_' + ME.id + '_' + tid) || '0', 10), ok: {}, qs: pickQs(t) };
-      h += '<section class="sec" id="s-ctl"><span class="label">Контроль</span><h2>Два быстрых вопроса по теме</h2><p class="muted small" style="margin:0 0 10px">Ответьте верно на оба вопроса, это покажет, что вы прочитали тему.</p>' + rd.qs.map(function (qi, k) {
+      h += __('<section class="sec" id="s-ctl"><span class="label">Контроль</span><h2>Два быстрых вопроса по теме</h2><p class="muted small" style="margin:0 0 10px">Ответьте верно на оба вопроса, это покажет, что вы прочитали тему.</p>') + rd.qs.map(function (qi, k) {
         var q = t.test[qi]; return '<div class="card" style="margin-bottom:10px"><b>' + q.q + '</b><div class="ctlopts" style="margin-top:8px">' + q.o.map(function (o, j) { return '<label class="check" style="margin:4px 0"><input type="radio" name="ctl' + k + '" data-ctl="' + k + '" data-j="' + j + '"> <span>' + o + '</span></label>'; }).join('') + '</div><div class="small" id="ctlmsg' + k + '" style="margin-top:6px"></div></div>';
       }).join('') + '</section>';
     }
-    h += '<div class="done-bar"><div>' + (own ? (isRead ? '<span class="chip ok">Тема отмечена как прочитанная</span>' : '<b>Дочитали до конца?</b><div class="muted small" id="readchk"></div>') : '<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>') +
-      '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + '" disabled>Отметить прочитанной</button>' : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + '>Пройти тест</a></div></div>' +
-      '<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>';
+    h += '<div class="done-bar"><div>' + (own ? (isRead ? __('<span class="chip ok">Тема отмечена как прочитанная</span>') : __('<b>Дочитали до конца?</b><div class="muted small" id="readchk"></div>')) : __('<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>')) +
+      '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') +
+      __('<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>');
     paint(shell('#/topics', h));
     if (gate) readStart();
     if (own) API.openTopic(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
@@ -314,24 +315,24 @@
   function dropRun(tid) { try { localStorage.removeItem(runKey(tid)); } catch (e) {} }
   function leftSec(r) { return Math.max(0, Math.round((new Date(r.started).getTime() + r.limitMin * 60000 - Date.now()) / 1000)); }
   function clock(sec) { var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
-  function fullDt(iso) { var d = new Date(iso); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  function fullDt(iso) { var d = new Date(iso); return d.toLocaleDateString(I18N.loc, { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + d.toLocaleTimeString(I18N.loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
   function topicOf(tid) { return T.filter(function (x) { return x.id === tid; })[0]; }
   function attemptsOf(uid, tid) { return D.results.filter(function (r) { return r.user_id === uid && (!tid || r.topic_id === tid); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); }
   function attemptRows(list, showTopic) {
-    return '<div class="tblwrap"><table class="tbl"><thead><tr>' + (showTopic ? '<th>Тема</th>' : '') + '<th>Начало</th><th>Время</th><th>Баллы</th><th>Результат</th><th></th></tr></thead><tbody>' + list.map(function (r) {
+    return '<div class="tblwrap"><table class="tbl"><thead><tr>' + (showTopic ? __('<th>Тема</th>') : '') + __('<th>Начало</th><th>Время</th><th>Баллы</th><th>Результат</th><th></th></tr></thead><tbody>') + list.map(function (r) {
       var t = topicOf(r.topic_id);
-      return '<tr>' + (showTopic ? '<td>' + r.topic_id + '. ' + esc(t ? t.title : '') + '</td>' : '') + '<td>' + (r.started_at ? C.fmtDate(r.started_at) : C.fmtDate(r.created_at)) + '</td><td>' + (r.duration_sec != null ? TS.fmtDur(r.duration_sec) : '—') + '</td><td>' + r.score + ' из ' + r.total + '</td><td>' + pctChip(r.score, r.total) + '</td><td><a class="btn sm ghost" href="#/result/' + r.id + '">Разбор</a></td></tr>';
+      return '<tr>' + (showTopic ? '<td>' + r.topic_id + '. ' + esc(t ? t.title : '') + '</td>' : '') + '<td>' + (r.started_at ? C.fmtDate(r.started_at) : C.fmtDate(r.created_at)) + '</td><td>' + (r.duration_sec != null ? TS.fmtDur(r.duration_sec) : '—') + '</td><td>' + r.score + __(' из ') + r.total + '</td><td>' + pctChip(r.score, r.total) + '</td><td><a class="btn sm ghost" href="#/result/' + r.id + __('">Разбор</a></td></tr>');
     }).join('') + '</tbody></table></div>';
   }
 
   function pageTests() {
     var pr = prog(ME.id);
-    var h = '<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему: 35 вопросов, ' + testMinutes() + ' минут. Результат и подробный разбор сохраняются в вашем кабинете.</p><div class="tgrid">' +
+    var h = __('<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему: 35 вопросов, ') + testMinutes() + __(' минут. Результат и подробный разбор сохраняются в вашем кабинете.</p><div class="tgrid">') +
       T.map(function (t) {
         var b = pr.best[t.id], ready = TS.hasBank(t.id), going = !!loadRun(t.id), lock = ME.role === 'student' && pr.read.indexOf(t.id) < 0;
-        if (lock) return '<a class="tcard" href="#/topic/' + t.id + '" data-act="needRead" data-id="' + t.id + '" style="opacity:.8"><span class="num">ТЕСТ ' + t.id + '</span><h3>' + t.title + '</h3><p>Тест откроется после чтения темы.</p><span class="chip warn">Закрыто: сначала прочитайте тему ' + t.id + '</span></a>';
-        return '<a class="tcard" href="#/topic/' + t.id + '/test"><span class="num">ТЕСТ ' + t.id + '</span><h3>' + t.title + '</h3><p>' + (ready ? '35 вопросов · ' + testMinutes() + ' мин' : 'Банк вопросов готовится') + '</p><div class="chips">' +
-          (going ? '<span class="chip warn">тест начат</span>' : '') + (b ? pctChip(b.score, b.total) + '<span class="chip">попыток: ' + pr.att[t.id] + '</span>' : (ready ? '<span class="chip">ещё не проходили</span>' : '')) + '</div></a>';
+        if (lock) return '<a class="tcard" href="#/topic/' + t.id + '" data-act="needRead" data-id="' + t.id + __('" style="opacity:.8"><span class="num">ТЕСТ ') + t.id + '</span><h3>' + t.title + __('</h3><p>Тест откроется после чтения темы.</p><span class="chip warn">Закрыто: сначала прочитайте тему ') + t.id + '</span></a>';
+        return '<a class="tcard" href="#/topic/' + t.id + __('/test"><span class="num">ТЕСТ ') + t.id + '</span><h3>' + t.title + '</h3><p>' + (ready ? __('35 вопросов · ') + testMinutes() + __(' мин') : __('Банк вопросов готовится')) + '</p><div class="chips">' +
+          (going ? __('<span class="chip warn">тест начат</span>') : '') + (b ? pctChip(b.score, b.total) + __('<span class="chip">попыток: ') + pr.att[t.id] + '</span>' : (ready ? __('<span class="chip">ещё не проходили</span>') : '')) + '</div></a>';
       }).join('') + '</div>';
     paint(shell('#/tests', h));
   }
@@ -341,25 +342,25 @@
     var t = topicOf(tid); if (!t) return go('#/tests');
     if (isLocked(tid)) { go('#/topic/' + tid); needReadToast(tid); return; }
     var ready = TS.hasBank(tid), going = loadRun(tid), mins = testMinutes();
-    var h = '<a class="crumb link" href="#/topic/' + tid + '">← К теме ' + tid + '</a><span class="label">Тема ' + tid + '</span><h1>' + t.title + '</h1>' + tabsHtml(tid, 'test');
-    if (!ready) { paint(shell('#/tests', h + '<div class="card"><h3>Банк вопросов готовится</h3><p class="muted" style="margin:8px 0 0">Тест по этой теме появится после проверки вопросов.</p></div>')); return; }
+    var h = '<a class="crumb link" href="#/topic/' + tid + __('">← К теме ') + tid + __('</a><span class="label">Тема ') + tid + '</span><h1>' + t.title + '</h1>' + tabsHtml(tid, 'test');
+    if (!ready) { paint(shell('#/tests', h + __('<div class="card"><h3>Банк вопросов готовится</h3><p class="muted" style="margin:8px 0 0">Тест по этой теме появится после проверки вопросов.</p></div>'))); return; }
     if (going && leftSec(going) <= 0) { run = going; finishRun(true); return; }
-    h += '<div class="card testrules"><h3>Прочитайте правила перед началом</h3><ul class="rules">' +
-      '<li>В тесте <b>35 вопросов</b>: 10 лёгких (по 1 баллу), 10 средних (по 2 балла), 10 сложных (по 3 балла) и 5 вопросов с открытым ответом.</li>' +
-      '<li>В открытых вопросах несколько пунктов, за каждый верный пункт 1 балл. Всего за тест <b>77 баллов</b>.</li>' +
-      '<li>На весь тест даётся <b>' + mins + ' минут</b>. Таймер идёт сверху и не останавливается, даже если вы закроете страницу.</li>' +
-      '<li>Начинайте с первого вопроса и дойдите до 35-го. Номера вопросов показаны квадратиками, по ним можно переходить, а ответы менять до завершения.</li>' +
-      '<li>Когда время закончится, тест завершится сам и засчитается то, что вы успели ответить.</li>' +
-      '<li>Копировать текст вопросов нельзя. Решайте самостоятельно: учитель и родители увидят ваш результат.</li>' +
-      '<li>После завершения вы увидите результат и разбор: где верно, где ошибка, правильный ответ и объяснение. Время начала, окончания и сколько минут потрачено сохранятся.</li></ul>';
+    h += __('<div class="card testrules"><h3>Прочитайте правила перед началом</h3><ul class="rules">') +
+      __('<li>В тесте <b>35 вопросов</b>: 10 лёгких (по 1 баллу), 10 средних (по 2 балла), 10 сложных (по 3 балла) и 5 вопросов с открытым ответом.</li>') +
+      __('<li>В открытых вопросах несколько пунктов, за каждый верный пункт 1 балл. Всего за тест <b>77 баллов</b>.</li>') +
+      __('<li>На весь тест даётся <b>') + mins + __(' минут</b>. Таймер идёт сверху и не останавливается, даже если вы закроете страницу.</li>') +
+      __('<li>Начинайте с первого вопроса и дойдите до 35-го. Номера вопросов показаны квадратиками, по ним можно переходить, а ответы менять до завершения.</li>') +
+      __('<li>Когда время закончится, тест завершится сам и засчитается то, что вы успели ответить.</li>') +
+      __('<li>Копировать текст вопросов нельзя. Решайте самостоятельно: учитель и родители увидят ваш результат.</li>') +
+      __('<li>После завершения вы увидите результат и разбор: где верно, где ошибка, правильный ответ и объяснение. Время начала, окончания и сколько минут потрачено сохранятся.</li></ul>');
     if (going) {
-      h += '<div class="notice info" style="margin-top:14px">У вас есть начатый тест. Осталось ' + clock(leftSec(going)) + '.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="runResume" data-id="' + tid + '">Продолжить тест</button></div>';
+      h += __('<div class="notice info" style="margin-top:14px">У вас есть начатый тест. Осталось ') + clock(leftSec(going)) + '.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="runResume" data-id="' + tid + __('">Продолжить тест</button></div>');
     } else {
-      h += '<label class="check" style="margin-top:16px"><input type="checkbox" id="rulesok"> <span>Я прочитал(а) правила и готов(а) начать</span></label><div class="row" style="margin-top:14px"><button class="btn" id="startbtn" data-act="runStart" data-id="' + tid + '" disabled>Начать тест</button></div>';
+      h += __('<label class="check" style="margin-top:16px"><input type="checkbox" id="rulesok"> <span>Я прочитал(а) правила и готов(а) начать</span></label><div class="row" style="margin-top:14px"><button class="btn" id="startbtn" data-act="runStart" data-id="') + tid + __('" disabled>Начать тест</button></div>');
     }
     h += '</div>';
     var list = attemptsOf(ME.id, tid);
-    if (list.length) h += '<div class="card"><h3>Ваши попытки</h3><div style="margin-top:10px">' + attemptRows(list, false) + '</div></div>';
+    if (list.length) h += __('<div class="card"><h3>Ваши попытки</h3><div style="margin-top:10px">') + attemptRows(list, false) + '</div></div>';
     paint(shell('#/tests', h));
   }
 
@@ -372,7 +373,7 @@
   function sqHtml() {
     return run.items.map(function (it) {
       var a = run.answers[it.n], done = it.kind === 'closed' ? (a !== undefined && a !== null) : (a || []).some(function (x) { return String(x || '').trim(); });
-      return '<button class="sq' + (done ? ' done' : '') + (it.n === run.cur ? ' cur' : '') + (it.n === 31 ? ' sep' : '') + '" data-act="goq" data-n="' + it.n + '" aria-label="Вопрос ' + it.n + (done ? ', есть ответ' : '') + '">' + it.n + '</button>';
+      return '<button class="sq' + (done ? ' done' : '') + (it.n === run.cur ? ' cur' : '') + (it.n === 31 ? ' sep' : '') + '" data-act="goq" data-n="' + it.n + __('" aria-label="Вопрос ') + it.n + (done ? __(', есть ответ') : '') + '">' + it.n + '</button>';
     }).join('');
   }
   function answeredCount() {
@@ -381,20 +382,20 @@
   function pageRun(tid) {
     if (!run || run.tid !== tid) { run = loadRun(tid); if (!run) return go('#/topic/' + tid + '/test'); }
     if (leftSec(run) <= 0) return finishRun(true);
-    var t = topicOf(tid), it = run.items[run.cur - 1], a = run.answers[it.n], lv = { 1: 'лёгкий', 2: 'средний', 3: 'сложный' };
-    var h = '<div class="runbar"><div><span class="label" style="margin:0">Тема ' + tid + '</span><b class="rt">' + esc(t.title) + '</b></div><div class="runstat"><span class="muted small" id="runans">Отвечено: ' + answeredCount() + ' из ' + run.items.length + '</span><span class="timer" id="timer">' + clock(leftSec(run)) + '</span></div></div>' +
+    var t = topicOf(tid), it = run.items[run.cur - 1], a = run.answers[it.n], lv = { 1: __('лёгкий'), 2: __('средний'), 3: __('сложный') };
+    var h = __('<div class="runbar"><div><span class="label" style="margin:0">Тема ') + tid + '</span><b class="rt">' + esc(t.title) + __('</b></div><div class="runstat"><span class="muted small" id="runans">Отвечено: ') + answeredCount() + __(' из ') + run.items.length + '</span><span class="timer" id="timer">' + clock(leftSec(run)) + '</span></div></div>' +
       '<div class="sqs" id="sqs">' + sqHtml() + '</div>' +
-      '<div class="card quiz nocopy"><div class="qhead"><span class="label" style="margin:0">Вопрос ' + it.n + ' из ' + run.items.length + '</span><span class="chip ' + (it.kind === 'open' ? 'brand' : '') + '">' + (it.kind === 'open' ? 'открытый · ' + it.points + ' ' + C.plural(it.points, ['балл', 'балла', 'баллов']) : lv[it.level] + ' · ' + it.points + ' ' + C.plural(it.points, ['балл', 'балла', 'баллов'])) + '</span></div><div class="q">' + esc(it.text) + '</div>';
+      __('<div class="card quiz nocopy"><div class="qhead"><span class="label" style="margin:0">Вопрос ') + it.n + __(' из ') + run.items.length + '</span><span class="chip ' + (it.kind === 'open' ? 'brand' : '') + '">' + (it.kind === 'open' ? __('открытый · ') + it.points + ' ' + C.plural(it.points, [__('балл'), __('балла'), __('баллов')]) : lv[it.level] + ' · ' + it.points + ' ' + C.plural(it.points, [__('балл'), __('балла'), __('баллов')])) + '</span></div><div class="q">' + esc(it.text) + '</div>';
     if (it.kind === 'closed') {
-      h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt' + (a === i ? ' sel' : '') + '" data-act="pickAns" data-i="' + i + '"><span class="ol">' + 'АБВГ'[i] + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
+      h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt' + (a === i ? ' sel' : '') + '" data-act="pickAns" data-i="' + i + '"><span class="ol">' + __('АБВГ')[i] + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
     } else {
-      h += '<p class="muted small" style="margin:-6px 0 12px">Впишите ответ в каждое поле. Числа можно писать с запятой или точкой, степени как 10^23.</p><div class="oparts">' + it.parts.map(function (p, i) {
+      h += __('<p class="muted small" style="margin:-6px 0 12px">Впишите ответ в каждое поле. Числа можно писать с запятой или точкой, степени как 10^23.</p><div class="oparts">') + it.parts.map(function (p, i) {
         return '<label class="field"><span>' + esc(p.label) + '</span><input data-oq="' + i + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc((a && a[i]) || '') + '"></label>';
       }).join('') + '</div>';
     }
-    h += '<div class="row runnav"><button class="btn ghost" data-act="goq" data-n="' + (it.n - 1) + '"' + (it.n === 1 ? ' disabled' : '') + '>← Назад</button>' +
-      (it.n < run.items.length ? '<button class="btn" data-act="goq" data-n="' + (it.n + 1) + '">Дальше →</button>' : '') +
-      '<button class="btn ' + (it.n < run.items.length ? 'ghost' : '') + '" data-act="runFinish" style="margin-left:auto">Завершить тест</button></div></div>';
+    h += '<div class="row runnav"><button class="btn ghost" data-act="goq" data-n="' + (it.n - 1) + '"' + (it.n === 1 ? ' disabled' : '') + __('>← Назад</button>') +
+      (it.n < run.items.length ? '<button class="btn" data-act="goq" data-n="' + (it.n + 1) + __('">Дальше →</button>') : '') +
+      '<button class="btn ' + (it.n < run.items.length ? 'ghost' : '') + __('" data-act="runFinish" style="margin-left:auto">Завершить тест</button></div></div>');
     paint(shell('#/tests', h));
     clearInterval(runTimer);
     runTimer = setInterval(tick, 1000);
@@ -403,9 +404,9 @@
     if (!run || !/\/run$/.test(location.hash)) { clearInterval(runTimer); return; }
     var s = leftSec(run), el = document.getElementById('timer');
     if (el) { el.textContent = clock(s); el.classList.toggle('low', s <= 300); }
-    if (s <= 0) { clearInterval(runTimer); toast('Время вышло. Тест завершён.'); finishRun(true); }
+    if (s <= 0) { clearInterval(runTimer); toast(__('Время вышло. Тест завершён.')); finishRun(true); }
   }
-  function refreshSq() { var s = document.getElementById('sqs'); if (s) s.innerHTML = sqHtml(); var c = document.getElementById('runans'); if (c) c.textContent = 'Отвечено: ' + answeredCount() + ' из ' + run.items.length; }
+  function refreshSq() { var s = document.getElementById('sqs'); if (s) s.innerHTML = sqHtml(); var c = document.getElementById('runans'); if (c) c.textContent = __('Отвечено: ') + answeredCount() + __(' из ') + run.items.length; }
 
   function finishRun(timeout, left) {
     if (!run) return;
@@ -417,7 +418,7 @@
     if (timeout) dur = r.limitMin * 60;
     API.saveAttempt({ topic_id: r.tid, score: g.score, total: g.max, started_at: r.started, finished_at: finished, duration_sec: dur, limit_min: r.limitMin, detail: { items: r.items, answers: r.answers, overrides: {}, timeout: !!timeout, left: !!left, exits: r.exits || 0 } })
       .then(function (id) { dropRun(r.tid); run = null; return API.loadAll().then(function (d) { D = d; ME = d.me; go('#/result/' + id); }); })
-      .catch(function (e) { toast(API.niceError(e) + ' Ответы сохранены на этом устройстве, попробуйте завершить ещё раз.'); });
+      .catch(function (e) { toast(API.niceError(e) + __(' Ответы сохранены на этом устройстве, попробуйте завершить ещё раз.')); });
   }
 
   /* разбор попытки: ученик, родитель, учитель и администратор видят одно и то же */
@@ -426,42 +427,42 @@
     if (!r) return go('#/');
     var own = r.user_id === ME.id, s = pById(r.user_id), t = topicOf(r.topic_id), d = r.detail, canEdit = isStaff() && !own;
     var back = own ? '#/topic/' + r.topic_id + '/test' : (ME.role === 'parent' ? '#/' : '#/view/student/' + r.user_id);
-    var banner = own ? '' : '<div class="banner"><span>Разбор теста ученика: ' + esc(nm(s)) + '. ' + (canEdit ? 'Открытые ответы можно пересмотреть.' : 'Только чтение.') + '</span><a class="btn sm" href="' + back + '">Назад</a></div>';
-    var h = (own ? '<a class="crumb link" href="' + back + '">← К тесту</a>' : '') + '<span class="label">Результат теста · тема ' + r.topic_id + '</span><h1>' + esc(t ? t.title : '') + '</h1>';
+    var banner = own ? '' : __('<div class="banner"><span>Разбор теста ученика: ') + esc(nm(s)) + '. ' + (canEdit ? __('Открытые ответы можно пересмотреть.') : __('Только чтение.')) + '</span><a class="btn sm" href="' + back + __('">Назад</a></div>');
+    var h = (own ? '<a class="crumb link" href="' + back + __('">← К тесту</a>') : '') + __('<span class="label">Результат теста · тема ') + r.topic_id + '</span><h1>' + esc(t ? t.title : '') + '</h1>';
     var g = d ? TS.grade(d.items, d.answers, d.overrides || {}) : null;
     var score = g ? g.score : r.score, max = g ? g.max : r.total, p = max ? score / max * 100 : 0;
     var dur = r.duration_sec != null ? r.duration_sec : null;
-    h += '<div class="card resbig"><div class="rbtop"><div class="score">' + score + '<small> из ' + max + '</small></div><span class="chip big pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span></div>' +
-      '<div class="reslist"><div><span>Начало</span><b>' + (r.started_at ? fullDt(r.started_at) : '—') + '</b></div><div><span>Окончание</span><b>' + (r.finished_at ? fullDt(r.finished_at) : '—') + '</b></div>' +
-      '<div><span>Потрачено времени</span><b>' + (dur != null ? TS.fmtDur(dur) + (r.limit_min ? ' из ' + r.limit_min + ' мин' : '') : '—') + '</b></div><div><span>Как завершён</span><b>' + (d && d.left ? 'Вышел во время теста' : d && d.timeout ? 'по истечении времени' : 'учеником') + '</b></div></div>';
+    h += '<div class="card resbig"><div class="rbtop"><div class="score">' + score + __('<small> из ') + max + '</small></div><span class="chip big pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span></div>' +
+      __('<div class="reslist"><div><span>Начало</span><b>') + (r.started_at ? fullDt(r.started_at) : '—') + __('</b></div><div><span>Окончание</span><b>') + (r.finished_at ? fullDt(r.finished_at) : '—') + '</b></div>' +
+      __('<div><span>Потрачено времени</span><b>') + (dur != null ? TS.fmtDur(dur) + (r.limit_min ? __(' из ') + r.limit_min + __(' мин') : '') : '—') + __('</b></div><div><span>Как завершён</span><b>') + (d && d.left ? __('Вышел во время теста') : d && d.timeout ? __('по истечении времени') : __('учеником')) + '</b></div></div>';
     if (g) {
-      var lv = [['Лёгкие', 1], ['Средние', 2], ['Сложные', 3]];
-      h += '<div class="stats" style="margin-top:18px">' + lv.map(function (x) { return '<div class="stat"><div class="n">' + g.byLevel[x[1]].got + ' <small>из ' + g.byLevel[x[1]].max + '</small></div><div class="t">' + x[0] + ' (закрытые)</div></div>'; }).join('') +
-        '<div class="stat"><div class="n">' + g.open + ' <small>из ' + TS.OPEN_MAX + '</small></div><div class="t">Открытые вопросы</div></div></div>';
-    } else h += '<div class="notice info" style="margin-top:14px">Для этой попытки подробного разбора нет.</div>';
+      var lv = [[__('Лёгкие'), 1], [__('Средние'), 2], [__('Сложные'), 3]];
+      h += '<div class="stats" style="margin-top:18px">' + lv.map(function (x) { return '<div class="stat"><div class="n">' + g.byLevel[x[1]].got + __(' <small>из ') + g.byLevel[x[1]].max + '</small></div><div class="t">' + x[0] + __(' (закрытые)</div></div>'); }).join('') +
+        '<div class="stat"><div class="n">' + g.open + __(' <small>из ') + TS.OPEN_MAX + __('</small></div><div class="t">Открытые вопросы</div></div></div>');
+    } else h += __('<div class="notice info" style="margin-top:14px">Для этой попытки подробного разбора нет.</div>');
     h += '</div>';
     if (g) {
       var wrongN = g.rows.filter(function (x) { return !x.ok; }).length;
       h += '<div class="sqs resq">' + g.rows.map(function (row) {
         var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip'));
-        return '<button class="sq ' + st + (row.n === 31 ? ' sep' : '') + '" data-act="scroll" data-id="rq' + row.n + '" aria-label="Вопрос ' + row.n + ': ' + ({ ok: 'верно', part: 'частично', no: 'неверно', skip: 'нет ответа' })[st] + '">' + row.n + '</button>';
-      }).join('') + '</div><p class="muted small" style="margin:-6px 0 14px"><span class="lg ok"></span> верно <span class="lg part"></span> частично <span class="lg no"></span> неверно <span class="lg skip"></span> нет ответа</p>';
-      h += '<div class="sec-h"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="' + (resFilter === 'all' ? 'on' : '') + '" href="javascript:void 0" data-act="resFilter" data-v="all">Все (' + g.rows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + '" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (' + wrongN + ')</a></div></div>';
+        return '<button class="sq ' + st + (row.n === 31 ? ' sep' : '') + '" data-act="scroll" data-id="rq' + row.n + __('" aria-label="Вопрос ') + row.n + ': ' + ({ ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') })[st] + '">' + row.n + '</button>';
+      }).join('') + __('</div><p class="muted small" style="margin:-6px 0 14px"><span class="lg ok"></span> верно <span class="lg part"></span> частично <span class="lg no"></span> неверно <span class="lg skip"></span> нет ответа</p>');
+      h += __('<div class="sec-h"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="') + (resFilter === 'all' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="all">Все (') + g.rows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (') + wrongN + ')</a></div></div>';
       d.items.forEach(function (it, i) {
         var row = g.rows[i]; if (resFilter === 'bad' && row.ok) return;
         var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip')), a = d.answers[it.n];
-        var stTxt = { ok: 'верно', part: 'частично', no: 'неверно', skip: 'нет ответа' }[st];
-        h += '<div class="card rq nocopy ' + st + '" id="rq' + it.n + '"><div class="rqh"><span class="rqn">' + it.n + '</span><span class="chip ' + (st === 'ok' ? 'ok' : st === 'no' ? 'bad' : st === 'part' ? 'pc-y' : '') + '">' + stTxt + ' · ' + row.got + ' из ' + row.max + '</span><span class="muted small">' + (it.kind === 'open' ? 'открытый вопрос' : ({ 1: 'лёгкий', 2: 'средний', 3: 'сложный' })[it.level]) + '</span></div><div class="rqt">' + esc(it.text) + '</div>';
+        var stTxt = { ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') }[st];
+        h += '<div class="card rq nocopy ' + st + '" id="rq' + it.n + '"><div class="rqh"><span class="rqn">' + it.n + '</span><span class="chip ' + (st === 'ok' ? 'ok' : st === 'no' ? 'bad' : st === 'part' ? 'pc-y' : '') + '">' + stTxt + ' · ' + row.got + __(' из ') + row.max + '</span><span class="muted small">' + (it.kind === 'open' ? __('открытый вопрос') : ({ 1: __('лёгкий'), 2: __('средний'), 3: __('сложный') })[it.level]) + '</span></div><div class="rqt">' + esc(it.text) + '</div>';
         if (it.kind === 'closed') {
           h += '<div class="ropts">' + it.opts.map(function (o, k) {
             var mine = a === k, right = k === it.right;
-            return '<div class="ro' + (right ? ' right' : (mine ? ' wrong' : '')) + '"><span class="ol">' + 'АБВГ'[k] + '</span><span>' + esc(o) + '</span>' + (mine ? '<em>ответ ученика</em>' : '') + (right ? '<em>верный ответ</em>' : '') + '</div>';
-          }).join('') + '</div>' + (a == null ? '<p class="muted small">Ответ не выбран.</p>' : '') + '<div class="explain"><b>Объяснение. </b>' + esc(it.explain) + '</div>';
+            return '<div class="ro' + (right ? ' right' : (mine ? ' wrong' : '')) + '"><span class="ol">' + __('АБВГ')[k] + '</span><span>' + esc(o) + '</span>' + (mine ? __('<em>ответ ученика</em>') : '') + (right ? __('<em>верный ответ</em>') : '') + '</div>';
+          }).join('') + '</div>' + (a == null ? __('<p class="muted small">Ответ не выбран.</p>') : '') + __('<div class="explain"><b>Объяснение. </b>') + esc(it.explain) + '</div>';
         } else {
           h += '<div class="rparts">' + it.parts.map(function (pt, k) {
             var ok = row.parts[k], key = it.n + '.' + k, given = (a && a[k]) || '', ov = d.overrides && d.overrides.hasOwnProperty(key);
-            return '<div class="rp ' + (ok ? 'right' : 'wrong') + '"><div class="rpl">' + esc(pt.label) + '</div><div>Ответ: <b>' + (String(given).trim() ? esc(given) : '—') + '</b></div><div class="muted small">Верно: ' + esc(pt.accept[0]) + (ov ? ' · изменено учителем' : '') + '</div>' +
-              (canEdit ? '<button class="btn sm ghost" data-act="ovr" data-id="' + r.id + '" data-k="' + key + '" data-v="' + (ok ? '0' : '1') + '">' + (ok ? 'Снять балл' : 'Засчитать') + '</button>' : '') + '</div>';
+            return '<div class="rp ' + (ok ? 'right' : 'wrong') + '"><div class="rpl">' + esc(pt.label) + __('</div><div>Ответ: <b>') + (String(given).trim() ? esc(given) : '—') + __('</b></div><div class="muted small">Верно: ') + esc(pt.accept[0]) + (ov ? __(' · изменено учителем') : '') + '</div>' +
+              (canEdit ? '<button class="btn sm ghost" data-act="ovr" data-id="' + r.id + '" data-k="' + key + '" data-v="' + (ok ? '0' : '1') + '">' + (ok ? __('Снять балл') : __('Засчитать')) + '</button>' : '') + '</div>';
           }).join('') + '</div>';
         }
         h += '</div>';
@@ -474,7 +475,7 @@
   function studentsOnly() { return D.profiles.filter(function (p) { return p.role === 'student'; }); }
   function stRow(s) {
     var pr = prog(s.id), ag = C.ago(s.last_seen), l = pr.last;
-    return '<tr><td class="nm"><b>' + esc(nm(s)) + '</b><span>' + esc(s.email) + '</span></td><td>' + (s.group_id ? esc(gName(s.group_id)) : '<span class="chip warn">без группы</span>') + '</td><td class="mono">' + pr.read.length + ' из ' + N + '</td><td class="mono">' + (l ? l.score + ' из ' + l.total : 'нет') + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><a class="btn sm ghost" href="#/view/student/' + s.id + '">Открыть</a></td></tr>';
+    return '<tr><td class="nm"><b>' + esc(nm(s)) + '</b><span>' + esc(s.email) + '</span></td><td>' + (s.group_id ? esc(gName(s.group_id)) : __('<span class="chip warn">без группы</span>')) + '</td><td class="mono">' + pr.read.length + __(' из ') + N + '</td><td class="mono">' + (l ? l.score + __(' из ') + l.total : __('нет')) + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><a class="btn sm ghost" href="#/view/student/' + s.id + __('">Открыть</a></td></tr>');
   }
   function filteredStudents() {
     var q = filt.q.trim().toLowerCase();
@@ -489,60 +490,60 @@
     });
     return list;
   }
-  function stBody() { var l = filteredStudents(); return l.length ? l.map(stRow).join('') : '<tr><td colspan="6" class="muted">Никого не найдено.</td></tr>'; }
+  function stBody() { var l = filteredStudents(); return l.length ? l.map(stRow).join('') : __('<tr><td colspan="6" class="muted">Никого не найдено.</td></tr>'); }
   function pageAdminStudents() {
     var unassigned = ME.role === 'admin' ? studentsOnly().filter(function (s) { return !s.group_id; }) : [];
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
-    var h = '<span class="label">' + (ME.role === 'admin' ? 'Панель администратора' : 'Панель учителя') + '</span><h1>Ученики</h1>';
+    var h = '<span class="label">' + (ME.role === 'admin' ? __('Панель администратора') : __('Панель учителя')) + __('</span><h1>Ученики</h1>');
     if (unassigned.length) {
-      h += '<div class="card hl" style="margin:18px 0"><h3>Новые ученики без группы (' + unassigned.length + ')</h3>' + (D.groups.length ? '' : '<div class="notice info" style="margin-top:12px">Сначала создайте группу в разделе «Группы».</div>') +
-        unassigned.map(function (s) { return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + '</div></div><div class="acts"><span class="muted small">почта подтверждена</span><select aria-label="Группа">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '"' + (D.groups.length ? '' : ' disabled') + '>Добавить</button></div></div>'; }).join('') + '</div>';
+      h += __('<div class="card hl" style="margin:18px 0"><h3>Новые ученики без группы (') + unassigned.length + ')</h3>' + (D.groups.length ? '' : __('<div class="notice info" style="margin-top:12px">Сначала создайте группу в разделе «Группы».</div>')) +
+        unassigned.map(function (s) { return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + __('</div></div><div class="acts"><span class="muted small">почта подтверждена</span><select aria-label="Группа">') + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '"' + (D.groups.length ? '' : ' disabled') + __('>Добавить</button></div></div>'); }).join('') + '</div>';
     }
-    h += '<div class="card" style="margin-top:18px"><div class="toolbar"><input id="fq" type="search" placeholder="Поиск по имени или почте" value="' + esc(filt.q) + '"><select id="fg"><option value="">Все группы</option>' + opts + '<option value="none"' + (filt.g === 'none' ? ' selected' : '') + '>Без группы</option></select><select id="fs"><option value="name">По имени</option><option value="seen"' + (filt.sort === 'seen' ? ' selected' : '') + '>Давно не заходили</option><option value="read"' + (filt.sort === 'read' ? ' selected' : '') + '>Больше прочитано</option></select></div>' +
-      '<div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Группа</th><th>Прочитано тем</th><th>Последний тест</th><th>Заходил</th><th></th></tr></thead><tbody id="stb">' + stBody() + '</tbody></table></div></div>';
+    h += __('<div class="card" style="margin-top:18px"><div class="toolbar"><input id="fq" type="search" placeholder="Поиск по имени или почте" value="') + esc(filt.q) + __('"><select id="fg"><option value="">Все группы</option>') + opts + '<option value="none"' + (filt.g === 'none' ? ' selected' : '') + __('>Без группы</option></select><select id="fs"><option value="name">По имени</option><option value="seen"') + (filt.sort === 'seen' ? ' selected' : '') + __('>Давно не заходили</option><option value="read"') + (filt.sort === 'read' ? ' selected' : '') + __('>Больше прочитано</option></select></div>') +
+      __('<div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Группа</th><th>Прочитано тем</th><th>Последний тест</th><th>Заходил</th><th></th></tr></thead><tbody id="stb">') + stBody() + '</tbody></table></div></div>';
     paint(shell('#/admin', h));
     var g = document.getElementById('fg'); if (g && filt.g && filt.g !== 'none') g.value = filt.g;
   }
   function pageAdminParents() {
     var ps = D.profiles.filter(function (p) { return p.role === 'parent'; });
-    var h = '<span class="label">Панель</span><h1>Родители</h1><div class="card" style="margin-top:18px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Родитель</th><th>Дети</th><th>Заходил</th><th></th></tr></thead><tbody>' + (ps.length ? ps.map(function (p) {
+    var h = __('<span class="label">Панель</span><h1>Родители</h1><div class="card" style="margin-top:18px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Родитель</th><th>Дети</th><th>Заходил</th><th></th></tr></thead><tbody>') + (ps.length ? ps.map(function (p) {
       var ag = C.ago(p.last_seen), ls = D.links.filter(function (l) { return l.parent_id === p.id; });
-      return '<tr><td class="nm"><b>' + esc(nm(p)) + '</b><span>' + esc(p.email) + '</span></td><td>' + (ls.length ? ls.map(function (l) { var s = pById(l.student_id); return esc(shortNm(s)) + ' <span class="chip ' + (l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : 'warn') + '">' + { approved: 'подтверждён', pending: 'ждёт', rejected: 'отклонён' }[l.status] + '</span>'; }).join('<br>') : '<span class="muted">не указан</span>') + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><div class="acts">' + (ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + p.id + '">Написать родителю</button>' : '') + '<a class="btn sm ghost" href="#/view/parent/' + p.id + '">Открыть</a></div></td></tr>';
-    }).join('') : '<tr><td colspan="4" class="muted">Родителей пока нет.</td></tr>') + '</tbody></table></div></div>';
+      return '<tr><td class="nm"><b>' + esc(nm(p)) + '</b><span>' + esc(p.email) + '</span></td><td>' + (ls.length ? ls.map(function (l) { var s = pById(l.student_id); return esc(shortNm(s)) + ' <span class="chip ' + (l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : 'warn') + '">' + { approved: __('подтверждён'), pending: __('ждёт'), rejected: __('отклонён') }[l.status] + '</span>'; }).join('<br>') : __('<span class="muted">не указан</span>')) + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><div class="acts">' + (ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + p.id + __('">Написать родителю</button>') : '') + '<a class="btn sm ghost" href="#/view/parent/' + p.id + __('">Открыть</a></div></td></tr>');
+    }).join('') : __('<tr><td colspan="4" class="muted">Родителей пока нет.</td></tr>')) + '</tbody></table></div></div>';
     paint(shell('#/admin/parents', h));
   }
 
   function pageAdminMusic() {
     var us = D.profiles.filter(function (p) { return p.music_url; });
-    var h = '<span class="label">Панель администратора</span><h1>Музыка пользователей</h1><p class="muted" style="margin:8px 0 16px;max-width:640px">Здесь видны ссылки на музыку, которые указали пользователи. Если ссылка неуместна, нажмите «Убрать ссылку»: музыка у этого человека выключится.</p><div class="card">' +
-      (us.length ? us.map(function (p) { return '<div class="listrow"><div class="nm"><b>' + esc(nm(p)) + '</b><div class="muted small" style="word-break:break-all"><a href="' + esc(p.music_url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.music_url) + '</a></div></div><div class="acts"><button class="btn sm danger" data-act="musicClear" data-id="' + p.id + '">Убрать ссылку</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">Сейчас никто не указал свою музыку.</p>') + '</div>';
+    var h = __('<span class="label">Панель администратора</span><h1>Музыка пользователей</h1><p class="muted" style="margin:8px 0 16px;max-width:640px">Здесь видны ссылки на музыку, которые указали пользователи. Если ссылка неуместна, нажмите «Убрать ссылку»: музыка у этого человека выключится.</p><div class="card">') +
+      (us.length ? us.map(function (p) { return '<div class="listrow"><div class="nm"><b>' + esc(nm(p)) + '</b><div class="muted small" style="word-break:break-all"><a href="' + esc(p.music_url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.music_url) + '</a></div></div><div class="acts"><button class="btn sm danger" data-act="musicClear" data-id="' + p.id + __('">Убрать ссылку</button></div></div>'); }).join('') : __('<p class="muted" style="margin:0">Сейчас никто не указал свою музыку.</p>')) + '</div>';
     paint(shell('#/admin/music', h));
   }
   function pageAdminChanges() {
     var cs = D.changes.slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), pend = cs.filter(function (c) { return c.status === 'pending'; }), rest = cs.filter(function (c) { return c.status !== 'pending'; });
-    var cat = function (c) { var u = pById(c.user_id); return u ? ({ teacher: 'Учителя', student: 'Ученики', parent: 'Родители', admin: 'Другие' }[u.role] || 'Другие') : 'Другие'; };
+    var cat = function (c) { var u = pById(c.user_id); return u ? ({ teacher: __('Учителя'), student: __('Ученики'), parent: __('Родители'), admin: __('Другие') }[u.role] || __('Другие')) : __('Другие'); };
     var row = function (c, act) {
-      var u = pById(c.user_id), st = { pending: ['warn', 'ждёт'], approved: ['ok', 'одобрено, почта ждёт подтверждения'], done: ['ok', 'применено'], rejected: ['bad', 'отклонено'] }[c.status];
+      var u = pById(c.user_id), st = { pending: ['warn', __('ждёт')], approved: ['ok', __('одобрено, почта ждёт подтверждения')], done: ['ok', __('применено')], rejected: ['bad', __('отклонено')] }[c.status];
       var diff = function (a, b, l) { return a === b ? '' : '<div><span class="muted small">' + l + ':</span> ' + esc(a || '—') + ' → <b>' + esc(b) + '</b></div>'; };
-      return '<div class="listrow"><div class="nm"><b>' + esc(nm(u)) + '</b> <span class="chip">' + cat(c) + '</span>' + diff(c.old_first, c.new_first, 'Имя') + diff(c.old_last, c.new_last, 'Фамилия') + diff(c.old_email, c.new_email, 'Почта') + '<span class="muted small">' + C.fmtDate(c.created_at) + '</span></div><div class="acts">' + (act ? '<button class="btn sm" data-act="chgYes" data-id="' + c.id + '">Одобрить</button><button class="btn sm ghost" data-act="chgNo" data-id="' + c.id + '">Отклонить</button>' : '<span class="chip ' + st[0] + '">' + st[1] + '</span>') + '</div></div>';
+      return '<div class="listrow"><div class="nm"><b>' + esc(nm(u)) + '</b> <span class="chip">' + cat(c) + '</span>' + diff(c.old_first, c.new_first, __('Имя')) + diff(c.old_last, c.new_last, __('Фамилия')) + diff(c.old_email, c.new_email, __('Почта')) + '<span class="muted small">' + C.fmtDate(c.created_at) + '</span></div><div class="acts">' + (act ? '<button class="btn sm" data-act="chgYes" data-id="' + c.id + __('">Одобрить</button><button class="btn sm ghost" data-act="chgNo" data-id="') + c.id + __('">Отклонить</button>') : '<span class="chip ' + st[0] + '">' + st[1] + '</span>') + '</div></div>';
     };
-    var h = '<span class="label">Панель</span><h1>Запросы на изменение данных</h1><p class="muted" style="margin:8px 0 16px;max-width:640px">Люди просят изменить имя, фамилию или почту. Видно, что именно меняется. Новая почта подтверждается письмом, это делает сам человек после вашего одобрения.</p>' +
-      '<div class="card"><h3>Ждут решения (' + pend.length + ')</h3>' + (pend.length ? pend.map(function (c) { return row(c, true); }).join('') : '<p class="muted" style="margin:8px 0 0">Новых запросов нет.</p>') + '</div>' +
-      (rest.length ? '<div class="card" style="margin-top:14px"><h3>Рассмотрены</h3>' + rest.map(function (c) { return row(c, false); }).join('') + '</div>' : '');
+    var h = __('<span class="label">Панель</span><h1>Запросы на изменение данных</h1><p class="muted" style="margin:8px 0 16px;max-width:640px">Люди просят изменить имя, фамилию или почту. Видно, что именно меняется. Новая почта подтверждается письмом, это делает сам человек после вашего одобрения.</p>') +
+      __('<div class="card"><h3>Ждут решения (') + pend.length + ')</h3>' + (pend.length ? pend.map(function (c) { return row(c, true); }).join('') : __('<p class="muted" style="margin:8px 0 0">Новых запросов нет.</p>')) + '</div>' +
+      (rest.length ? __('<div class="card" style="margin-top:14px"><h3>Рассмотрены</h3>') + rest.map(function (c) { return row(c, false); }).join('') + '</div>' : '');
     paint(shell('#/admin/changes', h));
   }
   function pageAdminRequests() {
     var rq = D.links.filter(function (l) { return l.status === 'pending'; });
-    var h = '<span class="label">Панель</span><h1>Запросы родителей</h1><div class="card" style="margin-top:18px">' + (rq.length ? rq.map(function (l) {
+    var h = __('<span class="label">Панель</span><h1>Запросы родителей</h1><div class="card" style="margin-top:18px">') + (rq.length ? rq.map(function (l) {
       var p = pById(l.parent_id), s = pById(l.student_id);
-      return '<div class="listrow"><div>Родитель <b>' + esc(nm(p)) + '</b> <span class="muted small">(' + esc(p ? p.email : '') + ')</span> просит доступ к ученику <b>' + esc(nm(s)) + '</b></div><div class="acts"><button class="btn sm" data-act="decide" data-id="' + l.id + '" data-v="approved">Подтвердить</button><button class="btn sm ghost" data-act="decide" data-id="' + l.id + '" data-v="rejected">Отклонить</button></div></div>';
-    }).join('') : '<p class="muted" style="margin:0">Новых запросов нет.</p>') + '</div>';
+      return __('<div class="listrow"><div>Родитель <b>') + esc(nm(p)) + '</b> <span class="muted small">(' + esc(p ? p.email : '') + __(')</span> просит доступ к ученику <b>') + esc(nm(s)) + '</b></div><div class="acts"><button class="btn sm" data-act="decide" data-id="' + l.id + __('" data-v="approved">Подтвердить</button><button class="btn sm ghost" data-act="decide" data-id="') + l.id + __('" data-v="rejected">Отклонить</button></div></div>');
+    }).join('') : __('<p class="muted" style="margin:0">Новых запросов нет.</p>')) + '</div>';
     var ap = D.links.filter(function (l) { return l.status === 'approved'; });
-    if (ap.length) h += '<div class="card"><h3>Подтверждённые связи</h3>' + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + '" data-v="rejected">Отозвать доступ</button></div>'; }).join('') + '</div>';
+    if (ap.length) h += __('<div class="card"><h3>Подтверждённые связи</h3>') + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + __('" data-v="rejected">Отозвать доступ</button></div>'); }).join('') + '</div>';
     paint(shell('#/admin/requests', h));
   }
   /* ---------- календарь, цели и таймер ---------- */
-  var MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  var MONTHS = [__('Январь'), __('Февраль'), __('Март'), __('Апрель'), __('Май'), __('Июнь'), __('Июль'), __('Август'), __('Сентябрь'), __('Октябрь'), __('Ноябрь'), __('Декабрь')];
   var cal = null, cdTimer = null;
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function goalDate(g) { var p = g.day.split('-'), t = (g.time || '23:59').split(':'); return new Date(+p[0], +p[1] - 1, +p[2], +t[0], +t[1], g.time ? 0 : 59); }
@@ -557,32 +558,32 @@
   function pageCalendar() {
     var uid = calView(), ro = ME.role === 'parent', goals = uid ? D.goals.filter(function (g) { return g.user_id === uid; }) : [];
     var today = ymd(new Date());
-    var h = '<span class="label">' + (ro ? 'Календарь ребёнка' : 'Планирование') + '</span><h1>Календарь</h1>';
+    var h = '<span class="label">' + (ro ? __('Календарь ребёнка') : __('Планирование')) + __('</span><h1>Календарь</h1>');
     if (ro) {
       var kids = D.links.filter(function (l) { return l.status === 'approved'; });
-      if (!kids.length) { paint(shell('#/calendar', h + '<div class="card flat"><p class="muted" style="margin:0">Календарь появится, когда доступ к ребёнку будет подтверждён.</p></div>')); return; }
-      h += '<div class="notice info" style="margin:12px 0">Только просмотр. Цели ставит сам ребёнок.</div>' + (kids.length > 1 ? '<label class="field" style="max-width:320px"><span>Ребёнок</span><select id="calchild">' + kids.map(function (l) { return '<option value="' + l.student_id + '"' + (l.student_id === cal.child ? ' selected' : '') + '>' + esc(nm(pById(l.student_id))) + '</option>'; }).join('') + '</select></label>' : '<p class="muted">' + esc(nm(pById(cal.child))) + '</p>');
-    } else h += '<p class="muted" style="margin:10px 0 18px;max-width:640px">Весь год перед глазами: выберите день и запишите цели. Для одной цели можно включить небольшой таймер обратного отсчёта.</p>';
-    h += '<div class="calwrap"><div class="calyear"><div class="calhead"><button class="btn sm ghost" data-act="calPrev" aria-label="Прошлый год">←</button><b>' + cal.y + ' год</b><button class="btn sm ghost" data-act="calNext" aria-label="Следующий год">→</button><button class="btn sm ghost" data-act="calToday">Сегодня</button></div><div class="year12">';
+      if (!kids.length) { paint(shell('#/calendar', h + __('<div class="card flat"><p class="muted" style="margin:0">Календарь появится, когда доступ к ребёнку будет подтверждён.</p></div>'))); return; }
+      h += __('<div class="notice info" style="margin:12px 0">Только просмотр. Цели ставит сам ребёнок.</div>') + (kids.length > 1 ? __('<label class="field" style="max-width:320px"><span>Ребёнок</span><select id="calchild">') + kids.map(function (l) { return '<option value="' + l.student_id + '"' + (l.student_id === cal.child ? ' selected' : '') + '>' + esc(nm(pById(l.student_id))) + '</option>'; }).join('') + '</select></label>' : '<p class="muted">' + esc(nm(pById(cal.child))) + '</p>');
+    } else h += __('<p class="muted" style="margin:10px 0 18px;max-width:640px">Весь год перед глазами: выберите день и запишите цели. Для одной цели можно включить небольшой таймер обратного отсчёта.</p>');
+    h += __('<div class="calwrap"><div class="calyear"><div class="calhead"><button class="btn sm ghost" data-act="calPrev" aria-label="Прошлый год">←</button><b>') + cal.y + __(' год</b><button class="btn sm ghost" data-act="calNext" aria-label="Следующий год">→</button><button class="btn sm ghost" data-act="calToday">Сегодня</button></div><div class="year12">');
     for (var mo = 0; mo < 12; mo++) {
       var lead = (new Date(cal.y, mo, 1).getDay() + 6) % 7, days = new Date(cal.y, mo + 1, 0).getDate();
-      h += '<div class="card mini' + (today.slice(0, 7) === cal.y + '-' + ('0' + (mo + 1)).slice(-2) ? ' curm' : '') + '"><b class="mname">' + MONTHS[mo] + '</b><div class="calgrid">' + ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('');
+      h += '<div class="card mini' + (today.slice(0, 7) === cal.y + '-' + ('0' + (mo + 1)).slice(-2) ? ' curm' : '') + '"><b class="mname">' + MONTHS[mo] + '</b><div class="calgrid">' + [__('Пн'), __('Вт'), __('Ср'), __('Чт'), __('Пт'), __('Сб'), __('Вс')].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('');
       for (var i = 0; i < lead; i++) h += '<span></span>';
       for (var d = 1; d <= days; d++) {
         var key = cal.y + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2), gs = goals.filter(function (g) { return g.day === key; });
         var open = gs.filter(function (g) { return !g.done; }).length;
-        h += '<button class="cd-day' + (key === today ? ' today' : '') + (key === cal.sel ? ' sel' : '') + '" data-act="calSel" data-d="' + key + '" title="' + (gs.length ? gs.length + ' цел.' : '') + '">' + d + (gs.length ? '<i class="' + (open ? 'dot' : 'dot done') + '"></i>' : '') + '</button>';
+        h += '<button class="cd-day' + (key === today ? ' today' : '') + (key === cal.sel ? ' sel' : '') + '" data-act="calSel" data-d="' + key + '" title="' + (gs.length ? gs.length + __(' цел.') : '') + '">' + d + (gs.length ? '<i class="' + (open ? 'dot' : 'dot done') + '"></i>' : '') + '</button>';
       }
       h += '</div></div>';
     }
     h += '</div></div>';
     var sg = goals.filter(function (g) { return g.day === cal.sel; }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; }), sd = new Date(cal.sel + 'T00:00:00');
-    h += '<div class="card"><h3>' + sd.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) + '</h3><div style="margin-top:10px">' +
+    h += '<div class="card"><h3>' + sd.toLocaleDateString(I18N.loc, { weekday: 'long', day: 'numeric', month: 'long' }) + '</h3><div style="margin-top:10px">' +
       (sg.length ? sg.map(function (g) {
         return '<div class="goal' + (g.done ? ' done' : '') + '"><label class="goalmain">' + (ro ? '<span class="gb">' + (g.done ? '✓' : '○') + '</span>' : '<input type="checkbox" data-act="goalDone" data-id="' + g.id + '"' + (g.done ? ' checked' : '') + '>') + '<span><b>' + (g.time ? esc(g.time) + ' ' : '') + '</b>' + esc(g.text) + '</span></label>' +
-          (ro ? '' : '<span class="acts">' + (g.timer ? '<button class="btn sm" data-act="goalTimer" data-id="">Таймер включён</button>' : (g.done ? '' : '<button class="btn sm ghost" data-act="goalTimer" data-id="' + g.id + '">Таймер</button>')) + '<button class="btn sm ghost" data-act="goalDel" data-id="' + g.id + '" aria-label="Удалить цель">Удалить</button></span>') + '</div>';
-      }).join('') : '<p class="muted" style="margin:0">На этот день целей нет.</p>') + '</div>';
-    if (!ro) h += '<form data-form="goal" class="goalform"><div id="msg4"></div><label class="field"><span>Новая цель на этот день</span><input name="text" required maxlength="300" placeholder="Например: пройти тест по теме 3"></label><div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Время (необязательно)</span><input type="time" name="time"></label><button class="btn" type="submit">Добавить цель</button></div></form>';
+          (ro ? '' : '<span class="acts">' + (g.timer ? __('<button class="btn sm" data-act="goalTimer" data-id="">Таймер включён</button>') : (g.done ? '' : '<button class="btn sm ghost" data-act="goalTimer" data-id="' + g.id + __('">Таймер</button>'))) + '<button class="btn sm ghost" data-act="goalDel" data-id="' + g.id + __('" aria-label="Удалить цель">Удалить</button></span>')) + '</div>';
+      }).join('') : __('<p class="muted" style="margin:0">На этот день целей нет.</p>')) + '</div>';
+    if (!ro) h += __('<form data-form="goal" class="goalform"><div id="msg4"></div><label class="field"><span>Новая цель на этот день</span><input name="text" required maxlength="300" placeholder="Например: пройти тест по теме 3"></label><div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Время (необязательно)</span><input type="time" name="time"></label><button class="btn" type="submit">Добавить цель</button></div></form>');
     h += '</div></div>';
     paint(shell('#/calendar', h));
   }
@@ -590,13 +591,13 @@
   function cdGoal() { return D && ME && ME.role !== 'parent' ? D.goals.filter(function (g) { return g.user_id === ME.id && g.timer && !g.done; })[0] : null; }
   function cdText(g) {
     var ms = goalDate(g).getTime() - Date.now();
-    if (ms <= 0) return 'время пришло';
+    if (ms <= 0) return __('время пришло');
     var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60, z = function (x) { return (x < 10 ? '0' : '') + x; };
-    return (d ? d + ' д ' : '') + z(hh) + ':' + z(mm) + ':' + z(ss);
+    return (d ? d + __(' д ') : '') + z(hh) + ':' + z(mm) + ':' + z(ss);
   }
   function cdHtml() {
     var g = cdGoal(); if (!g) return '';
-    return '<div class="cdbox"><span class="cdl">До цели</span><b class="cdt" id="cdt">' + cdText(g) + '</b><span class="cdg">' + esc(g.text.length > 38 ? g.text.slice(0, 38) + '…' : g.text) + '</span><button class="cdx" data-act="goalTimer" data-id="" aria-label="Выключить таймер" title="Выключить таймер">×</button></div>';
+    return __('<div class="cdbox"><span class="cdl">До цели</span><b class="cdt" id="cdt">') + cdText(g) + '</b><span class="cdg">' + esc(g.text.length > 38 ? g.text.slice(0, 38) + '…' : g.text) + __('</span><button class="cdx" data-act="goalTimer" data-id="" aria-label="Выключить таймер" title="Выключить таймер">×</button></div>');
   }
   function cdStart() {
     clearInterval(cdTimer);
@@ -613,8 +614,8 @@
   function onLeave() { if (exitAway) return; var t = exitTarget(); if (!t) return; exitAway = true; t.set(t.get() + 1); }
   function onBack() {
     if (!exitAway) return; exitAway = false; var t = exitTarget(); if (!t) return; var n = t.get();
-    if (n >= EXIT_LIMIT) { toast('Вы вышли со страницы второй раз. Работа завершена, решённые ответы засчитаны.'); t.end(); return; }
-    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = '<div class="card mdlg-in" role="alertdialog"><h3>Вы вышли со страницы</h3><p>Это первое предупреждение. Если выйти ещё раз, работа завершится сама, а решённые вопросы будут засчитаны.</p><div class="row" style="margin-top:14px"><button class="btn">Понятно</button></div></div>';
+    if (n >= EXIT_LIMIT) { toast(__('Вы вышли со страницы второй раз. Работа завершена, решённые ответы засчитаны.')); t.end(); return; }
+    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = __('<div class="card mdlg-in" role="alertdialog"><h3>Вы вышли со страницы</h3><p>Это первое предупреждение. Если выйти ещё раз, работа завершится сама, а решённые вопросы будут засчитаны.</p><div class="row" style="margin-top:14px"><button class="btn">Понятно</button></div></div>');
     document.body.appendChild(o); o.querySelector('button').onclick = function () { o.remove(); };
   }
   document.addEventListener('visibilitychange', function () { document.hidden ? onLeave() : onBack(); });
@@ -627,29 +628,29 @@
   function exById(id) { return D.exams.filter(function (e) { return e.id === id; })[0]; }
   function exAtt(eid, uid) { return D.examAttempts.filter(function (a) { return a.exam_id === eid && a.user_id === uid; })[0]; }
   function exDone(eid, uid) { return D.examDone.some(function (a) { return a.exam_id === eid && a.user_id === uid; }); }
-  function exWhen(e) { return new Date(e.exam_date + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + (e.exam_time ? ', ' + e.exam_time : ''); }
+  function exWhen(e) { return new Date(e.exam_date + 'T00:00:00').toLocaleDateString(I18N.loc, { day: 'numeric', month: 'long' }) + (e.exam_time ? ', ' + e.exam_time : ''); }
   function myExamGroups() { return D.groups.map(function (g) { return g.id; }); }
   function pageExams() {
     var staff = isStaff(), ex = D.exams.slice().sort(function (a, b) { return a.exam_date < b.exam_date ? 1 : -1; });
-    var h = '<span class="label">' + (staff ? 'Работа учителя' : 'Проверка знаний') + '</span><h1>Экзамены</h1>';
-    if (staff) h += '<div class="row" style="margin:14px 0"><a class="btn" href="#/exam/new">Создать экзамен</a><a class="btn ghost" href="#/journal">Журнал</a></div>';
-    else h += '<p class="muted" style="margin:10px 0 18px;max-width:640px">Экзамены, которые назначил учитель вашей группы. Результат появляется после того, как учитель его опубликует.</p><div class="row" style="margin-bottom:14px"><a class="btn ghost" href="#/journal">Журнал группы</a></div>';
-    if (!ex.length) h += '<div class="card flat"><p class="muted" style="margin:0">Пока экзаменов нет.</p></div>';
+    var h = '<span class="label">' + (staff ? __('Работа учителя') : __('Проверка знаний')) + __('</span><h1>Экзамены</h1>');
+    if (staff) h += __('<div class="row" style="margin:14px 0"><a class="btn" href="#/exam/new">Создать экзамен</a><a class="btn ghost" href="#/journal">Журнал</a></div>');
+    else h += __('<p class="muted" style="margin:10px 0 18px;max-width:640px">Экзамены, которые назначил учитель вашей группы. Результат появляется после того, как учитель его опубликует.</p><div class="row" style="margin-bottom:14px"><a class="btn ghost" href="#/journal">Журнал группы</a></div>');
+    if (!ex.length) h += __('<div class="card flat"><p class="muted" style="margin:0">Пока экзаменов нет.</p></div>');
     ex.forEach(function (e) {
       var body = '', acts = '';
       if (staff) {
         var n = D.examDone.filter(function (a) { return a.exam_id === e.id; }).length, total = D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; }).length;
-        body = '<span class="chip ' + (e.published ? 'ok' : 'warn') + '">' + (e.published ? 'опубликован' : 'не опубликован') + '</span> <span class="muted small">Сдали: ' + n + ' из ' + total + ' · группа ' + esc(gName(e.group_id)) + '</span>';
-        acts = '<a class="btn sm ghost" href="#/exam/' + e.id + '/results">Результаты</a>' + (e.published ? '' : '<a class="btn sm ghost" href="#/exam/' + e.id + '/edit">Изменить</a><button class="btn sm" data-act="exPublish" data-id="' + e.id + '">Опубликовать</button>') + '<button class="btn sm ghost" data-act="exDel" data-id="' + e.id + '">Удалить</button>';
+        body = '<span class="chip ' + (e.published ? 'ok' : 'warn') + '">' + (e.published ? __('опубликован') : __('не опубликован')) + __('</span> <span class="muted small">Сдали: ') + n + __(' из ') + total + __(' · группа ') + esc(gName(e.group_id)) + '</span>';
+        acts = '<a class="btn sm ghost" href="#/exam/' + e.id + __('/results">Результаты</a>') + (e.published ? '' : '<a class="btn sm ghost" href="#/exam/' + e.id + __('/edit">Изменить</a><button class="btn sm" data-act="exPublish" data-id="') + e.id + __('">Опубликовать</button>')) + '<button class="btn sm ghost" data-act="exDel" data-id="' + e.id + __('">Удалить</button>');
       } else {
         var uid = ME.role === 'parent' ? (D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; }).filter(function (sid) { var s = pById(sid); return s && s.group_id === e.group_id; })[0]) : ME.id, at = uid && exAtt(e.id, uid);
-        if (at) { body = pcChip(at.score / at.total * 100) + ' <span class="muted small">' + at.score + ' из ' + at.total + '</span>'; acts = '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + uid + '">Открыть</a>'; }
-        else if (uid && exDone(e.id, uid)) body = '<span class="chip warn">Сдан, результат ещё не опубликован</span>';
-        else if (e.published) body = '<span class="chip">Закрыт</span>';
-        else if (ME.role === 'student') { body = '<span class="chip brand">Можно сдавать</span>'; acts = '<button class="btn sm" data-act="exStart" data-id="' + e.id + '">Сдать экзамен</button>'; }
-        else body = '<span class="chip">Ребёнок ещё не сдал</span>';
+        if (at) { body = pcChip(at.score / at.total * 100) + ' <span class="muted small">' + at.score + __(' из ') + at.total + '</span>'; acts = '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + uid + __('">Открыть</a>'); }
+        else if (uid && exDone(e.id, uid)) body = __('<span class="chip warn">Сдан, результат ещё не опубликован</span>');
+        else if (e.published) body = __('<span class="chip">Закрыт</span>');
+        else if (ME.role === 'student') { body = __('<span class="chip brand">Можно сдавать</span>'); acts = '<button class="btn sm" data-act="exStart" data-id="' + e.id + __('">Сдать экзамен</button>'); }
+        else body = __('<span class="chip">Ребёнок ещё не сдал</span>');
       }
-      h += '<div class="card" style="margin-top:12px"><div class="listrow" style="padding:0;border:0"><div class="nm"><b>' + esc(e.title) + '</b><div class="muted small">' + exWhen(e) + ' · ' + e.minutes + ' мин · ' + e.n_closed + ' закрытых, ' + e.n_open + ' открытых</div></div><div class="acts">' + acts + '</div></div><div style="margin-top:8px">' + body + '</div></div>';
+      h += '<div class="card" style="margin-top:12px"><div class="listrow" style="padding:0;border:0"><div class="nm"><b>' + esc(e.title) + '</b><div class="muted small">' + exWhen(e) + ' · ' + e.minutes + __(' мин · ') + e.n_closed + __(' закрытых, ') + e.n_open + __(' открытых</div></div><div class="acts">') + acts + '</div></div><div style="margin-top:8px">' + body + '</div></div>';
     });
     paint(shell('#/exams', h));
   }
@@ -660,15 +661,15 @@
     var e = id ? exById(id) : null; if (id && (!e || e.published)) return go('#/exams');
     var draw = function (key) {
       var groups = ME.role === 'admin' ? D.groups : D.groups.filter(function (g) { return myExamGroups().indexOf(g.id) >= 0; });
-      var h = '<span class="label">Экзамены</span><h1>' + (e ? 'Изменить экзамен' : 'Новый экзамен') + '</h1><div class="card" style="margin-top:16px;max-width:760px"><div id="msg6"></div><form data-form="exam" data-id="' + (e ? e.id : '') + '">' +
-        '<label class="field"><span>Группа</span><select name="group_id" required>' + groups.map(function (g) { return '<option value="' + g.id + '"' + (e && e.group_id === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></label>' +
-        '<label class="field"><span>Название</span><input name="title" required maxlength="120" value="' + esc(e ? e.title : '') + '" placeholder="Например: Контрольная 1, строение атома"></label>' +
-        '<div class="row"><label class="field" style="flex:1;min-width:150px"><span>Дата</span><input type="date" name="exam_date" required value="' + (e ? e.exam_date : '') + '"></label><label class="field" style="flex:1;min-width:120px"><span>Время</span><input type="time" name="exam_time" value="' + (e ? e.exam_time : '') + '"></label><label class="field" style="flex:1;min-width:120px"><span>Минут на решение</span><input type="number" name="minutes" min="5" max="300" value="' + (e ? e.minutes : 60) + '"></label></div>' +
-        '<label class="field"><span>Ссылка на PDF с вопросами (необязательно)</span><input name="pdf_url" maxlength="500" value="' + esc(e ? e.pdf_url : '') + '" placeholder="https://…"></label>' +
-        '<label class="field"><span>Ответы на закрытые вопросы по порядку</span><input name="closed" value="' + esc(key.closed.join(' ')) + '" placeholder="A B C D A … или 1-A 2-C 3-B"></label>' +
-        '<label class="field"><span>Ответы на открытые вопросы: по одному вопросу в строке, допустимые варианты через «;»</span><textarea name="open" rows="5" placeholder="3\n1s2 2s2 2p6; 1s²2s²2p⁶">' + esc(key.open.map(function (a) { return a.join('; '); }).join('\n')) + '</textarea></label>' +
-        '<p class="muted small">Ключ ответов видят только учитель и администратор. Каждый вопрос стоит 1 балл. Ученик вводит ответы на сайте, PDF он открывает по ссылке.</p>' +
-        '<div class="row" style="margin-top:12px"><button class="btn" type="submit">Сохранить</button><a class="btn ghost" href="#/exams">Отмена</a></div></form></div>';
+      var h = __('<span class="label">Экзамены</span><h1>') + (e ? __('Изменить экзамен') : __('Новый экзамен')) + '</h1><div class="card" style="margin-top:16px;max-width:760px"><div id="msg6"></div><form data-form="exam" data-id="' + (e ? e.id : '') + '">' +
+        __('<label class="field"><span>Группа</span><select name="group_id" required>') + groups.map(function (g) { return '<option value="' + g.id + '"' + (e && e.group_id === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></label>' +
+        __('<label class="field"><span>Название</span><input name="title" required maxlength="120" value="') + esc(e ? e.title : '') + __('" placeholder="Например: Контрольная 1, строение атома"></label>') +
+        __('<div class="row"><label class="field" style="flex:1;min-width:150px"><span>Дата</span><input type="date" name="exam_date" required value="') + (e ? e.exam_date : '') + __('"></label><label class="field" style="flex:1;min-width:120px"><span>Время</span><input type="time" name="exam_time" value="') + (e ? e.exam_time : '') + __('"></label><label class="field" style="flex:1;min-width:120px"><span>Минут на решение</span><input type="number" name="minutes" min="5" max="300" value="') + (e ? e.minutes : 60) + '"></label></div>' +
+        __('<label class="field"><span>Ссылка на PDF с вопросами (необязательно)</span><input name="pdf_url" maxlength="500" value="') + esc(e ? e.pdf_url : '') + '" placeholder="https://…"></label>' +
+        __('<label class="field"><span>Ответы на закрытые вопросы по порядку</span><input name="closed" value="') + esc(key.closed.join(' ')) + __('" placeholder="A B C D A … или 1-A 2-C 3-B"></label>') +
+        __('<label class="field"><span>Ответы на открытые вопросы: по одному вопросу в строке, допустимые варианты через «;»</span><textarea name="open" rows="5" placeholder="3\n1s2 2s2 2p6; 1s²2s²2p⁶">') + esc(key.open.map(function (a) { return a.join('; '); }).join('\n')) + '</textarea></label>' +
+        __('<p class="muted small">Ключ ответов видят только учитель и администратор. Каждый вопрос стоит 1 балл. Ученик вводит ответы на сайте, PDF он открывает по ссылке.</p>') +
+        __('<div class="row" style="margin-top:12px"><button class="btn" type="submit">Сохранить</button><a class="btn ghost" href="#/exams">Отмена</a></div></form></div>');
       paint(shell('#/exams', h));
     };
     if (e) API.getExamKey(e.id).then(draw).catch(fail); else draw({ closed: [], open: [] });
@@ -679,11 +680,11 @@
     var k = 'cheminy_ex_' + ME.id + '_' + id, saved = null; try { saved = JSON.parse(localStorage.getItem(k)); } catch (x) {}
     if (!exRun || exRun.id !== id) exRun = saved || { id: id, started: new Date().toISOString(), limit: e.minutes, c: [], o: [] };
     var save = function () { try { localStorage.setItem(k, JSON.stringify(exRun)); } catch (x) {} }; save();
-    var h = '<span class="label">Экзамен</span><h1>' + esc(e.title) + '</h1><div class="notice info" style="margin:12px 0">Осталось: <b id="extl" class="timer"></b>. Ответы сохраняются на этом устройстве. По окончании времени экзамен сдаётся сам.</div>' +
-      (e.pdf_url ? '<p><a class="btn ghost" target="_blank" rel="noopener" href="' + esc(e.pdf_url) + '">Открыть PDF с вопросами</a></p>' : '<p class="muted">Вопросы выдаёт учитель.</p>') + '<form data-form="exsubmit" data-id="' + id + '" class="card" style="margin-top:14px">';
-    if (e.n_closed) { h += '<h3>Закрытые вопросы</h3><div class="exgrid">'; for (var i = 0; i < e.n_closed; i++) h += '<label class="exq"><b>' + (i + 1) + '</b><select data-exc="' + i + '"><option value="">—</option>' + 'ABCDE'.split('').map(function (L) { return '<option' + (exRun.c[i] === L ? ' selected' : '') + '>' + L + '</option>'; }).join('') + '</select></label>'; h += '</div>'; }
-    if (e.n_open) { h += '<h3 style="margin-top:18px">Открытые вопросы</h3>'; for (var j = 0; j < e.n_open; j++) h += '<label class="field"><span>Вопрос ' + (e.n_closed + j + 1) + '</span><input data-exo="' + j + '" value="' + esc(exRun.o[j] || '') + '" maxlength="200" autocomplete="off"></label>'; }
-    h += '<div class="row" style="margin-top:16px"><button class="btn" type="submit">Сдать экзамен</button></div></form>';
+    var h = __('<span class="label">Экзамен</span><h1>') + esc(e.title) + __('</h1><div class="notice info" style="margin:12px 0">Осталось: <b id="extl" class="timer"></b>. Ответы сохраняются на этом устройстве. По окончании времени экзамен сдаётся сам.</div>') +
+      (e.pdf_url ? '<p><a class="btn ghost" target="_blank" rel="noopener" href="' + esc(e.pdf_url) + __('">Открыть PDF с вопросами</a></p>') : __('<p class="muted">Вопросы выдаёт учитель.</p>')) + '<form data-form="exsubmit" data-id="' + id + '" class="card" style="margin-top:14px">';
+    if (e.n_closed) { h += __('<h3>Закрытые вопросы</h3><div class="exgrid">'); for (var i = 0; i < e.n_closed; i++) h += '<label class="exq"><b>' + (i + 1) + '</b><select data-exc="' + i + '"><option value="">—</option>' + 'ABCDE'.split('').map(function (L) { return '<option' + (exRun.c[i] === L ? ' selected' : '') + '>' + L + '</option>'; }).join('') + '</select></label>'; h += '</div>'; }
+    if (e.n_open) { h += __('<h3 style="margin-top:18px">Открытые вопросы</h3>'); for (var j = 0; j < e.n_open; j++) h += __('<label class="field"><span>Вопрос ') + (e.n_closed + j + 1) + '</span><input data-exo="' + j + '" value="' + esc(exRun.o[j] || '') + '" maxlength="200" autocomplete="off"></label>'; }
+    h += __('<div class="row" style="margin-top:16px"><button class="btn" type="submit">Сдать экзамен</button></div></form>');
     paint(shell('#/exams', h));
     var tick = function () { var t = document.getElementById('extl'); if (!t) { clearInterval(exTimer); return; } var s = exTimeLeft(); t.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); if (s <= 0) { clearInterval(exTimer); exFinish(id); } };
     clearInterval(exTimer); exTimer = setInterval(tick, 1000); tick();
@@ -694,42 +695,42 @@
     document.querySelectorAll('[data-exc]').forEach(function (x) { r.c[+x.dataset.exc] = x.value; }); document.querySelectorAll('[data-exo]').forEach(function (x) { r.o[+x.dataset.exo] = x.value; });
     for (i = 0; i < e.n_closed; i++) c.push(r.c[i] || ''); for (i = 0; i < e.n_open; i++) o.push(r.o[i] || '');
     clearInterval(exTimer);
-    API.submitExam(id, { c: c, o: o, left: !!left, exits: r.exits || 0 }, r.started).then(function () { try { localStorage.removeItem('cheminy_ex_' + ME.id + '_' + id); } catch (x) {} exRun = null; return refresh(); }).then(function () { go('#/exams'); toast('Экзамен сдан. Результат появится после публикации.'); }).catch(fail);
+    API.submitExam(id, { c: c, o: o, left: !!left, exits: r.exits || 0 }, r.started).then(function () { try { localStorage.removeItem('cheminy_ex_' + ME.id + '_' + id); } catch (x) {} exRun = null; return refresh(); }).then(function () { go('#/exams'); toast(__('Экзамен сдан. Результат появится после публикации.')); }).catch(fail);
   }
   function pageExamResults(id) {
     if (!isStaff()) return go('#/'); var e = exById(id); if (!e) return go('#/exams');
     var sts = D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; });
-    var h = '<span class="label">Результаты</span><h1>' + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + ' · группа ' + esc(gName(e.group_id)) + ' · ' + (e.published ? 'опубликован' : 'не опубликован') + '</p>' + (e.published ? '' : '<div class="row" style="margin:14px 0"><a class="btn ghost" href="#/exam/' + e.id + '/edit">Изменить ключ ответов</a><button class="btn" data-act="exRegrade" data-id="' + e.id + '">Перепроверить все работы</button></div><p class="muted small">Откройте работу ученика, чтобы засчитать или снять балл вручную. После публикации ключ менять нельзя, но ручные правки остаются доступны.</p>') + '<div class="card" style="margin-top:16px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Результат</th><th></th></tr></thead><tbody>' +
-      sts.map(function (s) { var a = exAtt(e.id, s.id); return '<tr><td>' + esc(nm(s)) + '</td><td>' + (a ? pcChip(a.score / a.total * 100) + ' <span class="muted small">' + a.score + ' из ' + a.total + '</span>' : '<span class="muted">не сдал(а)</span>') + (a && a.answers && a.answers.left ? ' <span class="chip warn">вышел во время экзамена</span>' : '') + '</td><td>' + (a ? '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + s.id + '">Открыть</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    var h = __('<span class="label">Результаты</span><h1>') + esc(e.title) + '</h1><p class="muted">' + exWhen(e) + __(' · группа ') + esc(gName(e.group_id)) + ' · ' + (e.published ? __('опубликован') : __('не опубликован')) + '</p>' + (e.published ? '' : '<div class="row" style="margin:14px 0"><a class="btn ghost" href="#/exam/' + e.id + __('/edit">Изменить ключ ответов</a><button class="btn" data-act="exRegrade" data-id="') + e.id + __('">Перепроверить все работы</button></div><p class="muted small">Откройте работу ученика, чтобы засчитать или снять балл вручную. После публикации ключ менять нельзя, но ручные правки остаются доступны.</p>')) + __('<div class="card" style="margin-top:16px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Результат</th><th></th></tr></thead><tbody>') +
+      sts.map(function (s) { var a = exAtt(e.id, s.id); return '<tr><td>' + esc(nm(s)) + '</td><td>' + (a ? pcChip(a.score / a.total * 100) + ' <span class="muted small">' + a.score + __(' из ') + a.total + '</span>' : __('<span class="muted">не сдал(а)</span>')) + (a && a.answers && a.answers.left ? __(' <span class="chip warn">вышел во время экзамена</span>') : '') + '</td><td>' + (a ? '<a class="btn sm ghost" href="#/exam/' + e.id + '/review/' + s.id + __('">Открыть</a>') : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     paint(shell('#/exams', h));
   }
   function pageExamReview(id, uid) {
     var e = exById(id), a = e && exAtt(id, uid), s = pById(uid) || {}; if (!e || !a || !a.detail) return go('#/exams');
     var staff = isStaff(), p = a.score / a.total * 100;
-    var h = '<span class="label">Разбор экзамена</span><h1>' + esc(e.title) + '</h1><p class="muted">' + esc(nm(s)) + ' · начал(а): ' + new Date(a.started_at).toLocaleString('ru-RU') + ' · закончил(а): ' + new Date(a.finished_at).toLocaleString('ru-RU') + ' · потрачено: ' + TS.fmtDur(Math.round((new Date(a.finished_at) - new Date(a.started_at)) / 1000)) + '</p>' +
-      '<div class="card" style="margin-top:14px">' + (a.answers && a.answers.left ? '<div class="notice warn" style="margin-bottom:10px">Вышел(а) во время экзамена: работа завершена автоматически, решённые ответы засчитаны.</div>' : '') + pcChip(p) + ' <b style="margin-left:8px">' + a.score + ' из ' + a.total + '</b><div class="resqs" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px">' + a.detail.map(function (d, i) { return '<span class="resq ' + (d.ok ? 'ok' : (d.given ? 'no' : 'skip')) + '">' + (i + 1) + '</span>'; }).join('') + '</div></div><div class="card" style="margin-top:12px"><div class="tblwrap"><table class="tbl"><thead><tr><th>№</th><th>Ответ</th><th>Верный ответ</th><th></th></tr></thead><tbody>' +
-      a.detail.map(function (d, i) { return '<tr><td>' + (i + 1) + '</td><td>' + (d.given ? esc(d.given) : '<span class="muted">нет ответа</span>') + '</td><td>' + esc(d.correct) + '</td><td>' + (staff ? '<button class="btn sm ghost" data-act="exItem" data-a="' + a.id + '" data-i="' + i + '" data-v="' + (d.ok ? 0 : 1) + '">' + (d.ok ? 'Снять балл' : 'Засчитать') + '</button> ' : '') + '<span class="chip ' + (d.ok ? 'ok' : 'bad') + '">' + (d.ok ? 'верно' : 'ошибка') + '</span></td></tr>'; }).join('') + '</tbody></table></div></div><div class="row" style="margin-top:14px">' + (staff ? '<button class="btn ghost" data-act="exRegrade" data-id="' + e.id + '" data-a="' + a.id + '">Перепроверить по ключу</button>' : '') + '<a class="btn ghost" href="javascript:history.back()">Назад</a></div>';
+    var h = __('<span class="label">Разбор экзамена</span><h1>') + esc(e.title) + '</h1><p class="muted">' + esc(nm(s)) + __(' · начал(а): ') + new Date(a.started_at).toLocaleString(I18N.loc) + __(' · закончил(а): ') + new Date(a.finished_at).toLocaleString(I18N.loc) + __(' · потрачено: ') + TS.fmtDur(Math.round((new Date(a.finished_at) - new Date(a.started_at)) / 1000)) + '</p>' +
+      '<div class="card" style="margin-top:14px">' + (a.answers && a.answers.left ? __('<div class="notice warn" style="margin-bottom:10px">Вышел(а) во время экзамена: работа завершена автоматически, решённые ответы засчитаны.</div>') : '') + pcChip(p) + ' <b style="margin-left:8px">' + a.score + __(' из ') + a.total + '</b><div class="resqs" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px">' + a.detail.map(function (d, i) { return '<span class="resq ' + (d.ok ? 'ok' : (d.given ? 'no' : 'skip')) + '">' + (i + 1) + '</span>'; }).join('') + __('</div></div><div class="card" style="margin-top:12px"><div class="tblwrap"><table class="tbl"><thead><tr><th>№</th><th>Ответ</th><th>Верный ответ</th><th></th></tr></thead><tbody>') +
+      a.detail.map(function (d, i) { return '<tr><td>' + (i + 1) + '</td><td>' + (d.given ? esc(d.given) : __('<span class="muted">нет ответа</span>')) + '</td><td>' + esc(d.correct) + '</td><td>' + (staff ? '<button class="btn sm ghost" data-act="exItem" data-a="' + a.id + '" data-i="' + i + '" data-v="' + (d.ok ? 0 : 1) + '">' + (d.ok ? __('Снять балл') : __('Засчитать')) + '</button> ' : '') + '<span class="chip ' + (d.ok ? 'ok' : 'bad') + '">' + (d.ok ? __('верно') : __('ошибка')) + '</span></td></tr>'; }).join('') + '</tbody></table></div></div><div class="row" style="margin-top:14px">' + (staff ? '<button class="btn ghost" data-act="exRegrade" data-id="' + e.id + '" data-a="' + a.id + __('">Перепроверить по ключу</button>') : '') + __('<a class="btn ghost" href="javascript:history.back()">Назад</a></div>');
     paint(shell('#/exams', h));
   }
   var jgroup = null;
   function pageJournal() {
     var staff = isStaff(), gids = staff ? D.groups.map(function (g) { return g.id; }) : D.exams.map(function (e) { return e.group_id; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
-    if (!gids.length) { paint(shell('#/journal', '<h1>Журнал</h1><div class="card flat" style="margin-top:14px"><p class="muted" style="margin:0">Журнал появится, когда у группы будут экзамены.</p></div>')); return; }
+    if (!gids.length) { paint(shell('#/journal', __('<h1>Журнал</h1><div class="card flat" style="margin-top:14px"><p class="muted" style="margin:0">Журнал появится, когда у группы будут экзамены.</p></div>'))); return; }
     if (gids.indexOf(jgroup) < 0) jgroup = gids[0];
     var exs = D.exams.filter(function (e) { return e.group_id === jgroup; }).sort(function (a, b) { return a.exam_date < b.exam_date ? -1 : 1; }), rows = {}, order = [];
     var add = function (id, name) { if (!rows[id]) { rows[id] = name; order.push(id); } };
     D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === jgroup; }).forEach(function (p) { add(p.id, nm(p)); });
     D.journal.forEach(function (j) { if (j.group_id === jgroup || !j.group_id) add(j.user_id, j.name || '—'); });
     order.sort(function (a, b) { return rows[a] < rows[b] ? -1 : 1; });
-    var h = '<span class="label">Группа ' + esc(gName(jgroup)) + '</span><h1>Журнал</h1><p class="muted" style="margin:8px 0 14px">Здесь показаны только проценты. Цвет: от 86% зелёный, 66–85,9% жёлтый, 30–65,9% красный, ниже 30% серый.</p>';
-    if (gids.length > 1) h += '<label class="field" style="max-width:280px"><span>Группа</span><select id="jgsel">' + gids.map(function (g) { return '<option value="' + g + '"' + (g === jgroup ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
-    if (!exs.length) h += '<div class="card flat"><p class="muted" style="margin:0">В этой группе ещё нет экзаменов.</p></div>';
-    else h += '<div class="card"><div class="tblwrap"><table class="tbl jt"><thead><tr><th>Ученик</th>' + exs.map(function (e) { return '<th>' + esc(e.title) + '<div class="muted small">' + new Date(e.exam_date + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + '</div></th>'; }).join('') + '</tr></thead><tbody>' +
+    var h = __('<span class="label">Группа ') + esc(gName(jgroup)) + __('</span><h1>Журнал</h1><p class="muted" style="margin:8px 0 14px">Здесь показаны только проценты. Цвет: от 86% зелёный, 66–85,9% жёлтый, 30–65,9% красный, ниже 30% серый.</p>');
+    if (gids.length > 1) h += __('<label class="field" style="max-width:280px"><span>Группа</span><select id="jgsel">') + gids.map(function (g) { return '<option value="' + g + '"' + (g === jgroup ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
+    if (!exs.length) h += __('<div class="card flat"><p class="muted" style="margin:0">В этой группе ещё нет экзаменов.</p></div>');
+    else h += __('<div class="card"><div class="tblwrap"><table class="tbl jt"><thead><tr><th>Ученик</th>') + exs.map(function (e) { return '<th>' + esc(e.title) + '<div class="muted small">' + new Date(e.exam_date + 'T00:00:00').toLocaleDateString(I18N.loc, { day: 'numeric', month: 'short' }) + '</div></th>'; }).join('') + '</tr></thead><tbody>' +
       order.map(function (id) {
-        return '<tr' + (id === ME.id ? ' class="me"' : '') + '><td>' + esc(rows[id]) + (id === ME.id ? ' <span class="muted small">(вы)</span>' : '') + '</td>' + exs.map(function (e) {
+        return '<tr' + (id === ME.id ? ' class="me"' : '') + '><td>' + esc(rows[id]) + (id === ME.id ? __(' <span class="muted small">(вы)</span>') : '') + '</td>' + exs.map(function (e) {
           var j = D.journal.filter(function (x) { return x.exam_id === e.id && x.user_id === id; })[0], at = exAtt(e.id, id), kids = ME.role === 'parent' ? D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; }) : [], mine = id === ME.id || kids.indexOf(id) >= 0;
-          var pct = at ? at.score / at.total * 100 : (j ? j.pct : null), cell = pct == null ? (exDone(e.id, id) ? '<span class="muted small">сдан</span>' : '<span class="muted">—</span>') : pcChip(pct);
-          if ((staff || mine) && at) cell += ' <a class="small" href="#/exam/' + e.id + '/review/' + id + '">Открыть</a>';
+          var pct = at ? at.score / at.total * 100 : (j ? j.pct : null), cell = pct == null ? (exDone(e.id, id) ? __('<span class="muted small">сдан</span>') : '<span class="muted">—</span>') : pcChip(pct);
+          if ((staff || mine) && at) cell += ' <a class="small" href="#/exam/' + e.id + '/review/' + id + __('">Открыть</a>');
           return '<td>' + cell + '</td>';
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
@@ -739,36 +740,36 @@
   /* ---------- группа: участники и чат ---------- */
   var grp = { gid: null, tab: 'members', members: [], chat: { messages: [], mutes: [] }, timer: null, prefill: '' };
   function isOnline(p) { return p.last_seen && Date.now() - new Date(p.last_seen).getTime() < 5 * 60000; }
-  function onChip(p) { return p.last_seen ? '<span class="chip ' + (isOnline(p) ? 'ok' : '') + '">' + (isOnline(p) ? 'Онлайн' : 'Офлайн') + '</span>' : ''; }
+  function onChip(p) { return p.last_seen ? '<span class="chip ' + (isOnline(p) ? 'ok' : '') + '">' + (isOnline(p) ? __('Онлайн') : __('Офлайн')) + '</span>' : ''; }
   function rulesKey() { return 'cheminy_chatrules_' + ME.id; }
   function rulesOk() { try { return localStorage.getItem(rulesKey()) === '1'; } catch (e) { return false; } }
   function groupIds() { return isStaff() ? D.groups.map(function (g) { return g.id; }) : (ME.group_id ? [ME.group_id] : []); }
   function pageGroup() {
     if (ME.role === 'parent') return go('#/');
     var ids = groupIds();
-    if (!ids.length) { paint(shell('#/group', '<h1>Группа</h1><div class="card flat" style="margin-top:14px"><p class="muted" style="margin:0">Раздел появится, когда администратор добавит вас в группу.</p></div>')); return; }
+    if (!ids.length) { paint(shell('#/group', __('<h1>Группа</h1><div class="card flat" style="margin-top:14px"><p class="muted" style="margin:0">Раздел появится, когда администратор добавит вас в группу.</p></div>'))); return; }
     if (ids.indexOf(grp.gid) < 0) grp.gid = ids[0];
     Promise.all([API.groupMembers(grp.gid), API.loadChat(grp.gid)]).then(function (r) { grp.members = r[0]; grp.chat = r[1]; drawGroup(); }).catch(fail);
   }
   function msgHtml(m) {
     var staff = isStaff(), own = m.user_id === ME.id, isT = m.author_role !== 'student', muted = grp.chat.mutes.indexOf(m.user_id) >= 0;
-    return '<div class="msg' + (own ? ' own' : '') + (m.reported && staff ? ' rep' : '') + '">' + AVATARS.img({ avatar: m.avatar, role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (isT ? ' <span class="chip brand">' + (m.author_role === 'admin' ? 'администратор' : 'учитель') + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span>' + (m.reported && staff ? ' <span class="chip bad">жалоба</span>' : '') + '</div><div class="mt">' + esc(m.text) + '</div>' +
-      '<div class="ma">' + (!own ? '<button class="lnk" data-act="msgReport" data-id="' + m.id + '">Пожаловаться</button>' : '') + (own || staff ? '<button class="lnk" data-act="msgDel" data-id="' + m.id + '">Удалить</button>' : '') + (staff && !own && !isT ? '<button class="lnk" data-act="msgMute" data-u="' + m.user_id + '" data-on="' + (muted ? 0 : 1) + '">' + (muted ? 'Разрешить писать' : 'Отключить от чата') + '</button>' : '') + '</div></div></div>';
+    return '<div class="msg' + (own ? ' own' : '') + (m.reported && staff ? ' rep' : '') + '">' + AVATARS.img({ avatar: m.avatar, role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (isT ? ' <span class="chip brand">' + (m.author_role === 'admin' ? __('администратор') : __('учитель')) + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString(I18N.loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span>' + (m.reported && staff ? __(' <span class="chip bad">жалоба</span>') : '') + '</div><div class="mt">' + esc(m.text) + '</div>' +
+      '<div class="ma">' + (!own ? '<button class="lnk" data-act="msgReport" data-id="' + m.id + __('">Пожаловаться</button>') : '') + (own || staff ? '<button class="lnk" data-act="msgDel" data-id="' + m.id + __('">Удалить</button>') : '') + (staff && !own && !isT ? '<button class="lnk" data-act="msgMute" data-u="' + m.user_id + '" data-on="' + (muted ? 0 : 1) + '">' + (muted ? __('Разрешить писать') : __('Отключить от чата')) + '</button>' : '') + '</div></div></div>';
   }
-  function chatListHtml() { return grp.chat.messages.length ? grp.chat.messages.map(msgHtml).join('') : '<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>'; }
+  function chatListHtml() { return grp.chat.messages.length ? grp.chat.messages.map(msgHtml).join('') : __('<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>'); }
   function drawGroup() {
     var ids = groupIds(), teachers = grp.members.filter(function (p) { return p.role === 'teacher'; }), studs = grp.members.filter(function (p) { return p.role === 'student'; });
-    var h = '<span class="label">Ваш класс</span><h1>Группа ' + esc(gName(grp.gid)) + '</h1>';
-    if (ids.length > 1) h += '<label class="field" style="max-width:280px;margin-top:10px"><span>Группа</span><select id="grpsel">' + ids.map(function (g) { return '<option value="' + g + '"' + (g === grp.gid ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
-    h += '<div class="tabs" style="margin:14px 0"><button class="btn sm' + (grp.tab === 'members' ? '' : ' ghost') + '" data-act="grpTab" data-t="members">Участники</button><button class="btn sm' + (grp.tab === 'chat' ? '' : ' ghost') + '" data-act="grpTab" data-t="chat">Общий чат</button><a class="btn sm ghost" href="#/journal">Журнал</a></div>';
+    var h = __('<span class="label">Ваш класс</span><h1>Группа ') + esc(gName(grp.gid)) + '</h1>';
+    if (ids.length > 1) h += __('<label class="field" style="max-width:280px;margin-top:10px"><span>Группа</span><select id="grpsel">') + ids.map(function (g) { return '<option value="' + g + '"' + (g === grp.gid ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
+    h += '<div class="tabs" style="margin:14px 0"><button class="btn sm' + (grp.tab === 'members' ? '' : ' ghost') + __('" data-act="grpTab" data-t="members">Участники</button><button class="btn sm') + (grp.tab === 'chat' ? '' : ' ghost') + __('" data-act="grpTab" data-t="chat">Общий чат</button><a class="btn sm ghost" href="#/journal">Журнал</a></div>');
     if (grp.tab === 'members') {
-      h += '<div class="card"><h3>' + (teachers.length > 1 ? 'Учителя' : 'Учитель') + '</h3>' + (teachers.length ? teachers.map(function (t) { return '<div class="listrow">' + AVATARS.img({ avatar: t.avatar, role: 'teacher' }, 40) + '<div class="nm"><b>' + esc(t.name) + '</b></div><div class="acts">' + onChip(t) + (ME.role === 'student' ? '<button class="btn sm" data-act="dmTeacher" data-u="' + t.id + '">Написать учителю</button><button class="btn sm ghost" data-act="writeTeacher">Общий чат</button>' : ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + t.id + '">Написать учителю</button>' : '') + '</div></div>'; }).join('') : '<p class="muted" style="margin:6px 0 0">Учитель пока не назначен.</p>') + '</div>' +
-        '<div class="card" style="margin-top:14px"><h3>Ученики (' + studs.length + ')</h3>' + studs.map(function (p) { return '<div class="listrow">' + AVATARS.img({ avatar: p.avatar, role: 'student' }, 40) + '<div class="nm"><b>' + esc(p.name) + (p.id === ME.id ? ' <span class="muted small">(вы)</span>' : '') + '</b></div><div class="acts">' + onChip(p) + (isStaff() && ME.role === 'teacher' || ME.role === 'admin' ? (p.id !== ME.id ? '<button class="btn sm ghost" data-act="dmStudent" data-u="' + p.id + '">Написать ученику</button>' : '') : '') + '</div></div>'; }).join('') + '</div>';
+      h += '<div class="card"><h3>' + (teachers.length > 1 ? __('Учителя') : __('Учитель')) + '</h3>' + (teachers.length ? teachers.map(function (t) { return '<div class="listrow">' + AVATARS.img({ avatar: t.avatar, role: 'teacher' }, 40) + '<div class="nm"><b>' + esc(t.name) + '</b></div><div class="acts">' + onChip(t) + (ME.role === 'student' ? '<button class="btn sm" data-act="dmTeacher" data-u="' + t.id + __('">Написать учителю</button><button class="btn sm ghost" data-act="writeTeacher">Общий чат</button>') : ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + t.id + __('">Написать учителю</button>') : '') + '</div></div>'; }).join('') : __('<p class="muted" style="margin:6px 0 0">Учитель пока не назначен.</p>')) + '</div>' +
+        __('<div class="card" style="margin-top:14px"><h3>Ученики (') + studs.length + ')</h3>' + studs.map(function (p) { return '<div class="listrow">' + AVATARS.img({ avatar: p.avatar, role: 'student' }, 40) + '<div class="nm"><b>' + esc(p.name) + (p.id === ME.id ? __(' <span class="muted small">(вы)</span>') : '') + '</b></div><div class="acts">' + onChip(p) + (isStaff() && ME.role === 'teacher' || ME.role === 'admin' ? (p.id !== ME.id ? '<button class="btn sm ghost" data-act="dmStudent" data-u="' + p.id + __('">Написать ученику</button>') : '') : '') + '</div></div>'; }).join('') + '</div>';
     } else if (!rulesOk()) {
-      h += '<div class="card"><h3>Правила чата</h3><ul class="plain" style="margin:10px 0"><li>Пишите вежливо и по делу, оскорбления недопустимы.</li><li>Нельзя делиться ответами во время теста или экзамена.</li><li>Файлы и ссылки отправлять нельзя.</li><li>Учитель и администратор видят весь чат, могут удалять сообщения и отключать от чата. На неподходящее сообщение можно пожаловаться.</li></ul><label class="check"><input type="checkbox" id="chatok"> <span>Я прочитал(а) правила и согласен(на) их соблюдать</span></label><div class="row" style="margin-top:12px"><button class="btn" id="chatgo" data-act="chatRules" disabled>Войти в чат</button></div></div>';
+      h += __('<div class="card"><h3>Правила чата</h3><ul class="plain" style="margin:10px 0"><li>Пишите вежливо и по делу, оскорбления недопустимы.</li><li>Нельзя делиться ответами во время теста или экзамена.</li><li>Файлы и ссылки отправлять нельзя.</li><li>Учитель и администратор видят весь чат, могут удалять сообщения и отключать от чата. На неподходящее сообщение можно пожаловаться.</li></ul><label class="check"><input type="checkbox" id="chatok"> <span>Я прочитал(а) правила и согласен(на) их соблюдать</span></label><div class="row" style="margin-top:12px"><button class="btn" id="chatgo" data-act="chatRules" disabled>Войти в чат</button></div></div>');
     } else {
       var muted = grp.chat.mutes.indexOf(ME.id) >= 0;
-      h += '<div class="card"><div id="chatlist" class="chatlist">' + chatListHtml() + '</div><div id="msg7" style="margin-top:10px"></div>' + (muted ? '<div class="notice warn">Вам временно нельзя писать в чат.</div>' : '<form data-form="chatsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="chatin" required maxlength="500" autocomplete="off" placeholder="Без ссылок и файлов" value="' + esc(grp.prefill) + '"></label><button class="btn" type="submit">Отправить</button></form>') + '</div>';
+      h += '<div class="card"><div id="chatlist" class="chatlist">' + chatListHtml() + '</div><div id="msg7" style="margin-top:10px"></div>' + (muted ? __('<div class="notice warn">Вам временно нельзя писать в чат.</div>') : __('<form data-form="chatsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="chatin" required maxlength="500" autocomplete="off" placeholder="Без ссылок и файлов" value="') + esc(grp.prefill) + __('"></label><button class="btn" type="submit">Отправить</button></form>')) + '</div>';
     }
     paint(shell('#/group', h)); if (document.getElementById('chatin')) grp.prefill = '';
     var l = document.getElementById('chatlist'); if (l) l.scrollTop = l.scrollHeight;
@@ -787,10 +788,10 @@
   function dmIsUnread(t) { return t.last_sender && t.last_sender !== ME.id && String(t.last_at) > dmSeen(t); }
   function dmUnread() { return dm.threads.filter(dmIsUnread).length; }
   function dmTitle(t) {
-    if (t.kind === 'admin') return ME.role === 'admin' ? (t.user_name || '—') : 'Администратор';
-    if (ME.id === t.user_id) return 'Учитель: ' + (t.peer_name || '—');
-    if (ME.id === t.peer_id) return 'Ученик: ' + (t.user_name || '—');
-    return (t.user_name || '—') + ' и ' + (t.peer_name || '—');
+    if (t.kind === 'admin') return ME.role === 'admin' ? (t.user_name || '—') : __('Администратор');
+    if (ME.id === t.user_id) return __('Учитель: ') + (t.peer_name || '—');
+    if (ME.id === t.peer_id) return __('Ученик: ') + (t.user_name || '—');
+    return (t.user_name || '—') + __(' и ') + (t.peer_name || '—');
   }
   function dmPoll() {
     if (!ME) return;
@@ -809,20 +810,20 @@
   }
   function dmMsgHtml(m) {
     var own = m.sender_id === ME.id, t = m.author_role !== 'student' && m.author_role !== 'parent';
-    return '<div class="msg' + (own ? ' own' : '') + '">' + AVATARS.img({ role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (t ? ' <span class="chip brand">' + (m.author_role === 'admin' ? 'администратор' : 'учитель') + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div><div class="mt">' + esc(m.text) + '</div></div></div>';
+    return '<div class="msg' + (own ? ' own' : '') + '">' + AVATARS.img({ role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (t ? ' <span class="chip brand">' + (m.author_role === 'admin' ? __('администратор') : __('учитель')) + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString(I18N.loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div><div class="mt">' + esc(m.text) + '</div></div></div>';
   }
   function drawMessages() {
-    var h = '<span class="label">Личные сообщения</span><h1>Сообщения</h1>', cur = dm.cur;
+    var h = __('<span class="label">Личные сообщения</span><h1>Сообщения</h1>'), cur = dm.cur;
     if (cur) dmMarkSeen(cur);
-    h += '<div class="dmwrap"><div class="card dmlist"><h3 style="margin-bottom:8px">Переписки</h3>' + (dm.threads.length ? dm.threads.map(function (t) {
-      return '<a class="dmrow' + (cur && cur.id === t.id ? ' on' : '') + '" href="#/messages/' + t.id + '"><b>' + esc(dmTitle(t)) + (dmIsUnread(t) && !(cur && cur.id === t.id) ? ' <span class="cnt">новое</span>' : '') + '</b><span class="muted small">' + esc((t.last_text || 'Пока нет сообщений').slice(0, 60)) + '</span></a>';
-    }).join('') : '<p class="muted small" style="margin:0">Переписок пока нет. Напишите учителю из раздела «Группа» или администратору из раздела «Связь с администратором».</p>') + '</div>';
+    h += __('<div class="dmwrap"><div class="card dmlist"><h3 style="margin-bottom:8px">Переписки</h3>') + (dm.threads.length ? dm.threads.map(function (t) {
+      return '<a class="dmrow' + (cur && cur.id === t.id ? ' on' : '') + '" href="#/messages/' + t.id + '"><b>' + esc(dmTitle(t)) + (dmIsUnread(t) && !(cur && cur.id === t.id) ? __(' <span class="cnt">новое</span>') : '') + '</b><span class="muted small">' + esc((t.last_text || __('Пока нет сообщений')).slice(0, 60)) + '</span></a>';
+    }).join('') : __('<p class="muted small" style="margin:0">Переписок пока нет. Напишите учителю из раздела «Группа» или администратору из раздела «Связь с администратором».</p>')) + '</div>';
     if (cur) {
       var canWrite = true;
-      h += '<div class="card dmconv"><h3>' + esc(dmTitle(cur)) + '</h3>' + (ME.role === 'admin' && cur.user_id !== ME.id && cur.peer_id && cur.peer_id !== ME.id ? '<div class="notice info" style="margin:8px 0">Вы видите эту переписку как администратор.</div>' : '') +
-        '<div id="dmlist" class="chatlist" style="margin-top:10px">' + (dm.msgs.length ? dm.msgs.map(dmMsgHtml).join('') : '<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>') + '</div><div id="msg8" style="margin-top:10px"></div>' +
-        (canWrite ? '<form data-form="dmsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="dmin" required maxlength="1000" autocomplete="off" placeholder="Без ссылок и файлов"></label><button class="btn" type="submit">Отправить</button></form>' : '') + '</div>';
-    } else h += '<div class="card dmconv"><p class="muted" style="margin:0">Выберите переписку слева.</p></div>';
+      h += '<div class="card dmconv"><h3>' + esc(dmTitle(cur)) + '</h3>' + (ME.role === 'admin' && cur.user_id !== ME.id && cur.peer_id && cur.peer_id !== ME.id ? __('<div class="notice info" style="margin:8px 0">Вы видите эту переписку как администратор.</div>') : '') +
+        '<div id="dmlist" class="chatlist" style="margin-top:10px">' + (dm.msgs.length ? dm.msgs.map(dmMsgHtml).join('') : __('<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>')) + '</div><div id="msg8" style="margin-top:10px"></div>' +
+        (canWrite ? __('<form data-form="dmsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="dmin" required maxlength="1000" autocomplete="off" placeholder="Без ссылок и файлов"></label><button class="btn" type="submit">Отправить</button></form>') : '') + '</div>';
+    } else h += __('<div class="card dmconv"><p class="muted" style="margin:0">Выберите переписку слева.</p></div>');
     h += '</div>';
     paint(shell('#/messages', h));
     var l = document.getElementById('dmlist'); if (l) l.scrollTop = l.scrollHeight;
@@ -843,119 +844,119 @@
     return { up: up, down: down, mine: mine };
   }
   function proposalCard(f, adminTools) {
-    var v = votesOf(f.id), who = f.author ? esc(f.author) : 'участник (без имени)';
-    return '<div class="card prop"><span class="label">Предложение участника</span><p class="proptext">' + esc(f.text) + '</p><p class="muted small" style="margin:0 0 12px">Предложил: <b>' + who + '</b></p>' +
-      '<p style="margin:0 0 10px;font-weight:700">Согласны ли вы с этим?</p><div class="row" style="align-items:center">' +
-      '<button class="btn sm ' + (v.mine === 1 ? '' : 'ghost') + '" data-act="vote" data-id="' + f.id + '" data-v="1">Согласен · ' + v.up + '</button>' +
-      '<button class="btn sm ' + (v.mine === -1 ? 'danger' : 'ghost') + '" data-act="vote" data-id="' + f.id + '" data-v="-1">Не согласен · ' + v.down + '</button>' +
-      (adminTools ? '<button class="btn sm ghost" data-act="fbUnpublish" data-id="' + f.id + '">Снять с голосования</button>' : '') + '</div></div>';
+    var v = votesOf(f.id), who = f.author ? esc(f.author) : __('участник (без имени)');
+    return __('<div class="card prop"><span class="label">Предложение участника</span><p class="proptext">') + esc(f.text) + __('</p><p class="muted small" style="margin:0 0 12px">Предложил: <b>') + who + '</b></p>' +
+      __('<p style="margin:0 0 10px;font-weight:700">Согласны ли вы с этим?</p><div class="row" style="align-items:center">') +
+      '<button class="btn sm ' + (v.mine === 1 ? '' : 'ghost') + '" data-act="vote" data-id="' + f.id + __('" data-v="1">Согласен · ') + v.up + '</button>' +
+      '<button class="btn sm ' + (v.mine === -1 ? 'danger' : 'ghost') + '" data-act="vote" data-id="' + f.id + __('" data-v="-1">Не согласен · ') + v.down + '</button>' +
+      (adminTools ? '<button class="btn sm ghost" data-act="fbUnpublish" data-id="' + f.id + __('">Снять с голосования</button>') : '') + '</div></div>';
   }
 
   function pageInfo() {
     var r = ME.role;
     function dt(q, a) { return '<details class="faq"><summary>' + q + '</summary><div>' + a + '</div></details>'; }
-    var about = dt('Что такое «Химия с нуля»?', 'Это учебный сайт по химии для тех, кто начинает с самого начала: темы с понятными объяснениями, тесты, экзамены, журнал успеваемости, группа и общение с учителем.') + dt('Кто мы и в чём наша цель?', 'Мы команда Cheminy: те, кто любит химию и хочет, чтобы её понимал каждый. Наша цель: сделать химию простой, понятной и интересной, помочь ученику шаг за шагом дойти от основ до уверенных знаний, а учителю и родителю дать удобный способ видеть успехи и поддерживать ученика. Содержание сайта проверяется специалистом по химии, а мы постоянно улучшаем сайт по вашим идеям.');
+    var about = dt(__('Что такое «Химия с нуля»?'), __('Это учебный сайт по химии для тех, кто начинает с самого начала: темы с понятными объяснениями, тесты, экзамены, журнал успеваемости, группа и общение с учителем.')) + dt(__('Кто мы и в чём наша цель?'), __('Мы команда Cheminy: те, кто любит химию и хочет, чтобы её понимал каждый. Наша цель: сделать химию простой, понятной и интересной, помочь ученику шаг за шагом дойти от основ до уверенных знаний, а учителю и родителю дать удобный способ видеть успехи и поддерживать ученика. Содержание сайта проверяется специалистом по химии, а мы постоянно улучшаем сайт по вашим идеям.'));
     var body = '';
-    if (r === 'student') body = dt('Как проходить темы и тесты?', 'Откройте «Темы», прочитайте урок и пройдите тест. Результат сразу виден в «Профиле» и в «Журнале». Чем лучше результат, тем выше ваш процент.') +
-      dt('Что такое экзамен?', 'Экзамен создаёт учитель. Когда он открыт, вы проходите его один раз. Результат появится после того, как учитель его опубликует. Учитель может проверить ответы вручную.') +
-      dt('Почему нельзя выходить со страницы теста?', 'Во время теста и экзамена нужно оставаться на странице. Разрешено два выхода: после предупреждения попытка засчитывается так, как вы успели ответить.') +
-      dt('Как написать учителю или в общий чат?', 'В разделе «Группа» есть общий чат группы и кнопка «Написать учителю». Личные переписки находятся в «Сообщениях».') +
-      dt('Как подключить родителя?', 'Родитель регистрируется кнопкой «Я родитель» и вводит код ребёнка из вашего профиля. Администратор или учитель подтверждает запрос.') +
-      dt('Календарь и цели', 'В «Календаре» виден весь год. Можно ставить цели на день и включить таймер обратного отсчёта в боковом меню.') +
-      dt('Музыка', 'В «Профиле» можно вставить ссылку на YouTube, и музыка будет играть пока вы учитесь. Во время тестов и экзаменов она останавливается.');
-    else if (r === 'parent') body = dt('Что я вижу?', 'Результаты вашего ребёнка: тесты, экзамены и оценки в журнале. Родитель ничего не меняет в учёбе ребёнка.') +
-      dt('Как подключить ребёнка?', 'Введите код ребёнка из его профиля. После подтверждения вы увидите его успехи.') +
-      dt('Как написать учителю?', 'Откройте «Сообщения» и выберите «Написать учителю».');
-    else body = dt('Как создать экзамен?', 'Откройте «Экзамены» и создайте экзамен с ключом ответов. Ученики сдают его, вы проверяете результаты, при необходимости исправляете вручную или перепроверяете по ключу и публикуете.') +
-      dt('Журнал', 'Все результаты показываются в процентах и цветом: так сразу видно, кому нужна помощь.') +
-      dt('Переписка', 'Ученикам и родителям можно писать из «Сообщений», в группе есть общий чат. Неуместные сообщения можно удалить.') +
-      (r === 'admin' ? dt('Запросы на изменение', 'Ученики могут раз в 3 дня попросить изменить имя или почту. Решение принимает администратор в разделе «Запросы на изменение».') : '');
-    var common = dt('Как сменить пароль или имя?', 'Пароль меняется в «Профиле». Имя и почту меняет администратор по запросу, не чаще одного раза в 3 дня.') +
-      dt('Как выйти из аккаунта?', 'В «Профиле» нажмите красную кнопку «Выйти из аккаунта». Если не выходить, сайт запомнит вас и откроет ваш аккаунт сразу.') +
-      dt('У меня ошибка или идея', 'Откройте «Связь с администратором»: там можно написать, пожаловаться или предложить идею.');
-    var h = '<span class="label">Справка</span><h1>Информация</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Короткие ответы на частые вопросы о сайте.</p>' +
+    if (r === 'student') body = dt(__('Как проходить темы и тесты?'), __('Откройте «Темы», прочитайте урок и пройдите тест. Результат сразу виден в «Профиле» и в «Журнале». Чем лучше результат, тем выше ваш процент.')) +
+      dt(__('Что такое экзамен?'), __('Экзамен создаёт учитель. Когда он открыт, вы проходите его один раз. Результат появится после того, как учитель его опубликует. Учитель может проверить ответы вручную.')) +
+      dt(__('Почему нельзя выходить со страницы теста?'), __('Во время теста и экзамена нужно оставаться на странице. Разрешено два выхода: после предупреждения попытка засчитывается так, как вы успели ответить.')) +
+      dt(__('Как написать учителю или в общий чат?'), __('В разделе «Группа» есть общий чат группы и кнопка «Написать учителю». Личные переписки находятся в «Сообщениях».')) +
+      dt(__('Как подключить родителя?'), __('Родитель регистрируется кнопкой «Я родитель» и вводит код ребёнка из вашего профиля. Администратор или учитель подтверждает запрос.')) +
+      dt(__('Календарь и цели'), __('В «Календаре» виден весь год. Можно ставить цели на день и включить таймер обратного отсчёта в боковом меню.')) +
+      dt(__('Музыка'), __('В «Профиле» можно вставить ссылку на YouTube, и музыка будет играть пока вы учитесь. Во время тестов и экзаменов она останавливается.'));
+    else if (r === 'parent') body = dt(__('Что я вижу?'), __('Результаты вашего ребёнка: тесты, экзамены и оценки в журнале. Родитель ничего не меняет в учёбе ребёнка.')) +
+      dt(__('Как подключить ребёнка?'), __('Введите код ребёнка из его профиля. После подтверждения вы увидите его успехи.')) +
+      dt(__('Как написать учителю?'), __('Откройте «Сообщения» и выберите «Написать учителю».'));
+    else body = dt(__('Как создать экзамен?'), __('Откройте «Экзамены» и создайте экзамен с ключом ответов. Ученики сдают его, вы проверяете результаты, при необходимости исправляете вручную или перепроверяете по ключу и публикуете.')) +
+      dt(__('Журнал'), __('Все результаты показываются в процентах и цветом: так сразу видно, кому нужна помощь.')) +
+      dt(__('Переписка'), __('Ученикам и родителям можно писать из «Сообщений», в группе есть общий чат. Неуместные сообщения можно удалить.')) +
+      (r === 'admin' ? dt(__('Запросы на изменение'), __('Ученики могут раз в 3 дня попросить изменить имя или почту. Решение принимает администратор в разделе «Запросы на изменение».')) : '');
+    var common = dt(__('Как сменить пароль или имя?'), __('Пароль меняется в «Профиле». Имя и почту меняет администратор по запросу, не чаще одного раза в 3 дня.')) +
+      dt(__('Как выйти из аккаунта?'), __('В «Профиле» нажмите красную кнопку «Выйти из аккаунта». Если не выходить, сайт запомнит вас и откроет ваш аккаунт сразу.')) +
+      dt(__('У меня ошибка или идея'), __('Откройте «Связь с администратором»: там можно написать, пожаловаться или предложить идею.'));
+    var h = __('<span class="label">Справка</span><h1>Информация</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Короткие ответы на частые вопросы о сайте.</p>') +
       '<div class="card">' + about + body + common + '</div>';
     paint(shell('#/info', h));
   }
   function pageContact() {
     var mine = D.feedback.filter(function (f) { return f.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
     var props = D.feedback.filter(function (f) { return f.proposal; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
-    var h = '<span class="label">Обратная связь</span><h1>Связь с администратором</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Здесь вы можете связаться с администратором: задать вопрос, сообщить об ошибке или пожаловаться, а также предложить идею, как сделать сайт лучше. Все сообщения и идеи читает команда Cheminy.</p>' +
-      '<div class="card"><h3>Чат с администратором</h3><p class="muted small" style="margin:6px 0 12px">Напишите администратору прямо на сайте, он ответит здесь же. Можно и по почте.</p><div class="row"><button class="btn" data-act="dmAdmin">' + (ME.role === 'admin' ? 'Открыть сообщения' : 'Открыть чат с администратором') + '</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent('Химия с нуля: сообщение администратору') + '&body=' + encodeURIComponent('Здравствуйте!\n\n\n— ' + nm(ME) + ' (' + ME.email + ')') + '">Написать на почту</a></div><p class="muted small" style="margin:12px 0 0">Почта администратора: <b>' + ADMIN_MAIL + '</b></p></div>' +
-      '<div class="card"><h3>Поделитесь идеями</h3><p class="muted small" style="margin:6px 0 12px">Что добавить или изменить на сайте? Можно подписать идею своим именем, тогда в случае интереса мы укажем вас как автора.</p><div id="msg2"></div>' +
-      '<form data-form="fbidea"><label class="field"><span>Ваша идея</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Опишите идею своими словами"></textarea></label>' +
-      '<label class="check" style="margin-bottom:14px"><input type="checkbox" name="showname" checked> <span>Подписать идею моим именем (' + esc(nm(ME)) + ')</span></label><button class="btn" type="submit">Отправить идею</button></form></div>';
-    if (props.length) h += '<div class="sec-h"><h2>Предложения участников</h2></div>' + props.map(function (f) { return proposalCard(f, false); }).join('');
-    if (mine.length) h += '<div class="sec-h"><h2>Ваши обращения</h2></div><div class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th>Дата</th><th>Тип</th><th>Текст</th><th>Статус</th></tr></thead><tbody>' + mine.map(function (f) {
-      return '<tr><td>' + C.fmtDate(f.created_at) + '</td><td>' + (f.kind === 'idea' ? 'Идея' : 'Сообщение') + '</td><td>' + esc(f.text.length > 90 ? f.text.slice(0, 90) + '…' : f.text) + '</td><td>' + (f.status === 'done' ? '<span class="chip ok">прочитано</span>' : '<span class="chip">отправлено</span>') + '</td></tr>';
+    var h = __('<span class="label">Обратная связь</span><h1>Связь с администратором</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Здесь вы можете связаться с администратором: задать вопрос, сообщить об ошибке или пожаловаться, а также предложить идею, как сделать сайт лучше. Все сообщения и идеи читает команда Cheminy.</p>') +
+      __('<div class="card"><h3>Чат с администратором</h3><p class="muted small" style="margin:6px 0 12px">Напишите администратору прямо на сайте, он ответит здесь же. Можно и по почте.</p><div class="row"><button class="btn" data-act="dmAdmin">') + (ME.role === 'admin' ? __('Открыть сообщения') : __('Открыть чат с администратором')) + '</button><a class="btn ghost" href="mailto:' + ADMIN_MAIL + '?subject=' + encodeURIComponent(__('Химия с нуля: сообщение администратору')) + '&body=' + encodeURIComponent(__('Здравствуйте!\n\n\n— ') + nm(ME) + ' (' + ME.email + ')') + __('">Написать на почту</a></div><p class="muted small" style="margin:12px 0 0">Почта администратора: <b>') + ADMIN_MAIL + '</b></p></div>' +
+      __('<div class="card"><h3>Поделитесь идеями</h3><p class="muted small" style="margin:6px 0 12px">Что добавить или изменить на сайте? Можно подписать идею своим именем, тогда в случае интереса мы укажем вас как автора.</p><div id="msg2"></div>') +
+      __('<form data-form="fbidea"><label class="field"><span>Ваша идея</span><textarea name="text" rows="4" required maxlength="3000" placeholder="Опишите идею своими словами"></textarea></label>') +
+      __('<label class="check" style="margin-bottom:14px"><input type="checkbox" name="showname" checked> <span>Подписать идею моим именем (') + esc(nm(ME)) + __(')</span></label><button class="btn" type="submit">Отправить идею</button></form></div>');
+    if (props.length) h += __('<div class="sec-h"><h2>Предложения участников</h2></div>') + props.map(function (f) { return proposalCard(f, false); }).join('');
+    if (mine.length) h += __('<div class="sec-h"><h2>Ваши обращения</h2></div><div class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th>Дата</th><th>Тип</th><th>Текст</th><th>Статус</th></tr></thead><tbody>') + mine.map(function (f) {
+      return '<tr><td>' + C.fmtDate(f.created_at) + '</td><td>' + (f.kind === 'idea' ? __('Идея') : __('Сообщение')) + '</td><td>' + esc(f.text.length > 90 ? f.text.slice(0, 90) + '…' : f.text) + '</td><td>' + (f.status === 'done' ? __('<span class="chip ok">прочитано</span>') : __('<span class="chip">отправлено</span>')) + '</td></tr>';
     }).join('') + '</tbody></table></div></div>';
     paint(shell('#/contact', h));
   }
   function pageAdminInbox() {
     var all = D.feedback.slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
-    var h = '<span class="label">Панель администратора</span><h1>Сообщения и идеи</h1>' +
-      '<div class="card" style="margin-top:18px"><h3>Новое предложение участника</h3><p class="muted small" style="margin:6px 0 12px">Запишите идею, которую предложил участник. Все увидят её на странице «Связь и идеи» и смогут ответить «согласен» или «не согласен».</p><div id="msg3"></div>' +
-      '<form data-form="fbprop"><label class="field"><span>Текст предложения</span><textarea name="text" rows="3" required maxlength="3000"></textarea></label><label class="field"><span>Кто предложил (имя)</span><input name="author" maxlength="80" placeholder="Например: Алишер ака"></label><button class="btn" type="submit">Опубликовать для голосования</button></form></div>';
-    if (!all.length) h += '<div class="card flat"><p class="muted" style="margin:0">Пока ничего нет.</p></div>';
+    var h = __('<span class="label">Панель администратора</span><h1>Сообщения и идеи</h1>') +
+      __('<div class="card" style="margin-top:18px"><h3>Новое предложение участника</h3><p class="muted small" style="margin:6px 0 12px">Запишите идею, которую предложил участник. Все увидят её на странице «Связь и идеи» и смогут ответить «согласен» или «не согласен».</p><div id="msg3"></div>') +
+      __('<form data-form="fbprop"><label class="field"><span>Текст предложения</span><textarea name="text" rows="3" required maxlength="3000"></textarea></label><label class="field"><span>Кто предложил (имя)</span><input name="author" maxlength="80" placeholder="Например: Алишер ака"></label><button class="btn" type="submit">Опубликовать для голосования</button></form></div>');
+    if (!all.length) h += __('<div class="card flat"><p class="muted" style="margin:0">Пока ничего нет.</p></div>');
     all.forEach(function (f) {
       var s = pById(f.user_id), v = f.proposal ? votesOf(f.id) : null;
-      h += '<div class="card"><div class="rqh"><span class="chip ' + (f.kind === 'idea' ? 'brand' : '') + '">' + (f.kind === 'idea' ? 'Идея' : 'Сообщение') + '</span>' + (f.status === 'new' ? '<span class="chip warn">новое</span>' : '<span class="chip ok">прочитано</span>') + (f.proposal ? '<span class="chip pc-y">на голосовании: ' + v.up + ' за, ' + v.down + ' против</span>' : '') +
-        '<span class="muted small">' + esc(f.author || (s ? nm(s) : 'без имени')) + (s ? ' · ' + esc(s.email) : '') + ' · ' + C.fmtDate(f.created_at) + '</span></div><p class="proptext">' + esc(f.text) + '</p><div class="row">' +
-        (f.status === 'new' ? '<button class="btn sm ghost" data-act="fbDone" data-id="' + f.id + '">Отметить прочитанным</button>' : '') +
-        (f.kind === 'idea' ? '<button class="btn sm ghost" data-act="' + (f.proposal ? 'fbUnpublish' : 'fbPublish') + '" data-id="' + f.id + '">' + (f.proposal ? 'Снять с голосования' : 'Вынести на голосование') + '</button>' : '') + '</div></div>';
+      h += '<div class="card"><div class="rqh"><span class="chip ' + (f.kind === 'idea' ? 'brand' : '') + '">' + (f.kind === 'idea' ? __('Идея') : __('Сообщение')) + '</span>' + (f.status === 'new' ? __('<span class="chip warn">новое</span>') : __('<span class="chip ok">прочитано</span>')) + (f.proposal ? __('<span class="chip pc-y">на голосовании: ') + v.up + __(' за, ') + v.down + __(' против</span>') : '') +
+        '<span class="muted small">' + esc(f.author || (s ? nm(s) : __('без имени'))) + (s ? ' · ' + esc(s.email) : '') + ' · ' + C.fmtDate(f.created_at) + '</span></div><p class="proptext">' + esc(f.text) + '</p><div class="row">' +
+        (f.status === 'new' ? '<button class="btn sm ghost" data-act="fbDone" data-id="' + f.id + __('">Отметить прочитанным</button>') : '') +
+        (f.kind === 'idea' ? '<button class="btn sm ghost" data-act="' + (f.proposal ? 'fbUnpublish' : 'fbPublish') + '" data-id="' + f.id + '">' + (f.proposal ? __('Снять с голосования') : __('Вынести на голосование')) + '</button>' : '') + '</div></div>';
     });
     paint(shell('#/admin/inbox', h));
   }
 
   function pageAdminSettings() {
-    var h = '<span class="label">Панель администратора</span><h1>Настройки тестов</h1><div class="card" style="margin-top:18px;max-width:560px"><h3>Время на тест</h3><p class="muted small" style="margin:6px 0 14px">Сколько минут даётся на один тест. Новое время действует для тестов, которые начнутся после сохранения. Менять его может только администратор.</p>' +
-      '<div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Минут</span><input id="mins" type="number" min="5" max="240" value="' + testMinutes() + '" style="width:120px"></label><button class="btn" data-act="saveMinutes">Сохранить</button></div></div>' +
-      '<div class="card" style="max-width:560px"><h3>Состав теста</h3><p class="muted small" style="margin:6px 0 0">35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (3, 3, 3, 4 и 4 пункта по 1 баллу). Всего 77 баллов.</p></div>';
+    var h = __('<span class="label">Панель администратора</span><h1>Настройки тестов</h1><div class="card" style="margin-top:18px;max-width:560px"><h3>Время на тест</h3><p class="muted small" style="margin:6px 0 14px">Сколько минут даётся на один тест. Новое время действует для тестов, которые начнутся после сохранения. Менять его может только администратор.</p>') +
+      __('<div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Минут</span><input id="mins" type="number" min="5" max="240" value="') + testMinutes() + __('" style="width:120px"></label><button class="btn" data-act="saveMinutes">Сохранить</button></div></div>') +
+      __('<div class="card" style="max-width:560px"><h3>Состав теста</h3><p class="muted small" style="margin:6px 0 0">35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (3, 3, 3, 4 и 4 пункта по 1 баллу). Всего 77 баллов.</p></div>');
     paint(shell('#/admin/settings', h));
   }
   function pageAdminGroups() {
-    var h = '<span class="label">Панель администратора</span><h1>Группы</h1><div class="card" style="margin-top:18px"><h3>Создать группу</h3><form data-form="group" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0"><span>Название (например, 105)</span><input name="name" required maxlength="40"></label><button class="btn" style="flex:0 0 auto">Создать группу</button></form><div id="msg" style="margin-top:12px"></div></div>';
+    var h = __('<span class="label">Панель администратора</span><h1>Группы</h1><div class="card" style="margin-top:18px"><h3>Создать группу</h3><form data-form="group" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0"><span>Название (например, 105)</span><input name="name" required maxlength="40"></label><button class="btn" style="flex:0 0 auto">Создать группу</button></form><div id="msg" style="margin-top:12px"></div></div>');
     D.groups.forEach(function (g) {
       var ms = studentsOnly().filter(function (s) { return s.group_id === g.id; });
-      h += '<div class="card"><div class="sec-h" style="margin:0 0 8px"><h3>Группа ' + esc(g.name) + '</h3><span class="muted small">' + ms.length + ' ' + C.plural(ms.length, ['ученик', 'ученика', 'учеников']) + '</span></div>' +
-        (ms.length ? ms.map(function (s) { return '<div class="listrow"><span>' + esc(nm(s)) + '</span><span class="acts"><a class="btn sm ghost" href="#/view/student/' + s.id + '">Открыть</a><button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + '">Убрать из группы</button></span></div>'; }).join('') : '<p class="muted small" style="margin:0">В группе пока никого нет. Добавьте учеников в разделе «Ученики».</p>') + '</div>';
+      h += __('<div class="card"><div class="sec-h" style="margin:0 0 8px"><h3>Группа ') + esc(g.name) + '</h3><span class="muted small">' + ms.length + ' ' + C.plural(ms.length, [__('ученик'), __('ученика'), __('учеников')]) + '</span></div>' +
+        (ms.length ? ms.map(function (s) { return '<div class="listrow"><span>' + esc(nm(s)) + '</span><span class="acts"><a class="btn sm ghost" href="#/view/student/' + s.id + __('">Открыть</a><button class="btn sm ghost" data-act="removeFromGroup" data-id="') + s.id + __('">Убрать из группы</button></span></div>'); }).join('') : __('<p class="muted small" style="margin:0">В группе пока никого нет. Добавьте учеников в разделе «Ученики».</p>')) + '</div>';
     });
     paint(shell('#/admin/groups', h));
   }
   function pageAdminTeachers() {
     var ts = D.profiles.filter(function (p) { return p.role === 'teacher'; });
-    var h = '<span class="label">Панель администратора</span><h1>Учителя</h1><div class="card" style="margin-top:18px"><h3>Добавить учителя</h3><form data-form="teacher" style="margin-top:12px"><label class="field"><span>Почта учителя</span><input type="email" name="email" required placeholder="teacher@example.com"></label>' +
-      '<span class="small" style="font-weight:700">Доступ</span><div class="checks"><label><input type="checkbox" name="all"> Все группы</label>' + D.groups.map(function (g) { return '<label><input type="checkbox" name="g" value="' + g.id + '"> Группа ' + esc(g.name) + '</label>'; }).join('') + '</div><button class="btn">Добавить</button>' +
-      '<p class="muted small" style="margin:12px 0 0">Когда человек зарегистрируется с этой почтой и подтвердит её, он станет учителем.</p></form><div id="msg" style="margin-top:12px"></div></div>';
-    h += '<div class="card"><h3>Учителя</h3>' + (ts.length || D.invites.length ? ts.map(function (t) {
-      var gs = t.teacher_all ? 'все группы' : D.teacherGroups.filter(function (x) { return x.teacher_id === t.id; }).map(function (x) { return 'группа ' + gName(x.group_id); }).join(', ') || 'нет открытых групп';
-      return '<div class="listrow"><div class="nm"><b>' + esc(nm(t)) + '</b><div class="muted small">' + esc(t.email) + ' · ' + esc(gs) + '</div></div><button class="btn sm ghost" data-act="removeTeacher" data-email="' + esc(t.email) + '">Убрать</button></div>';
+    var h = __('<span class="label">Панель администратора</span><h1>Учителя</h1><div class="card" style="margin-top:18px"><h3>Добавить учителя</h3><form data-form="teacher" style="margin-top:12px"><label class="field"><span>Почта учителя</span><input type="email" name="email" required placeholder="teacher@example.com"></label>') +
+      __('<span class="small" style="font-weight:700">Доступ</span><div class="checks"><label><input type="checkbox" name="all"> Все группы</label>') + D.groups.map(function (g) { return '<label><input type="checkbox" name="g" value="' + g.id + __('"> Группа ') + esc(g.name) + '</label>'; }).join('') + __('</div><button class="btn">Добавить</button>') +
+      __('<p class="muted small" style="margin:12px 0 0">Когда человек зарегистрируется с этой почтой и подтвердит её, он станет учителем.</p></form><div id="msg" style="margin-top:12px"></div></div>');
+    h += __('<div class="card"><h3>Учителя</h3>') + (ts.length || D.invites.length ? ts.map(function (t) {
+      var gs = t.teacher_all ? __('все группы') : D.teacherGroups.filter(function (x) { return x.teacher_id === t.id; }).map(function (x) { return __('группа ') + gName(x.group_id); }).join(', ') || __('нет открытых групп');
+      return '<div class="listrow"><div class="nm"><b>' + esc(nm(t)) + '</b><div class="muted small">' + esc(t.email) + ' · ' + esc(gs) + '</div></div><button class="btn sm ghost" data-act="removeTeacher" data-email="' + esc(t.email) + __('">Убрать</button></div>');
     }).join('') + D.invites.map(function (i) {
-      return '<div class="listrow"><div class="nm"><b>' + esc(i.email) + '</b><div class="muted small">ещё не зарегистрировался · ' + (i.all_groups ? 'все группы' : (i.group_ids || []).map(function (g) { return 'группа ' + gName(g); }).join(', ') || 'нет групп') + '</div></div><button class="btn sm ghost" data-act="removeTeacher" data-email="' + esc(i.email) + '">Отменить</button></div>';
-    }).join('') : '<p class="muted" style="margin:8px 0 0">Учителей пока нет.</p>') + '</div>';
+      return '<div class="listrow"><div class="nm"><b>' + esc(i.email) + __('</b><div class="muted small">ещё не зарегистрировался · ') + (i.all_groups ? __('все группы') : (i.group_ids || []).map(function (g) { return __('группа ') + gName(g); }).join(', ') || __('нет групп')) + '</div></div><button class="btn sm ghost" data-act="removeTeacher" data-email="' + esc(i.email) + __('">Отменить</button></div>');
+    }).join('') : __('<p class="muted" style="margin:8px 0 0">Учителей пока нет.</p>')) + '</div>';
     paint(shell('#/admin/teachers', h));
   }
 
   function activityCard(sid) {
     var s = pById(sid), pr = prog(sid);
-    var h = '<div class="card"><h3>Активность: ' + esc(nm(s)) + '</h3><p class="muted small" style="margin:4px 0 12px">' + esc(s.email) + ' · последний вход: ' + C.ago(s.last_seen).text + '</p><div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Открыл</th><th>Прочитал</th><th>Лучший тест</th><th>Попыток</th></tr></thead><tbody>' + T.map(function (t) {
+    var h = __('<div class="card"><h3>Активность: ') + esc(nm(s)) + '</h3><p class="muted small" style="margin:4px 0 12px">' + esc(s.email) + __(' · последний вход: ') + C.ago(s.last_seen).text + __('</p><div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Открыл</th><th>Прочитал</th><th>Лучший тест</th><th>Попыток</th></tr></thead><tbody>') + T.map(function (t) {
       var r = pr.rs.filter(function (x) { return x.topic_id === t.id; })[0], b = pr.best[t.id];
-      return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (r ? C.fmtDate(r.opened_at) : '—') + '</td><td>' + (r && r.read_at ? C.fmtDate(r.read_at) : '—') + '</td><td>' + (b ? pctChip(b.score, b.total) + ' <span class="muted small">' + b.score + ' из ' + b.total + '</span>' : '—') + '</td><td>' + (pr.att[t.id] || 0) + '</td></tr>';
+      return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (r ? C.fmtDate(r.opened_at) : '—') + '</td><td>' + (r && r.read_at ? C.fmtDate(r.read_at) : '—') + '</td><td>' + (b ? pctChip(b.score, b.total) + ' <span class="muted small">' + b.score + __(' из ') + b.total + '</span>' : '—') + '</td><td>' + (pr.att[t.id] || 0) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
-    if (pr.res.length) h += '<h3 style="margin-top:18px">Тесты: подробный разбор</h3><div style="margin-top:8px">' + attemptRows(pr.res, true) + '</div>';
+    if (pr.res.length) h += __('<h3 style="margin-top:18px">Тесты: подробный разбор</h3><div style="margin-top:8px">') + attemptRows(pr.res, true) + '</div>';
     return h + '</div>';
   }
   function pageViewStudent(sid) {
     var s = pById(sid); if (!s) return go('#/admin');
-    var banner = '<div class="banner"><span>Просмотр кабинета ученика: ' + esc(nm(s)) + '. Только чтение.</span><span class="acts" style="display:flex;gap:8px">' + (ME.role === 'admin' && s.group_id ? '<button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + '">Убрать из группы</button>' : '') + '<a class="btn sm" href="#/admin">Закрыть</a></span></div>';
+    var banner = __('<div class="banner"><span>Просмотр кабинета ученика: ') + esc(nm(s)) + __('. Только чтение.</span><span class="acts" style="display:flex;gap:8px">') + (ME.role === 'admin' && s.group_id ? '<button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + __('">Убрать из группы</button>') : '') + __('<a class="btn sm" href="#/admin">Закрыть</a></span></div>');
     paint(shell('#/admin', activityCard(sid) + '<div style="height:22px"></div>' + (s.group_id ? studentDash(sid, true) : pendingViewNote(s)), banner));
   }
-  function pendingViewNote(s) { return '<div class="card flat">Ученик пока без группы и видит общий раздел «' + esc(GENERAL.title) + '». Код для родителя: <b class="mono">' + esc(s.parent_code || '') + '</b></div>'; }
+  function pendingViewNote(s) { return __('<div class="card flat">Ученик пока без группы и видит общий раздел «') + esc(GENERAL.title) + __('». Код для родителя: <b class="mono">') + esc(s.parent_code || '') + '</b></div>'; }
   function pageViewParent(pid) {
     var p = pById(pid); if (!p) return go('#/admin/parents');
-    var banner = '<div class="banner"><span>Просмотр кабинета родителя: ' + esc(nm(p)) + '. Только чтение.</span><a class="btn sm" href="#/admin/parents">Закрыть</a></div>';
+    var banner = __('<div class="banner"><span>Просмотр кабинета родителя: ') + esc(nm(p)) + __('. Только чтение.</span><a class="btn sm" href="#/admin/parents">Закрыть</a></div>');
     var ok = D.links.some(function (l) { return l.parent_id === pid && l.status === 'approved' && pById(l.student_id); });
-    var h = '<section class="hero"><span class="label">Кабинет родителя</span><h1>' + esc(nm(p)) + '</h1><p>' + (ok ? 'Так родитель видит успехи ребёнка.' : 'Родитель ещё не подтверждён и видит экран ожидания.') + '</p></section>' + childrenBlock(pid, false);
+    var h = __('<section class="hero"><span class="label">Кабинет родителя</span><h1>') + esc(nm(p)) + '</h1><p>' + (ok ? __('Так родитель видит успехи ребёнка.') : __('Родитель ещё не подтверждён и видит экран ожидания.')) + '</p></section>' + childrenBlock(pid, false);
     paint(shell('#/admin/parents', h, banner));
   }
 
@@ -1027,19 +1028,19 @@
   /* ---------- действия ---------- */
   var acts = {
     splashGo: splashGo,
-    setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast('Аватар изменён'); }).catch(fail); },
+    setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast(__('Аватар изменён')); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
-    logoutConfirm: function () { if (confirm('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.')) acts.logout(); },
+    logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     demoLogin: function (el) { API.loginAs(el.dataset.id).then(function () { return init(true); }).then(function () { go('#/'); }); },
-    demoReset: function () { if (confirm('Сбросить все данные на этом устройстве?')) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
+    demoReset: function () { if (confirm(__('Сбросить все данные на этом устройстве?'))) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     needRead: function (el) { needReadToast(el.dataset.id); if (location.hash !== '#/topic/' + el.dataset.id) go('#/topic/' + el.dataset.id); },
-    markRead: function (el) { var st = readState(); if (st && !(st.scroll && st.time && st.ctl)) return toast('Сначала долистайте до конца, подождите и ответьте на вопросы.'); API.markRead(parseInt(el.dataset.id, 10)).then(refresh).then(function () { toast('Тема отмечена как прочитанная'); }).catch(fail); },
-    runStart: function (el) { var ok = document.getElementById('rulesok'); if (!ok || !ok.checked) return toast('Отметьте, что прочитали правила.'); musicGate(function () { startRun(parseInt(el.dataset.id, 10)); }); },
+    markRead: function (el) { var st = readState(); if (st && !(st.scroll && st.time && st.ctl)) return toast(__('Сначала долистайте до конца, подождите и ответьте на вопросы.')); API.markRead(parseInt(el.dataset.id, 10)).then(refresh).then(function () { toast(__('Тема отмечена как прочитанная')); }).catch(fail); },
+    runStart: function (el) { var ok = document.getElementById('rulesok'); if (!ok || !ok.checked) return toast(__('Отметьте, что прочитали правила.')); musicGate(function () { startRun(parseInt(el.dataset.id, 10)); }); },
     musicOn: function () { musicStart(ME.music_url); },
     musicOff: function () { MUSIC.stop(); },
-    musicClear: function (el) { if (!confirm('Убрать ссылку на музыку у этого пользователя?')) return; API.clearMusic(el.dataset.id).then(refresh).catch(fail); },
+    musicClear: function (el) { if (!confirm(__('Убрать ссылку на музыку у этого пользователя?'))) return; API.clearMusic(el.dataset.id).then(refresh).catch(fail); },
     musicDel: function () { MUSIC.stop(); API.setMusic('').then(refresh).catch(fail); },
     musicPreset: function (el) { musicStart(MUSIC.PRESETS[+el.dataset.i].url); },
     runResume: function (el) { var tid = parseInt(el.dataset.id, 10); run = loadRun(tid); if (!run) return pageTestIntro(tid); go('#/topic/' + tid + '/run'); },
@@ -1047,48 +1048,48 @@
     pickAns: function (el) { var it = run.items[run.cur - 1], i = parseInt(el.dataset.i, 10); if (run.answers[it.n] === i) delete run.answers[it.n]; else run.answers[it.n] = i; saveRun(); pageRun(run.tid); },
     runFinish: function () {
       var left = run.items.length - answeredCount();
-      if (confirm(left ? 'Вы не ответили на ' + left + ' ' + C.plural(left, ['вопрос', 'вопроса', 'вопросов']) + '. Завершить тест?' : 'Завершить тест и посмотреть результат?')) finishRun(false);
+      if (confirm(left ? __('Вы не ответили на ') + left + ' ' + C.plural(left, [__('вопрос'), __('вопроса'), __('вопросов')]) + __('. Завершить тест?') : __('Завершить тест и посмотреть результат?'))) finishRun(false);
     },
     resFilter: function (el) { resFilter = el.dataset.v; var m = /#\/result\/(.+)$/.exec(location.hash); if (m) pageResult(m[1]); },
     ovr: function (el) {
       var r = D.results.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!r || !r.detail) return;
       var ov = Object.assign({}, r.detail.overrides || {}); ov[el.dataset.k] = el.dataset.v === '1';
       var g = TS.grade(r.detail.items, r.detail.answers, ov);
-      API.setOverride(r.id, ov, g.score).then(refresh).then(function () { toast('Оценка пересмотрена'); }).catch(fail);
+      API.setOverride(r.id, ov, g.score).then(refresh).then(function () { toast(__('Оценка пересмотрена')); }).catch(fail);
     },
     calPrev: function () { cal.y--; pageCalendar(); },
     calNext: function () { cal.y++; pageCalendar(); },
     calToday: function () { var n = new Date(); cal.y = n.getFullYear(); cal.sel = ymd(n); pageCalendar(); },
     calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
-    exPublish: function (el) { if (confirm('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?')) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast('Опубликовано'); }).catch(fail); },
-    exDel: function (el) { if (confirm('Удалить экзамен вместе с результатами? Вы уверены?')) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
+    exPublish: function (el) { if (confirm(__('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?'))) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast(__('Опубликовано')); }).catch(fail); },
+    exDel: function (el) { if (confirm(__('Удалить экзамен вместе с результатами? Вы уверены?'))) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
     chgOpen: function () { var f = document.getElementById('chgform'); if (f) f.hidden = false; },
-    chgYes: function (el) { API.decideChange(el.dataset.id, true).then(refresh).then(function () { toast('Одобрено'); }).catch(fail); },
-    chgNo: function (el) { if (confirm('Отклонить запрос? Вы уверены?')) API.decideChange(el.dataset.id, false).then(refresh).catch(fail); },
-    chgFinish: function (el) { API.finishChange(el.dataset.id).then(refresh).then(function () { toast(API.mode === 'demo' ? 'Почта изменена' : 'Мы отправили письмо на новую почту. Перейдите по ссылке в нём.'); }).catch(fail); },
+    chgYes: function (el) { API.decideChange(el.dataset.id, true).then(refresh).then(function () { toast(__('Одобрено')); }).catch(fail); },
+    chgNo: function (el) { if (confirm(__('Отклонить запрос? Вы уверены?'))) API.decideChange(el.dataset.id, false).then(refresh).catch(fail); },
+    chgFinish: function (el) { API.finishChange(el.dataset.id).then(refresh).then(function () { toast(API.mode === 'demo' ? __('Почта изменена') : __('Мы отправили письмо на новую почту. Перейдите по ссылке в нём.')); }).catch(fail); },
     dmTeacher: function (el) { dmGo('teacher', el.dataset.u); },
     dmStudent: function (el) { dmGo(ME.role === 'admin' ? 'admin' : 'teacher', el.dataset.u); },
     dmAdmin: function () { if (ME.role === 'admin') go('#/messages'); else dmGo('admin', null); },
     grpTab: function (el) { grp.tab = el.dataset.t; grp.sig = null; pageGroup(); },
-    writeTeacher: function () { grp.tab = 'chat'; grp.prefill = 'Здравствуйте! '; pageGroup(); },
+    writeTeacher: function () { grp.tab = 'chat'; grp.prefill = __('Здравствуйте! '); pageGroup(); },
     chatRules: function () { try { localStorage.setItem(rulesKey(), '1'); } catch (e) {} pageGroup(); },
-    msgDel: function (el) { if (confirm('Удалить сообщение?')) API.deleteMessage(el.dataset.id).then(function () { return API.loadChat(grp.gid); }).then(function (c) { grp.chat = c; grp.sig = null; drawGroup(); }).catch(fail); },
-    msgReport: function (el) { API.reportMessage(el.dataset.id).then(function () { toast('Жалоба отправлена учителю и администратору'); }).catch(fail); },
+    msgDel: function (el) { if (confirm(__('Удалить сообщение?'))) API.deleteMessage(el.dataset.id).then(function () { return API.loadChat(grp.gid); }).then(function (c) { grp.chat = c; grp.sig = null; drawGroup(); }).catch(fail); },
+    msgReport: function (el) { API.reportMessage(el.dataset.id).then(function () { toast(__('Жалоба отправлена учителю и администратору')); }).catch(fail); },
     msgMute: function (el) { API.setMute(grp.gid, el.dataset.u, el.dataset.on === '1').then(function () { return API.loadChat(grp.gid); }).then(function (c) { grp.chat = c; grp.sig = null; drawGroup(); }).catch(fail); },
     exStart: function (el) { musicGate(function () { go('#/exam/' + el.dataset.id + '/run'); }); },
-    exRegrade: function (el) { if (confirm(el.dataset.a ? 'Перепроверить эту работу по ключу? Ручные правки в ней будут сброшены. Вы уверены?' : 'Перепроверить все работы по текущему ключу? Ручные правки будут сброшены. Вы уверены?')) API.regradeExam(el.dataset.id, el.dataset.a || null).then(refresh).then(function () { toast('Работы перепроверены'); }).catch(fail); },
+    exRegrade: function (el) { if (confirm(el.dataset.a ? __('Перепроверить эту работу по ключу? Ручные правки в ней будут сброшены. Вы уверены?') : __('Перепроверить все работы по текущему ключу? Ручные правки будут сброшены. Вы уверены?'))) API.regradeExam(el.dataset.id, el.dataset.a || null).then(refresh).then(function () { toast(__('Работы перепроверены')); }).catch(fail); },
     exItem: function (el) { API.setExamItem(el.dataset.a, +el.dataset.i, el.dataset.v === '1').then(refresh).catch(fail); },
-    goalDel: function (el) { if (confirm('Удалить цель?')) API.deleteGoal(el.dataset.id).then(refresh).catch(fail); },
-    goalTimer: function (el) { API.setGoalTimer(el.dataset.id || null).then(refresh).then(function () { toast(el.dataset.id ? 'Таймер включён' : 'Таймер выключен'); }).catch(fail); },
+    goalDel: function (el) { if (confirm(__('Удалить цель?'))) API.deleteGoal(el.dataset.id).then(refresh).catch(fail); },
+    goalTimer: function (el) { API.setGoalTimer(el.dataset.id || null).then(refresh).then(function () { toast(el.dataset.id ? __('Таймер включён') : __('Таймер выключен')); }).catch(fail); },
     vote: function (el) { API.vote(el.dataset.id, parseInt(el.dataset.v, 10)).then(refresh).catch(fail); },
     fbDone: function (el) { API.updateFeedback(el.dataset.id, { status: 'done' }).then(refresh).catch(fail); },
-    fbPublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: true, status: 'done' }).then(refresh).then(function () { toast('Идея вынесена на голосование'); }).catch(fail); },
-    fbUnpublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: false }).then(refresh).then(function () { toast('Идея снята с голосования'); }).catch(fail); },
-    saveMinutes: function () { var v = document.getElementById('mins').value; API.setTestMinutes(v).then(refresh).then(function () { toast('Время теста сохранено'); }).catch(fail); },
-    addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast('Ученик добавлен в группу'); }).catch(fail); },
-    removeFromGroup: function (el) { if (confirm('Убрать ученика из группы? Он снова увидит только общий раздел.')) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
-    decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? 'Доступ подтверждён' : 'Доступ закрыт'); }).catch(fail); },
-    removeTeacher: function (el) { if (confirm('Убрать доступ учителя?')) API.removeTeacher(el.dataset.email).then(refresh).catch(fail); }
+    fbPublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: true, status: 'done' }).then(refresh).then(function () { toast(__('Идея вынесена на голосование')); }).catch(fail); },
+    fbUnpublish: function (el) { API.updateFeedback(el.dataset.id, { proposal: false }).then(refresh).then(function () { toast(__('Идея снята с голосования')); }).catch(fail); },
+    saveMinutes: function () { var v = document.getElementById('mins').value; API.setTestMinutes(v).then(refresh).then(function () { toast(__('Время теста сохранено')); }).catch(fail); },
+    addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
+    removeFromGroup: function (el) { if (confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
+    decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? __('Доступ подтверждён') : __('Доступ закрыт')); }).catch(fail); },
+    removeTeacher: function (el) { if (confirm(__('Убрать доступ учителя?'))) API.removeTeacher(el.dataset.email).then(refresh).catch(fail); }
   };
   var forms = {
     login: function (f) { msg(''); API.signIn(f.get('email'), f.get('password')).then(function () { return init(true); }).then(function () { go('#/'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
@@ -1100,15 +1101,15 @@
           return init(true).then(function () { go('#/'); });
         });
       };
-      (role === 'parent' ? API.checkChildCode(code).then(function (ok) { if (!ok) throw new Error('Код ребёнка не найден. Проверьте код в кабинете ученика.'); }) : Promise.resolve()).then(go1).catch(function (e) { msg(esc(API.niceError(e))); });
+      (role === 'parent' ? API.checkChildCode(code).then(function (ok) { if (!ok) throw new Error(__('Код ребёнка не найден. Проверьте код в кабинете ученика.')); }) : Promise.resolve()).then(go1).catch(function (e) { msg(esc(API.niceError(e))); });
     },
-    forgot: function (f) { API.resetPassword(f.get('email')).then(function () { msg('Если такая почта есть, мы отправили на неё письмо со ссылкой.', 'ok'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
-    newpass: function (f) { API.updatePassword(f.get('password')).then(function () { recovery = false; return init(true); }).then(function () { go('#/'); toast('Пароль изменён'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
-    child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast('Запрос отправлен'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
-    goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast('Цель добавлена'); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    forgot: function (f) { API.resetPassword(f.get('email')).then(function () { msg(__('Если такая почта есть, мы отправили на неё письмо со ссылкой.'), 'ok'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
+    newpass: function (f) { API.updatePassword(f.get('password')).then(function () { recovery = false; return init(true); }).then(function () { go('#/'); toast(__('Пароль изменён')); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
+    child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast(__('Запрос отправлен')); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
+    goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast(__('Цель добавлена')); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     music: function (f) { musicStart(f.get('url')); },
-    chgreq: function (f) { API.requestChange({ first: f.get('first'), last: f.get('last'), email: f.get('email') }).then(refresh).then(function () { toast('Запрос отправлен администратору'); }).catch(function (e) { var m = document.getElementById('msg9'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
-    chgpass: function (f, form) { API.changePassword(f.get('old'), f.get('new')).then(function () { form.reset(); var m = document.getElementById('msg10'); if (m) m.innerHTML = '<div class="notice ok">Пароль изменён.</div>'; }).catch(function (e) { var m = document.getElementById('msg10'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    chgreq: function (f) { API.requestChange({ first: f.get('first'), last: f.get('last'), email: f.get('email') }).then(refresh).then(function () { toast(__('Запрос отправлен администратору')); }).catch(function (e) { var m = document.getElementById('msg9'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    chgpass: function (f, form) { API.changePassword(f.get('old'), f.get('new')).then(function () { form.reset(); var m = document.getElementById('msg10'); if (m) m.innerHTML = __('<div class="notice ok">Пароль изменён.</div>'); }).catch(function (e) { var m = document.getElementById('msg10'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     dmsend: function (f) {
       API.dmSend(dm.cur.id, f.get('text')).then(function () { return API.dmMessages(dm.cur.id); }).then(function (ms) { dm.msgs = ms; dm.threads.forEach(function (t) { if (t.id === dm.cur.id) { t.last_sender = ME.id; } }); return API.dmThreads(); }).then(function (th) { dm.threads = th; dm.cur = th.filter(function (t) { return t.id === dm.cur.id; })[0] || dm.cur; drawMessages(); var i = document.getElementById('dmin'); if (i) i.focus(); })
         .catch(function (e) { var m = document.getElementById('msg8'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
@@ -1119,17 +1120,17 @@
     },
     exam: function (f, form) {
       API.saveExam({ id: form.dataset.id || null, group_id: f.get('group_id'), title: f.get('title'), exam_date: f.get('exam_date'), exam_time: f.get('exam_time'), minutes: f.get('minutes'), pdf_url: f.get('pdf_url'), closed: parseClosed(f.get('closed')), open: parseOpen(f.get('open')) })
-        .then(function () { return refresh(); }).then(function () { go('#/exams'); toast('Экзамен сохранён'); }).catch(function (e) { var m = document.getElementById('msg6'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
+        .then(function () { return refresh(); }).then(function () { go('#/exams'); toast(__('Экзамен сохранён')); }).catch(function (e) { var m = document.getElementById('msg6'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
     },
-    exsubmit: function (f, form) { if (confirm('Сдать экзамен? Изменить ответы потом нельзя. Вы уверены?')) exFinish(form.dataset.id); },
-    fbmsg: function (f, form) { API.sendFeedback({ kind: 'message', text: f.get('text') }).then(refresh).then(function () { toast('Сообщение отправлено администратору'); }).catch(function (e) { var m = document.getElementById('msg1'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
-    fbidea: function (f) { API.sendFeedback({ kind: 'idea', text: f.get('text'), showName: !!f.get('showname') }).then(refresh).then(function () { toast('Спасибо! Идея отправлена'); }).catch(function (e) { var m = document.getElementById('msg2'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
-    fbprop: function (f) { API.addProposal(f.get('text'), f.get('author')).then(refresh).then(function () { toast('Предложение опубликовано'); }).catch(function (e) { var m = document.getElementById('msg3'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
-    group: function (f) { API.createGroup(f.get('name')).then(refresh).then(function () { toast('Группа создана'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
+    exsubmit: function (f, form) { if (confirm(__('Сдать экзамен? Изменить ответы потом нельзя. Вы уверены?'))) exFinish(form.dataset.id); },
+    fbmsg: function (f, form) { API.sendFeedback({ kind: 'message', text: f.get('text') }).then(refresh).then(function () { toast(__('Сообщение отправлено администратору')); }).catch(function (e) { var m = document.getElementById('msg1'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    fbidea: function (f) { API.sendFeedback({ kind: 'idea', text: f.get('text'), showName: !!f.get('showname') }).then(refresh).then(function () { toast(__('Спасибо! Идея отправлена')); }).catch(function (e) { var m = document.getElementById('msg2'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    fbprop: function (f) { API.addProposal(f.get('text'), f.get('author')).then(refresh).then(function () { toast(__('Предложение опубликовано')); }).catch(function (e) { var m = document.getElementById('msg3'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    group: function (f) { API.createGroup(f.get('name')).then(refresh).then(function () { toast(__('Группа создана')); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     teacher: function (f, form) {
       var gids = Array.prototype.map.call(form.querySelectorAll('input[name=g]:checked'), function (x) { return x.value; }), all = !!form.querySelector('input[name=all]:checked');
-      if (!all && !gids.length) return msg('Выберите группы или «Все группы».');
-      API.addTeacher(f.get('email'), all, gids).then(refresh).then(function () { toast('Учитель добавлен'); }).catch(function (e) { msg(esc(API.niceError(e))); });
+      if (!all && !gids.length) return msg(__('Выберите группы или «Все группы».'));
+      API.addTeacher(f.get('email'), all, gids).then(refresh).then(function () { toast(__('Учитель добавлен')); }).catch(function (e) { msg(esc(API.niceError(e))); });
     }
   };
 
@@ -1156,7 +1157,7 @@
     if (e.target.dataset && e.target.dataset.act === 'goalDone') { API.updateGoal(e.target.dataset.id, { done: e.target.checked }).then(refresh).catch(fail); return; }
     if (e.target.dataset && e.target.dataset.ctl != null && rd) {
       var k = +e.target.dataset.ctl, j = +e.target.dataset.j, tt = T.filter(function (x) { return x.id === rd.id; })[0], q = tt.test[rd.qs[k]], okk = j === q.a, mm = document.getElementById('ctlmsg' + k);
-      rd.ok[k] = okk; if (mm) mm.innerHTML = okk ? '<span style="color:var(--good)">✓ Верно. ' + q.e + '</span>' : '<span style="color:var(--bad,#d14b3a)">Пока неверно, перечитайте тему и попробуйте другой вариант.</span>';
+      rd.ok[k] = okk; if (mm) mm.innerHTML = okk ? __('<span style="color:var(--good)">✓ Верно. ') + q.e + '</span>' : __('<span style="color:var(--bad,#d14b3a)">Пока неверно, перечитайте тему и попробуйте другой вариант.</span>');
       readUpdate(); return;
     }
     if (e.target.id === 'grpsel') { grp.gid = e.target.value; grp.sig = null; pageGroup(); return; }
@@ -1183,7 +1184,7 @@
     return p.then(function () { inited = true; return API.loadAll(); }).then(function (d) { D = d; ME = d.me; });
   }
   API.onRecovery = function () { recovery = true; route(); };
-  init().then(function () { ready = true; if (recovery) route(); else pageSplash(); }).catch(function (e) {
-    $app.innerHTML = '<div class="loading"><div class="card" style="max-width:480px"><h3>Не удалось запустить сайт</h3><p class="muted">' + esc(API.niceError(e)) + '</p><button class="btn" onclick="location.reload()">Обновить страницу</button></div></div>';
+  init().then(function () { ready = true; var ns = false; try { ns = sessionStorage.getItem('cheminy_nosplash') === '1'; sessionStorage.removeItem('cheminy_nosplash'); } catch (e) {} if (recovery || ns) route(); else pageSplash(); }).catch(function (e) {
+    $app.innerHTML = __('<div class="loading"><div class="card" style="max-width:480px"><h3>Не удалось запустить сайт</h3><p class="muted">') + esc(API.niceError(e)) + __('</p><button class="btn" onclick="location.reload()">Обновить страницу</button></div></div>');
   });
 })();

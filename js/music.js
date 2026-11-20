@@ -4,13 +4,13 @@
   var M = window.MUSIC = {};
   /* 10 готовых вариантов без лицензионных ограничений: список согласуется с администратором, у каждого трека проверяется лицензия. */
   M.PRESETS = [
-    { title: 'Глубокий фокус', url: 'https://www.youtube.com/watch?v=u0Riy2fTBvU' },
-    { title: 'Утренний чай', url: 'https://www.youtube.com/watch?v=IYd1-cPwQCk' },
-    { title: 'Тихая библиотека', url: 'https://www.youtube.com/watch?v=f8u6riOK3Qk' },
-    { title: 'Облака', url: 'https://www.youtube.com/watch?v=Id4mjy6viLA' },
-    { title: 'Тёплый свет', url: 'https://www.youtube.com/watch?v=3mNYh_27x5k' },
-    { title: 'Спокойный ритм', url: 'https://www.youtube.com/watch?v=7gtIh5dF9Xk' },
-    { title: 'Мягкая волна', url: 'https://www.youtube.com/watch?v=S-dRotOi01Q' }
+    { title: __('Глубокий фокус'), url: 'https://www.youtube.com/watch?v=u0Riy2fTBvU' },
+    { title: __('Утренний чай'), url: 'https://www.youtube.com/watch?v=IYd1-cPwQCk' },
+    { title: __('Тихая библиотека'), url: 'https://www.youtube.com/watch?v=f8u6riOK3Qk' },
+    { title: __('Облака'), url: 'https://www.youtube.com/watch?v=Id4mjy6viLA' },
+    { title: __('Тёплый свет'), url: 'https://www.youtube.com/watch?v=3mNYh_27x5k' },
+    { title: __('Спокойный ритм'), url: 'https://www.youtube.com/watch?v=7gtIh5dF9Xk' },
+    { title: __('Мягкая волна'), url: 'https://www.youtube.com/watch?v=S-dRotOi01Q' }
     /* Чтобы добавить вариант: { title: 'Название', url: 'ссылка YouTube' }. */
   ];
   var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, collapsed = false, title = '', vol = 60, bar = null;
@@ -34,14 +34,14 @@
     pending = cb;
     if (apiState) return; apiState = 1;
     window.onYouTubeIframeAPIReady = function () { apiState = 2; if (pending) pending(); pending = null; };
-    var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function () { apiState = 0; M.error('Не удалось загрузить плеер. Проверьте интернет.'); }; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function () { apiState = 0; M.error(__('Не удалось загрузить плеер. Проверьте интернет.')); }; document.head.appendChild(s);
   }
   function ensureBar() {
     if (bar) return bar;
     bar = document.createElement('div'); bar.id = 'musicbar'; bar.className = 'musicbar'; bar.hidden = true;
-    bar.innerHTML = '<div class="mb-in"><div class="mb-yt"><div id="mbplayer"></div></div><span class="mb-ic" aria-hidden="true">♪</span><span class="mb-title" id="mbtitle">Музыка</span>' +
-      '<button class="mb-b" data-m="pp" aria-label="Пауза или пуск">❚❚</button><button class="mb-b" data-m="next" aria-label="Следующий трек">⏭</button>' +
-      '<input type="range" min="0" max="100" value="60" class="mb-vol" aria-label="Громкость"><button class="mb-b" data-m="min" aria-label="Свернуть">−</button></div><div class="mb-lock" id="mblock" hidden>Во время теста музыку переключить нельзя</div>';
+    bar.innerHTML = __('<div class="mb-in"><div class="mb-yt"><div id="mbplayer"></div></div><span class="mb-ic" aria-hidden="true">♪</span><span class="mb-title" id="mbtitle">Музыка</span>') +
+      __('<button class="mb-b" data-m="pp" aria-label="Пауза или пуск">❚❚</button><button class="mb-b" data-m="next" aria-label="Следующий трек">⏭</button>') +
+      __('<input type="range" min="0" max="100" value="60" class="mb-vol" aria-label="Громкость"><button class="mb-b" data-m="min" aria-label="Свернуть">−</button></div><div class="mb-lock" id="mblock" hidden>Во время теста музыку переключить нельзя</div>');
     document.body.appendChild(bar);
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; var k = b.dataset.m;
       if (k === 'min') { collapsed = !collapsed; bar.classList.toggle('min', collapsed); b.textContent = collapsed ? '+' : '−'; return; }
@@ -57,19 +57,19 @@
     var l = document.getElementById('mblock'); if (l) l.hidden = !locked;
     bar.querySelectorAll('[data-m="pp"],[data-m="next"],.mb-vol').forEach(function (x) { x.disabled = locked; });
     var pp = bar.querySelector('[data-m="pp"]'); if (pp) pp.textContent = playing ? '❚❚' : '▶';
-    var t = document.getElementById('mbtitle'); if (t) t.textContent = title || 'Музыка';
+    var t = document.getElementById('mbtitle'); if (t) t.textContent = title || __('Музыка');
     if (M.onchange) M.onchange();
   }
   M.error = function (m) { if (M.onerror) M.onerror(m); };
   M.isPlaying = function () { return !!cur && playing; };
   M.isOn = function () { return !!cur; };
   M.play = function (url) {
-    var p = M.parse(url); if (!p) { M.error('Это не похоже на ссылку YouTube. Вставьте ссылку на видео или плейлист.'); return false; }
-    ensureBar(); cur = p; title = 'Загрузка…'; sync();
+    var p = M.parse(url); if (!p) { M.error(__('Это не похоже на ссылку YouTube. Вставьте ссылку на видео или плейлист.')); return false; }
+    ensureBar(); cur = p; title = __('Загрузка…'); sync();
     loadApi(function () {
       var vars = { autoplay: 1, playsinline: 1, rel: 0 };
-      var onState = function (e) { playing = e.data === 1; if (e.data === 1 || e.data === 2) { try { title = player.getVideoData().title || 'Музыка'; } catch (x) {} } sync(); };
-      var onErr = function () { M.stop(); M.error('Эту ссылку нельзя воспроизвести, попробуйте другую.'); };
+      var onState = function (e) { playing = e.data === 1; if (e.data === 1 || e.data === 2) { try { title = player.getVideoData().title || __('Музыка'); } catch (x) {} } sync(); };
+      var onErr = function () { M.stop(); M.error(__('Эту ссылку нельзя воспроизвести, попробуйте другую.')); };
       if (player && player.destroy) { try { player.destroy(); } catch (x) {} ensureBar().querySelector('.mb-yt').innerHTML = '<div id="mbplayer"></div>'; }
       var cfg = { height: '90', width: '160', playerVars: vars, events: { onReady: function (e) { e.target.setVolume(vol); e.target.playVideo(); }, onStateChange: onState, onError: onErr } };
       if (p.list) { vars.listType = 'playlist'; vars.list = p.list; if (p.id) cfg.videoId = p.id; } else { cfg.videoId = p.id; vars.loop = 1; vars.playlist = p.id; }

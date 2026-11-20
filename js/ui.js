@@ -9,6 +9,7 @@
   };
 
   C.plural = function (n, f) {
+    if (window.I18N && I18N.lang !== 'ru') return (I18N.lang === 'uz' || Math.abs(n) === 1) ? f[0] : f[2];
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) return f[2];
     if (b > 1 && b < 5) return f[1];
@@ -18,21 +19,21 @@
 
   /* «вчера», «3 дня назад», «больше недели» */
   C.ago = function (iso) {
-    if (!iso) return { text: 'ещё не заходил', stale: true };
+    if (!iso) return { text: __('ещё не заходил'), stale: true };
     var d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
-    if (d <= 0) return { text: 'сегодня', stale: false };
-    if (d === 1) return { text: 'вчера', stale: false };
-    if (d < 5) return { text: d + ' дня назад', stale: false };
-    if (d <= 7) return { text: d + ' дней назад', stale: false };
-    if (d <= 30) return { text: 'больше недели', stale: true };
-    return { text: 'больше месяца', stale: true };
+    if (d <= 0) return { text: __('сегодня'), stale: false };
+    if (d === 1) return { text: __('вчера'), stale: false };
+    if (d < 5) return { text: d + __(' дня назад'), stale: false };
+    if (d <= 7) return { text: d + __(' дней назад'), stale: false };
+    if (d <= 30) return { text: __('больше недели'), stale: true };
+    return { text: __('больше месяца'), stale: true };
   };
 
   C.fmtDate = function (iso) {
     if (!iso) return '';
     var d = new Date(iso);
-    return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' +
-      d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString(I18N.loc, { day: 'numeric', month: 'short' }) + ', ' +
+      d.toLocaleTimeString(I18N.loc, { hour: '2-digit', minute: '2-digit' });
   };
 
   /* ---------- Логотип Cheminy: атом + слово с большой буквы C ---------- */

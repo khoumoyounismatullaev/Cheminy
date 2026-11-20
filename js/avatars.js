@@ -2,8 +2,8 @@
    Серая для мальчиков, розовая для девочек. Позже можно добавить другие. */
 window.AVATARS = (function () {
   var A = [
-    { id: 'boy', label: 'Мальчик', bg: '#aeb6bf', fg: '#eef1f4' },
-    { id: 'girl', label: 'Девочка', bg: '#f3a6bd', fg: '#fff3f7' }
+    { id: 'boy', label: __('Мальчик'), bg: '#aeb6bf', fg: '#eef1f4' },
+    { id: 'girl', label: __('Девочка'), bg: '#f3a6bd', fg: '#fff3f7' }
   ];
   var byId = {}; A.forEach(function (a) { byId[a.id] = a; });
   A.byId = byId;

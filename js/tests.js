@@ -32,7 +32,7 @@ window.TESTS = (function () {
   var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   var SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
   X.norm = function (s) {
-    s = String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е');
+    s = String(s == null ? '' : s).toLowerCase().replace(/ё/g, __('е'));
     s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, function (m) { return '^' + m.split('').map(function (c) { return SUP[c]; }).join(''); });
     s = s.replace(/[₀-₉]/g, function (c) { return SUB[c]; });
     s = s.replace(/[−–—]/g, '-').replace(/[×·х]/g, '*').replace(/,/g, '.').replace(/\s+/g, '').replace(/[«»"'.;:]+$/g, '');
@@ -92,6 +92,6 @@ window.TESTS = (function () {
   /* Цвет результата: от 86% зелёный, 66–85,9 жёлтый, 30–65,9 красный, меньше 30 серый */
   X.band = function (p) { return p >= 86 ? 'g' : p >= 66 ? 'y' : p >= 30 ? 'r' : 'n'; };
   X.fmtPct = function (p) { return (Math.round(p * 10) / 10).toString().replace('.', ',') + '%'; };
-  X.fmtDur = function (sec) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + ' мин ' + (s < 10 ? '0' : '') + s + ' с'; };
+  X.fmtDur = function (sec) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + __(' мин ') + (s < 10 ? '0' : '') + s + __(' с'); };
   return X;
 })();
