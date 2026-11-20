@@ -355,3 +355,7 @@ textarea{resize:vertical;line-height:1.5}
 /* личные сообщения */
 .dmwrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start}@media (max-width:820px){.dmwrap{grid-template-columns:1fr}}
 .dmrow{display:grid;gap:2px;padding:10px;border-radius:12px;text-decoration:none;color:inherit}.dmrow:hover,.dmrow.on{background:var(--mint)}
+/* глазок в поле пароля */
+.pw{position:relative;display:block}.pw input{width:100%;padding-right:46px}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:10px}
+.pweye:hover{color:var(--ink);background:rgba(0,0,0,.05)}
