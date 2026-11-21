@@ -380,7 +380,7 @@ textarea{resize:vertical;line-height:1.5}
 .langbar button.on{background:var(--brand);color:#fff}
 .langbar button:not(.on):hover{color:var(--ink)}
 /* на страницах входа переключатель языков опускаем под шапку, чтобы не закрывал «Выбрать роль» */
-body:has(.auth-wrap) .langbar{top:76px}
+@media (min-width:821px){body:has(.auth-wrap) .langbar{top:76px}}
 @media (max-width:820px){.langbar{top:auto;bottom:14px;right:12px;opacity:.96}.langbar button{padding:6px 11px}}
 
 /* ---------- экзамен: защита, монитор ---------- */
