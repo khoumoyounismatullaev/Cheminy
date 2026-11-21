@@ -381,7 +381,7 @@ textarea{resize:vertical;line-height:1.5}
 .langbar button:not(.on):hover{color:var(--ink)}
 /* на страницах входа переключатель языков опускаем под шапку, чтобы не закрывал «Выбрать роль» */
 @media (min-width:821px){body:has(.auth-wrap) .langbar{top:76px}}
-@media (max-width:820px){.langbar{top:auto;bottom:14px;right:auto;left:12px;opacity:.96}.langbar button{padding:6px 11px}}
+@media (max-width:820px){.langbar{top:74px;bottom:auto;right:12px;left:auto;opacity:.96}.langbar button{padding:6px 11px}}
 
 /* ---------- экзамен: защита, монитор ---------- */
 .exam-mode .langbar,.exam-mode .musicbar,.exam-mode .ribbon{display:none!important}
