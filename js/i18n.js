@@ -47,5 +47,6 @@
     b.addEventListener('click', function (e) { var t = e.target.closest('[data-lang]'); if (t) I.set(t.dataset.lang); });
     document.body.appendChild(b);
   }
+  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.langtop [data-lang]'); if (t) I.set(t.dataset.lang); });
   if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
 })();

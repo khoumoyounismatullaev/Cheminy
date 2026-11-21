@@ -39,6 +39,7 @@
       (opt.noLogin ? '<span></span>' : __('<a class="link" href="#/role">← Выбрать роль</a>')) + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
+  function langTop() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU'], ['en', 'EN']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
   function shell(cur, main, banner) {
     var nav = '', r = ME.role, pend = D.links.filter(function (l) { return l.status === 'pending'; }).length;
     if (r === 'student') { nav = nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl('#/topics', __('Темы'), cur) + nvl('#/tests', __('Тесты'), cur); }
@@ -54,7 +55,7 @@
     nav += (lockedSt ? '' : '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur)) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur) + nvl('#/contact', __('Связь с администратором'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[r];
     return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>') +
-      '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + __('</span></span></a><button class="btn ghost sm" data-act="logout">Выйти</button></div></aside>') +
+      '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + __('</span></span></a><button class="btn ghost sm logoutbtn" data-act="logout" title="Выйти">Выйти</button></div>') + langTop() + '</aside>' +
       '<main class="main">' + (banner || '') + main + '</main></div>' + ribbon();
   }
   var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -379,7 +380,7 @@
     return '<span class="chip pc-' + TS.band(p) + '">' + TS.fmtPct(p) + '</span>';
   }
   function runKey(tid) { return 'cheminy_run_' + ME.id + '_' + tid; }
-  function loadRun(tid) { try { var s = localStorage.getItem(runKey(tid)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function loadRun(tid) { try { var s = localStorage.getItem(runKey(tid)), r = s ? JSON.parse(s) : null; if (r && r.items) r.items = TS.localize(r.items); return r; } catch (e) { return null; } }
   function saveRun() { if (!run) return; try { localStorage.setItem(runKey(run.tid), JSON.stringify(run)); } catch (e) {} }
   function dropRun(tid) { try { localStorage.removeItem(runKey(tid)); } catch (e) {} }
   function leftSec(r) { return Math.max(0, Math.round((new Date(r.started).getTime() + r.limitMin * 60000 - Date.now()) / 1000)); }
@@ -495,6 +496,8 @@
     var r = D.results.filter(function (x) { return x.id === rid; })[0];
     if (!r) return go('#/');
     var own = r.user_id === ME.id, s = pById(r.user_id), t = topicOf(r.topic_id), d = r.detail, canEdit = isStaff() && !own;
+    if (d && d.items) d = Object.assign({}, d, { items: TS.localize(d.items) });
+    var hideUn = ME.role === 'student' || ME.role === 'parent';   /* неотвеченные вопросы ученику и родителю не показываем */
     var back = own ? '#/topic/' + r.topic_id + '/test' : (ME.role === 'parent' ? '#/' : '#/view/student/' + r.user_id);
     var banner = own ? '' : __('<div class="banner"><span>Разбор теста ученика: ') + esc(nm(s)) + '. ' + (canEdit ? __('Открытые ответы можно пересмотреть.') : __('Только чтение.')) + '</span><a class="btn sm" href="' + back + __('">Назад</a></div>');
     var h = (own ? '<a class="crumb link" href="' + back + __('">← К тесту</a>') : '') + __('<span class="label">Результат теста · тема ') + r.topic_id + '</span><h1>' + esc(t ? t.title : '') + '</h1>';
@@ -511,14 +514,16 @@
     } else h += __('<div class="notice info" style="margin-top:14px">Для этой попытки подробного разбора нет.</div>');
     h += '</div>';
     if (g) {
-      var wrongN = g.rows.filter(function (x) { return !x.ok; }).length;
+      var shownRows = g.rows.filter(function (x) { return !hideUn || x.answered; }), wrongN = shownRows.filter(function (x) { return !x.ok; }).length, hiddenN = g.rows.length - shownRows.length;
       h += '<div class="sqs resqs">' + g.rows.map(function (row) {
         var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip'));
+        if (hideUn && !row.answered) return '<button class="sq skip' + (row.n === 31 ? ' sep' : '') + '" disabled aria-label="' + __('Вопрос ') + row.n + ': ' + __('нет ответа') + '">' + row.n + '</button>';
         return '<button class="sq ' + st + (row.n === 31 ? ' sep' : '') + '" data-act="scroll" data-id="rq' + row.n + __('" aria-label="Вопрос ') + row.n + ': ' + ({ ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') })[st] + '">' + row.n + '</button>';
       }).join('') + __('</div><p class="muted small" style="margin:-6px 0 14px"><span class="lg ok"></span> верно <span class="lg part"></span> частично <span class="lg no"></span> неверно <span class="lg skip"></span> нет ответа</p>');
-      h += __('<div class="sec-h"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="') + (resFilter === 'all' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="all">Все (') + g.rows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (') + wrongN + ')</a></div></div>';
+      h += __('<div class="sec-h"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="') + (resFilter === 'all' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="all">Все (') + shownRows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (') + wrongN + ')</a></div></div>';
+      if (hiddenN > 0) h += '<div class="notice info" style="margin-bottom:14px">' + __('Вопросы, на которые вы не ответили, не показываются в разборе: ') + hiddenN + '.</div>';
       d.items.forEach(function (it, i) {
-        var row = g.rows[i]; if (resFilter === 'bad' && row.ok) return;
+        var row = g.rows[i]; if (hideUn && !row.answered) return; if (resFilter === 'bad' && row.ok) return;
         var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip')), a = d.answers[it.n];
         var stTxt = { ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') }[st];
         h += '<div class="card rq nocopy ' + st + '" id="rq' + it.n + '"><div class="rqh"><span class="rqn">' + it.n + '</span><span class="chip ' + (st === 'ok' ? 'ok' : st === 'no' ? 'bad' : st === 'part' ? 'pc-y' : '') + '">' + stTxt + ' · ' + row.got + __(' из ') + row.max + '</span><span class="muted small">' + (it.kind === 'open' ? __('открытый вопрос') : ({ 1: __('лёгкий'), 2: __('средний'), 3: __('сложный') })[it.level]) + '</span></div><div class="rqt">' + esc(it.text) + '</div>';

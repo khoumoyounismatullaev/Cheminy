@@ -15,9 +15,10 @@ window.TESTS = (function () {
     [1, 2, 3].forEach(function (lv) {
       pick(b.closed.filter(function (q) { return q.level === lv; }), 10).forEach(function (q) {
         var v = Math.floor(Math.random() * q.variants.length);
-        var opts = shuffle([{ t: q.correct, ok: true }].concat(q.wrong.map(function (w) { return { t: w, ok: false }; })));
+        var base = [q.correct].concat(q.wrong), ord = shuffle(base.map(function (_, i) { return i; }));
         n++;
-        items.push({ n: n, kind: 'closed', id: q.id, level: lv, points: q.points, text: q.variants[v], opts: opts.map(function (o) { return o.t; }), right: opts.findIndex(function (o) { return o.ok; }), explain: q.explain });
+        /* vi и ord позволяют заново собрать тексты на другом языке (смена языка во время теста) */
+        items.push({ n: n, kind: 'closed', id: q.id, level: lv, points: q.points, text: q.variants[v], vi: v, ord: ord, opts: ord.map(function (i) { return base[i]; }), right: ord.indexOf(0), explain: q.explain });
       });
     });
     var three = pick(b.open.filter(function (q) { return q.parts.length === 3; }), 3), four = pick(b.open.filter(function (q) { return q.parts.length === 4; }), 2);
@@ -91,6 +92,26 @@ window.TESTS = (function () {
 
   /* Цвет результата: от 86% зелёный, 66–85,9 жёлтый, 30–65,9 красный, меньше 30 серый */
   X.band = function (p) { return p >= 86 ? 'g' : p >= 66 ? 'y' : p >= 30 ? 'r' : 'n'; };
+  /* Перевод готового варианта на текущий язык: тексты берутся из банка по id, порядок ответов сохраняется. */
+  function findQ(id) {
+    for (var t in (window.BANKS || {})) { var b = window.BANKS[t], all = (b.closed || []).concat(b.open || []); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; }
+    return null;
+  }
+  X.localize = function (items) {
+    if (!items) return items;
+    return items.map(function (it) {
+      var q = it && it.id ? findQ(it.id) : null; if (!q) return it;
+      var c = Object.assign({}, it);
+      if (it.kind === 'closed') {
+        if (!it.ord || it.vi == null) return it;
+        var base = [q.correct].concat(q.wrong);
+        c.text = q.variants[it.vi] || q.variants[0]; c.opts = it.ord.map(function (i) { return base[i]; }); c.right = it.ord.indexOf(0); c.explain = q.explain;
+      } else if (q.parts && it.parts && q.parts.length === it.parts.length) {
+        c.text = q.text; c.parts = q.parts.map(function (p) { return { label: p.label, accept: p.accept }; });
+      }
+      return c;
+    });
+  };
   X.fmtPct = function (p) { var t = (Math.round(p * 10) / 10).toString(); return (window.I18N && I18N.lang === 'en' ? t : t.replace('.', ',')) + '%'; };
   X.fmtDur = function (sec, full) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + __(' мин ') + (s < 10 ? '0' : '') + s + (full ? ' ' + __('секунд') : __(' с')); };
   return X;
