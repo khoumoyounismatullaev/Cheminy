@@ -13,7 +13,29 @@
       'Questions come one at a time, from 1 to 35. Use “Back” and “Next” to return to any question and change your answer until you finish.'],
     'Завершить тест?': ['Testni yakunlaysizmi?', 'Finish the test?'],
     'К вопросу без ответа': ['Javobsiz savolga oʻtish', 'Go to an unanswered question'],
-    'Вернуться к тесту': ['Testga qaytish', 'Back to the test']
+    'Вернуться к тесту': ['Testga qaytish', 'Back to the test'],
+    /* календарь */
+    'Выберите день в календаре и запишите цель. Можно указать время и включить таймер обратного отсчёта.': [
+      'Kalendarda kunni tanlang va maqsadni yozing. Vaqtni koʻrsatish va teskari hisoblash taymerini yoqish mumkin.',
+      'Pick a day in the calendar and write down a goal. You can set a time and turn on a countdown timer.'],
+    'Прошлый месяц': ['Oʻtgan oy', 'Previous month'],
+    'Следующий месяц': ['Keyingi oy', 'Next month'],
+    'Выбрать месяц': ['Oyni tanlash', 'Choose a month'],
+    'Ближайшие цели': ['Yaqin maqsadlar', 'Upcoming goals'],
+    'Пока нет запланированных целей.': ['Hozircha rejalashtirilgan maqsadlar yoʻq.', 'No goals planned yet.'],
+    'Выбранный день': ['Tanlangan kun', 'Selected day'],
+    'Этот день уже прошёл. Цель можно записать, но таймер для неё не нужен.': [
+      'Bu kun oʻtib ketgan. Maqsadni yozish mumkin, lekin unga taymer kerak emas.',
+      'This day has already passed. You can still write a goal, but it needs no timer.'],
+    'Цель': ['Maqsad', 'Goal'],
+    'Включить таймер обратного отсчёта': ['Teskari hisoblash taymerini yoqish', 'Turn on the countdown timer'],
+    'Таймер виден в меню и рядом с целью. Он идёт только для одной цели. Если время не указано, отсчёт идёт до конца дня.': [
+      'Taymer menyuda va maqsad yonida koʻrinadi. U faqat bitta maqsad uchun ishlaydi. Vaqt koʻrsatilmasa, hisob kun oxirigacha boradi.',
+      'The timer is shown in the menu and next to the goal. It runs for one goal only. If no time is set, it counts down to the end of the day.'],
+    'Цель добавлена, таймер включён': ['Maqsad qoʻshildi, taymer yoqildi', 'Goal added, timer on'],
+    'выполнено': ['bajarildi', 'done'],
+    'время вышло': ['vaqt tugadi', 'time is up'],
+    'осталось %s': ['%s qoldi', '%s left']
   };
   var keys = Object.keys(T);
   I18N.add('uz', keys, keys.map(function (k) { return T[k][0]; }));

@@ -410,9 +410,38 @@ textarea{resize:vertical;line-height:1.5}
 .proptext{margin:8px 0 12px;font-size:16px;line-height:1.55;white-space:pre-wrap}
 .prop{border-left:6px solid var(--brand)}
 /* календарь */
-.calwrap{display:grid;grid-template-columns:1fr minmax(280px,340px);gap:18px;align-items:start}
-.calwrap>.card{position:sticky;top:12px}
-@media (max-width:1000px){.calwrap{grid-template-columns:1fr}.calwrap>.card{position:static;order:-1}}
+.calwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:18px;align-items:start}
+.calleft{display:grid;gap:18px;min-width:0}.calleft>.card+.card{margin-top:0}
+.dayside{position:sticky;top:12px}
+@media (max-width:1000px){.calwrap{grid-template-columns:1fr}.dayside{position:static}}
+/* часы */
+.clockcard{text-align:center;background:linear-gradient(120deg,#0a6f5f 0%,#118a74 55%,#4fb99a 100%);color:#fff;border:0}
+.clk{font-family:var(--mono);font-weight:500;font-size:clamp(44px,9vw,72px);line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.clkd{margin-top:8px;font-size:clamp(16px,2.4vw,20px);font-weight:700;opacity:.92}
+/* месяц и выбор месяца */
+.calmonth .calhead{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.calarr{flex:none;min-width:44px;min-height:44px;font-size:18px}
+.mpick{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;min-height:44px;padding:8px 12px;font:inherit;font-weight:800;font-size:18px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpick:hover,.mpick.on{border-color:var(--brand);color:var(--brand-dark)}
+.mpick span{font-size:13px;color:var(--muted)}
+.caltoday{flex:none;min-height:44px}
+.mpanel{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:-4px 0 14px;background:var(--bg)}
+.mpy{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.mpy b{font-size:18px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mgrid button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px 6px;font:inherit;font-weight:700;cursor:pointer}
+.mgrid button.cur{border-color:var(--brand);color:var(--brand-dark)}
+.mgrid button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.calmonth .cd-day{aspect-ratio:auto;min-height:48px;font-size:16px}
+.cd-day.past{color:var(--muted)}
+/* ближайшие цели */
+.uplist{display:grid;gap:8px;margin-top:10px}
+.upg{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 14px;font:inherit;cursor:pointer}
+.upg:hover{border-color:var(--brand)}
+.upg .upd{grid-column:1;font-size:13px;color:var(--muted);font-weight:600}
+.upg b{grid-column:1;font-weight:700;overflow-wrap:anywhere}
+.upg .chip{grid-column:2;grid-row:1/3}
+.goal .chip{flex:none}
+@media (max-width:560px){.caltoday{padding:8px 10px}.mpick{font-size:16px;padding:8px}.calmonth .calhead{gap:6px}.upg{grid-template-columns:1fr}.upg .chip{grid-column:1;grid-row:auto;justify-self:start;margin-top:4px}}
 .year12{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .mini{padding:12px}.mini .mname{display:block;margin-bottom:6px}.mini.curm{border:2px solid var(--brand)}
 .mini .calgrid{gap:3px}.mini .cd-day{min-height:0;border-radius:8px;font-size:12px;border-width:1px}.mini .dow{font-size:10px}.mini .cd-day .dot{width:5px;height:5px;margin-left:-2.5px;bottom:2px}

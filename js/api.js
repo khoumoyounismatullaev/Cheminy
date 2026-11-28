@@ -500,8 +500,9 @@
       if (!m || m.role === 'parent') return fail(__('Цели ставит ученик, учитель или администратор.'));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return fail(__('Выберите день.'));
       if (!text) return fail(__('Напишите цель.'));
-      db.goals.push({ id: uid(), user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : '', text: text.slice(0, 300), done: false, timer: false, created_at: new Date().toISOString() });
-      save(); return ok();
+      var gid = uid();
+      db.goals.push({ id: gid, user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : '', text: text.slice(0, 300), done: false, timer: false, created_at: new Date().toISOString() });
+      save(); return ok(gid);
     };
     A.updateGoal = function (id, patch) {
       var db = load(), m = me(db), g = db.goals.filter(function (x) { return x.id === id && x.user_id === m.id; })[0];
@@ -769,7 +770,7 @@
     A.addGoal = function (o) {
       var text = String(o.text || '').trim(); if (!text) return Promise.reject(new Error(__('Напишите цель.')));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return Promise.reject(new Error(__('Выберите день.')));
-      return A.session().then(function (m) { return sb.from('goals').insert({ user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : null, text: text.slice(0, 300) }).then(function (r) { chk(r); }); });
+      return A.session().then(function (m) { return sb.from('goals').insert({ user_id: m.id, day: o.day, time: /^\d{2}:\d{2}$/.test(o.time || '') ? o.time : null, text: text.slice(0, 300) }).select('id').single().then(function (r) { return chk(r).id; }); });
     };
     A.updateGoal = function (id, patch) { return sb.from('goals').update(patch).eq('id', id).then(function (r) { chk(r); }); };
     A.deleteGoal = function (id) { return sb.from('goals').delete().eq('id', id).then(function (r) { chk(r); }); };

@@ -671,45 +671,90 @@
   var cal = null, cdTimer = null;
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function goalDate(g) { var p = g.day.split('-'), t = (g.time || '23:59').split(':'); return new Date(+p[0], +p[1] - 1, +p[2], +t[0], +t[1], g.time ? 0 : 59); }
+  function z2(x) { return (x < 10 ? '0' : '') + x; }
+  function capFirstL(x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
+  /* часы и дата на текущем языке: день недели и месяц берутся из языка сайта */
+  function clockTime(d) { return z2(d.getHours()) + ':' + z2(d.getMinutes()) + ':' + z2(d.getSeconds()); }
+  function clockDate(d) { return capFirstL(d.toLocaleDateString(I18N.loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })); }
+  function dayTitle(key) { return capFirstL(new Date(key + 'T00:00:00').toLocaleDateString(I18N.loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })); }
   function calView() {
-    if (!cal) { var n = new Date(); cal = { y: n.getFullYear(), sel: ymd(n), child: null }; }
+    if (!cal) { var n = new Date(); cal = { y: n.getFullYear(), m: n.getMonth(), sel: ymd(n), child: null, pick: false, py: n.getFullYear() }; }
     if (ME.role === 'parent') {
       var kids = D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; });
       if (kids.indexOf(cal.child) < 0) cal.child = kids[0] || null;
     }
     return ME.role === 'parent' ? cal.child : ME.id;
   }
+  /* после смены месяца выбираем сегодняшний день, если он в этом месяце, иначе первое число */
+  function calSetMonth(y, m) {
+    var n = new Date(); cal.y = y; cal.m = m; cal.pick = false;
+    cal.sel = (n.getFullYear() === y && n.getMonth() === m) ? ymd(n) : y + '-' + z2(m + 1) + '-01';
+  }
+  /* сколько осталось до цели: «2 д 03:12:05», либо «выполнено» / «время вышло» */
+  function goalLeft(g) {
+    if (g.done) return { t: __('выполнено'), c: 'ok' };
+    var ms = goalDate(g).getTime() - Date.now();
+    if (ms <= 0) return { t: __('время вышло'), c: 'bad' };
+    return { t: __('осталось %s').replace('%s', cdText(g)), c: g.timer ? 'brand' : '' };
+  }
   function pageCalendar() {
     var uid = calView(), ro = ME.role === 'parent', goals = uid ? D.goals.filter(function (g) { return g.user_id === uid; }) : [];
-    var today = ymd(new Date());
-    var h = '<span class="label">' + (ro ? __('Календарь ребёнка') : __('Планирование')) + __('</span><h1>Календарь</h1>');
+    var now = new Date(), today = ymd(now);
+    var h = '<span class="label">' + (ro ? __('Календарь ребёнка') : __('Планирование')) + '</span><h1>' + __('Календарь') + '</h1>';
     if (ro) {
       var kids = D.links.filter(function (l) { return l.status === 'approved'; });
       if (!kids.length) { paint(shell('#/calendar', h + __('<div class="card flat"><p class="muted" style="margin:0">Календарь появится, когда доступ к ребёнку будет подтверждён.</p></div>'))); return; }
       h += __('<div class="notice info" style="margin:12px 0">Только просмотр. Цели ставит сам ребёнок.</div>') + (kids.length > 1 ? __('<label class="field" style="max-width:320px"><span>Ребёнок</span><select id="calchild">') + kids.map(function (l) { return '<option value="' + l.student_id + '"' + (l.student_id === cal.child ? ' selected' : '') + '>' + esc(nm(pById(l.student_id))) + '</option>'; }).join('') + '</select></label>' : '<p class="muted">' + esc(nm(pById(cal.child))) + '</p>');
-    } else h += __('<p class="muted" style="margin:10px 0 18px;max-width:640px">Весь год перед глазами: выберите день и запишите цели. Для одной цели можно включить небольшой таймер обратного отсчёта.</p>');
-    h += __('<div class="calwrap"><div class="calyear"><div class="calhead"><button class="btn sm ghost" data-act="calPrev" aria-label="Прошлый год">←</button><b>') + cal.y + __(' год</b><button class="btn sm ghost" data-act="calNext" aria-label="Следующий год">→</button><button class="btn sm ghost" data-act="calToday">Сегодня</button></div><div class="year12">');
-    for (var mo = 0; mo < 12; mo++) {
-      var lead = (new Date(cal.y, mo, 1).getDay() + 6) % 7, days = new Date(cal.y, mo + 1, 0).getDate();
-      h += '<div class="card mini' + (today.slice(0, 7) === cal.y + '-' + ('0' + (mo + 1)).slice(-2) ? ' curm' : '') + '"><b class="mname">' + MONTHS[mo] + '</b><div class="calgrid">' + [__('Пн'), __('Вт'), __('Ср'), __('Чт'), __('Пт'), __('Сб'), __('Вс')].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('');
-      for (var i = 0; i < lead; i++) h += '<span></span>';
-      for (var d = 1; d <= days; d++) {
-        var key = cal.y + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2), gs = goals.filter(function (g) { return g.day === key; });
-        var open = gs.filter(function (g) { return !g.done; }).length;
-        h += '<button class="cd-day' + (key === today ? ' today' : '') + (key === cal.sel ? ' sel' : '') + '" data-act="calSel" data-d="' + key + '" title="' + (gs.length ? gs.length + __(' цел.') : '') + '">' + d + (gs.length ? '<i class="' + (open ? 'dot' : 'dot done') + '"></i>' : '') + '</button>';
-      }
-      h += '</div></div>';
+    } else h += '<p class="muted" style="margin:10px 0 18px;max-width:640px">' + __('Выберите день в календаре и запишите цель. Можно указать время и включить таймер обратного отсчёта.') + '</p>';
+
+    /* часы: время и под ним день недели, число, месяц, год */
+    var left = '<div class="card clockcard"><div class="clk" id="clk">' + clockTime(now) + '</div><div class="clkd" id="clkd">' + esc(clockDate(now)) + '</div></div>';
+
+    /* один месяц; название месяца открывает список месяцев, стрелки листают */
+    left += '<div class="card calmonth"><div class="calhead">' +
+      '<button class="btn sm ghost calarr" data-act="calMon" data-d="-1" aria-label="' + __('Прошлый месяц') + '">←</button>' +
+      '<button class="mpick' + (cal.pick ? ' on' : '') + '" data-act="calPick" aria-expanded="' + cal.pick + '" aria-label="' + __('Выбрать месяц') + '">' + MONTHS[cal.m] + ' ' + cal.y + ' <span aria-hidden="true">▾</span></button>' +
+      '<button class="btn sm ghost calarr" data-act="calMon" data-d="1" aria-label="' + __('Следующий месяц') + '">→</button>' +
+      '<button class="btn sm ghost caltoday" data-act="calToday">' + __('Сегодня') + '</button></div>';
+    if (cal.pick) {
+      left += '<div class="mpanel"><div class="mpy"><button class="btn sm ghost" data-act="calPickY" data-d="-1" aria-label="' + __('Прошлый год') + '">←</button><b>' + cal.py + '</b><button class="btn sm ghost" data-act="calPickY" data-d="1" aria-label="' + __('Следующий год') + '">→</button></div><div class="mgrid">' +
+        MONTHS.map(function (mn, i) { var cur = cal.py === now.getFullYear() && i === now.getMonth(), on = cal.py === cal.y && i === cal.m; return '<button class="' + (on ? 'on' : '') + (cur ? ' cur' : '') + '" data-act="calPickM" data-m="' + i + '">' + mn + '</button>'; }).join('') + '</div></div>';
     }
-    h += '</div></div>';
-    var sg = goals.filter(function (g) { return g.day === cal.sel; }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; }), sd = new Date(cal.sel + 'T00:00:00');
-    h += '<div class="card"><h3>' + sd.toLocaleDateString(I18N.loc, { weekday: 'long', day: 'numeric', month: 'long' }) + '</h3><div style="margin-top:10px">' +
+    var lead = (new Date(cal.y, cal.m, 1).getDay() + 6) % 7, days = new Date(cal.y, cal.m + 1, 0).getDate();
+    left += '<div class="calgrid">' + [__('Пн'), __('Вт'), __('Ср'), __('Чт'), __('Пт'), __('Сб'), __('Вс')].map(function (x) { return '<span class="dow">' + x + '</span>'; }).join('');
+    for (var i = 0; i < lead; i++) left += '<span></span>';
+    for (var d = 1; d <= days; d++) {
+      var key = cal.y + '-' + z2(cal.m + 1) + '-' + z2(d), gs = goals.filter(function (g) { return g.day === key; }), open = gs.filter(function (g) { return !g.done; }).length;
+      left += '<button class="cd-day' + (key === today ? ' today' : '') + (key === cal.sel ? ' sel' : '') + (key < today ? ' past' : '') + '" data-act="calSel" data-d="' + key + '" aria-label="' + esc(dayTitle(key)) + (gs.length ? ' · ' + gs.length : '') + '">' + d + (gs.length ? '<i class="' + (open ? 'dot' : 'dot done') + '"></i>' : '') + '</button>';
+    }
+    left += '</div></div>';
+
+    /* ближайшие цели: видно, что впереди, даже в других месяцах */
+    var up = goals.filter(function (g) { return !g.done && goalDate(g).getTime() > Date.now(); }).sort(function (a, b) { return goalDate(a) - goalDate(b); }).slice(0, 5);
+    left += '<div class="card"><h3>' + __('Ближайшие цели') + '</h3>' + (up.length ? '<div class="uplist">' + up.map(function (g) {
+      var gl = goalLeft(g);
+      return '<button class="upg" data-act="calGo" data-d="' + g.day + '"><span class="upd">' + esc(dayTitle(g.day)) + (g.time ? ', ' + esc(g.time) : '') + '</span><b>' + esc(g.text) + '</b><span class="chip ' + gl.c + '" data-cd="' + g.id + '">' + esc(gl.t) + '</span></button>';
+    }).join('') + '</div>' : '<p class="muted" style="margin:8px 0 0">' + __('Пока нет запланированных целей.') + '</p>') + '</div>';
+
+    /* выбранный день: цели, таймер, новая цель */
+    var sg = goals.filter(function (g) { return g.day === cal.sel; }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; });
+    var right = '<div class="card dayside"><span class="label">' + (cal.sel === today ? __('Сегодня') : __('Выбранный день')) + '</span><h3>' + esc(dayTitle(cal.sel)) + '</h3><div style="margin-top:10px">' +
       (sg.length ? sg.map(function (g) {
+        var gl = goalLeft(g);
         return '<div class="goal' + (g.done ? ' done' : '') + '"><label class="goalmain">' + (ro ? '<span class="gb">' + (g.done ? '✓' : '○') + '</span>' : '<input type="checkbox" data-act="goalDone" data-id="' + g.id + '"' + (g.done ? ' checked' : '') + '>') + '<span><b>' + (g.time ? esc(g.time) + ' ' : '') + '</b>' + esc(g.text) + '</span></label>' +
-          (ro ? '' : '<span class="acts">' + (g.timer ? __('<button class="btn sm" data-act="goalTimer" data-id="">Таймер включён</button>') : (g.done ? '' : '<button class="btn sm ghost" data-act="goalTimer" data-id="' + g.id + __('">Таймер</button>'))) + '<button class="btn sm ghost" data-act="goalDel" data-id="' + g.id + __('" aria-label="Удалить цель">Удалить</button></span>')) + '</div>';
-      }).join('') : __('<p class="muted" style="margin:0">На этот день целей нет.</p>')) + '</div>';
-    if (!ro) h += __('<form data-form="goal" class="goalform"><div id="msg4"></div><label class="field"><span>Новая цель на этот день</span><input name="text" required maxlength="300" placeholder="Например: пройти тест по теме 3"></label><div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Время (необязательно)</span><input type="time" name="time"></label><button class="btn" type="submit">Добавить цель</button></div></form>');
-    h += '</div></div>';
-    paint(shell('#/calendar', h));
+          '<span class="chip ' + gl.c + '" data-cd="' + g.id + '">' + (g.timer && !g.done ? '⏱ ' : '') + esc(gl.t) + '</span>' +
+          (ro ? '' : '<span class="acts">' + (g.done ? '' : g.timer ? '<button class="btn sm" data-act="goalTimer" data-id="">' + __('Выключить таймер') + '</button>' : '<button class="btn sm ghost" data-act="goalTimer" data-id="' + g.id + '">' + __('Таймер') + '</button>') + '<button class="btn sm ghost" data-act="goalDel" data-id="' + g.id + '">' + __('Удалить') + '</button></span>') + '</div>';
+      }).join('') : '<p class="muted" style="margin:0">' + __('На этот день целей нет.') + '</p>') + '</div>';
+    if (!ro) {
+      right += '<form data-form="goal" class="goalform"><div id="msg4"></div>' + (cal.sel < today ? '<div class="notice info">' + __('Этот день уже прошёл. Цель можно записать, но таймер для неё не нужен.') + '</div>' : '') +
+        '<label class="field"><span>' + __('Цель') + '</span><input name="text" required maxlength="300" placeholder="' + __('Например: пройти тест по теме 3') + '"></label>' +
+        '<label class="field"><span>' + __('Время (необязательно)') + '</span><input type="time" name="time"></label>' +
+        '<label class="check" style="margin:0 0 6px"><input type="checkbox" name="timer"' + (cal.sel < today ? ' disabled' : '') + '> <span>' + __('Включить таймер обратного отсчёта') + '</span></label>' +
+        '<p class="muted small" style="margin:0 0 14px">' + __('Таймер виден в меню и рядом с целью. Он идёт только для одной цели. Если время не указано, отсчёт идёт до конца дня.') + '</p>' +
+        '<button class="btn block" type="submit">' + __('Добавить цель') + '</button></form>';
+    }
+    right += '</div>';
+    paint(shell('#/calendar', h + '<div class="calwrap"><div class="calleft">' + left + '</div>' + right + '</div>'));
   }
   /* маленький таймер до выбранной цели, показывается в боковом меню */
   function cdGoal() { return D && ME && ME.role !== 'parent' ? D.goals.filter(function (g) { return g.user_id === ME.id && g.timer && !g.done; })[0] : null; }
@@ -725,7 +770,15 @@
   }
   function cdStart() {
     clearInterval(cdTimer);
-    cdTimer = setInterval(function () { var g = cdGoal(), el = document.getElementById('cdt'); if (g && el) el.textContent = cdText(g); }, 1000);
+    cdTimer = setInterval(function () {
+      var g = cdGoal(), el = document.getElementById('cdt'); if (g && el) el.textContent = cdText(g);
+      var ck = document.getElementById('clk'); if (!ck) return;
+      var n = new Date(), cd = document.getElementById('clkd'); ck.textContent = clockTime(n); if (cd) cd.textContent = clockDate(n);
+      document.querySelectorAll('[data-cd]').forEach(function (x) {
+        var gg = D.goals.filter(function (q) { return q.id === x.dataset.cd; })[0]; if (!gg) return;
+        var gl = goalLeft(gg); x.textContent = (gg.timer && !gg.done && x.closest('.goal') ? '⏱ ' : '') + gl.t; x.className = 'chip ' + gl.c;
+      });
+    }, 1000);
   }
 
   /* ---------- выходы со страницы во время теста или экзамена: первый выход предупреждение, второй завершает ---------- */
@@ -1344,10 +1397,13 @@
       var g = TS.grade(r.detail.items, r.detail.answers, ov);
       API.setOverride(r.id, ov, g.score).then(refresh).then(function () { toast(__('Оценка пересмотрена')); }).catch(fail);
     },
-    calPrev: function () { cal.y--; pageCalendar(); },
-    calNext: function () { cal.y++; pageCalendar(); },
-    calToday: function () { var n = new Date(); cal.y = n.getFullYear(); cal.sel = ymd(n); pageCalendar(); },
-    calSel: function (el) { cal.sel = el.dataset.d; pageCalendar(); },
+    calMon: function (el) { var m = cal.m + parseInt(el.dataset.d, 10), y = cal.y + Math.floor(m / 12); calSetMonth(y, (m % 12 + 12) % 12); keepScroll = true; pageCalendar(); keepScroll = false; },
+    calPick: function () { cal.pick = !cal.pick; cal.py = cal.y; keepScroll = true; pageCalendar(); keepScroll = false; },
+    calPickY: function (el) { cal.py += parseInt(el.dataset.d, 10); keepScroll = true; pageCalendar(); keepScroll = false; },
+    calPickM: function (el) { calSetMonth(cal.py, parseInt(el.dataset.m, 10)); keepScroll = true; pageCalendar(); keepScroll = false; },
+    calToday: function () { var n = new Date(); calSetMonth(n.getFullYear(), n.getMonth()); keepScroll = true; pageCalendar(); keepScroll = false; },
+    calSel: function (el) { cal.sel = el.dataset.d; cal.pick = false; keepScroll = true; pageCalendar(); keepScroll = false; var ds = document.querySelector('.dayside'); if (ds && window.innerWidth <= 1000) ds.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    calGo: function (el) { var p = el.dataset.d.split('-'); calSetMonth(+p[0], +p[1] - 1); cal.sel = el.dataset.d; pageCalendar(); var ds = document.querySelector('.dayside'); if (ds && window.innerWidth <= 1000) ds.scrollIntoView({ block: 'start' }); },
     exPublish: function (el) { if (confirm(__('Опубликовать результаты? После этого ученики и родители их увидят, а менять экзамен будет нельзя. Вы уверены?'))) API.publishExam(el.dataset.id, true).then(refresh).then(function () { toast(__('Опубликовано')); }).catch(fail); },
     exAnnounce: function (el) { if (confirm(__('Опубликовать экзамен? Он сразу появится у учеников группы, а у вас откроется перекличка. Вы уверены?'))) API.announceExam(el.dataset.id).then(refresh).then(function () { go('#/exam/' + el.dataset.id + '/attendance'); toast(__('Экзамен опубликован')); }).catch(fail); },
     attEdit: function () { att.edit = true; att.absent = (exById(att.id).absent || []).slice(); pageExamAttendance(att.id); },
@@ -1408,7 +1464,9 @@
     forgot: function (f) { API.resetPassword(f.get('email')).then(function () { msg(__('Если такая почта есть, мы отправили на неё письмо со ссылкой.'), 'ok'); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     newpass: function (f) { API.updatePassword(f.get('password')).then(function () { recovery = false; return init(true); }).then(function () { go('#/'); toast(__('Пароль изменён')); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
     child: function (f, form) { API.requestChild(f.get('code')).then(refresh).then(function () { toast(__('Запрос отправлен')); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
-    goal: function (f) { API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(refresh).then(function () { toast(__('Цель добавлена')); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
+    goal: function (f) {
+      var withTimer = !!f.get('timer') && cal.sel >= ymd(new Date());
+      API.addGoal({ day: cal.sel, time: f.get('time'), text: f.get('text') }).then(function (id) { return withTimer && id ? API.setGoalTimer(id) : null; }).then(refresh).then(function () { toast(withTimer ? __('Цель добавлена, таймер включён') : __('Цель добавлена')); }).catch(function (e) { var m = document.getElementById('msg4'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     music: function (f) { musicStart(f.get('url')); },
     chgreq: function (f) { API.requestChange({ first: f.get('first'), last: f.get('last'), email: f.get('email') }).then(refresh).then(function () { toast(__('Запрос отправлен администратору')); }).catch(function (e) { var m = document.getElementById('msg9'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     chgpass: function (f, form) { API.changePassword(f.get('old'), f.get('new')).then(function () { form.reset(); var m = document.getElementById('msg10'); if (m) m.innerHTML = __('<div class="notice ok">Пароль изменён.</div>'); }).catch(function (e) { var m = document.getElementById('msg10'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
