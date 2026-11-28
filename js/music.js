@@ -114,8 +114,9 @@
     bar = document.createElement('div'); bar.id = 'musicbar'; bar.className = 'musicbar'; bar.hidden = true;
     bar.innerHTML = '<div class="mb-yt"><div id="mbplayer"></div></div>' +
       '<div class="mb-full"><div class="mb-top"><span class="mb-grip" data-drag aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' + EQ +
-      '<button type="button" class="mb-b mb-pp" data-m="pp"></button><div class="mb-name" data-drag><small class="mb-lbl"></small><span class="mb-title" id="mbtitle"></span></div><button type="button" class="mb-b" data-m="next">' + IC.next + '</button><button type="button" class="mb-b mb-hide" data-m="min"></button></div>' +
-      '<div class="mb-ctl"><button type="button" class="mb-b" data-m="mute"></button><input type="range" class="mb-vol" min="0" max="100" step="1"><span class="mb-pct"></span></div>' +
+      '<div class="mb-name" data-drag><small class="mb-lbl"></small><span class="mb-title" id="mbtitle"></span></div><button type="button" class="mb-b mb-hide" data-m="min"></button></div>' +
+      '<div class="mb-ctl"><button type="button" class="mb-b mb-pp" data-m="pp"></button><button type="button" class="mb-b" data-m="next">' + IC.next + '</button>' +
+      '<button type="button" class="mb-b" data-m="mute"></button><input type="range" class="mb-vol" min="0" max="100" step="1"><span class="mb-pct"></span></div>' +
       '<div class="mb-ios"' + (IOS ? '' : ' hidden') + '></div><div class="mb-lock" id="mblock" hidden></div></div>' +
       '<button type="button" class="mb-tab" data-m="open" data-drag>' + EQ + '<span class="mb-arr"></span></button>';
     document.body.appendChild(bar);
