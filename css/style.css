@@ -467,12 +467,13 @@ textarea{resize:vertical;line-height:1.5}
 .year12>.mini{margin:0;align-self:stretch}
 /* музыкальный плеер */
 /* музыкальный плеер: зелёная карточка в цветах сайта; на телефоне во всю ширину, на ноутбуке и большом экране карточка в углу */
-.musicbar{--mb1:#0b7a69;--mb2:#16967d;--mbt:#ffffff;position:fixed;z-index:40;width:calc(100vw - 20px);color:var(--mbt);touch-action:none;
+.musicbar{--mb1:#0b7a69;--mb2:#16967d;--mbt:#ffffff;position:fixed;z-index:40;width:calc(100vw - 20px);color:var(--mbt);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   transition:top .25s ease,left .25s ease,right .25s ease}
 @media (min-width:600px){.musicbar{width:340px}}
 @media (min-width:1800px){.musicbar{width:370px}}
-.musicbar.side-r{right:10px}.musicbar.side-l{left:10px}
-.musicbar.drag{transition:none;opacity:.92}
+.musicbar.drag{transition:none;opacity:.94}
+.musicbar:not(.min) .mb-grip,.musicbar:not(.min) .mb-name{cursor:grab}
+@media (max-width:599px){.musicbar:not(.min) .mb-grip{display:none}.musicbar:not(.min) .mb-name{cursor:default}}
 @media (prefers-color-scheme:dark){.musicbar{--mb1:#11594e;--mb2:#1b7a68;--mbt:#eafaf5}}
 .mb-yt{position:absolute;width:160px;height:90px;left:-9999px;top:0;overflow:hidden}
 .mb-full{background:linear-gradient(135deg,var(--mb1),var(--mb2));border-radius:16px;padding:7px 10px 8px;box-shadow:0 8px 22px rgba(7,60,52,.3)}

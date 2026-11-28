@@ -15,9 +15,9 @@
   ]; });
   var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, title = '', bar = null;
   /* громкость и место панели запоминаются на этом устройстве */
-  var vol = 60, muted = false, pos = { side: 'right', y: 1, min: false };
-  try { var sv = JSON.parse(localStorage.getItem('cheminy_music_ui') || 'null'); if (sv) { if (sv.vol >= 0 && sv.vol <= 100) vol = sv.vol; muted = !!sv.muted; if (sv.side === 'left' || sv.side === 'right') pos.side = sv.side; if (sv.y >= 0 && sv.y <= 1) pos.y = sv.y; pos.min = !!sv.min; } } catch (e) {}
-  function store() { try { localStorage.setItem('cheminy_music_ui', JSON.stringify({ vol: vol, muted: muted, side: pos.side, y: pos.y, min: pos.min })); } catch (e) {} }
+  var vol = 60, muted = false, pos = { side: 'right', y: 0.75, min: false, bx: 1 };
+  try { var sv = JSON.parse(localStorage.getItem('cheminy_music_ui') || 'null'); if (sv) { if (sv.vol >= 0 && sv.vol <= 100) vol = sv.vol; muted = !!sv.muted; if (sv.side === 'left' || sv.side === 'right') pos.side = sv.side; if (sv.y >= 0 && sv.y <= 1) pos.y = sv.y; pos.min = !!sv.min; if (sv.bx >= 0 && sv.bx <= 1) pos.bx = sv.bx; } } catch (e) {}
+  function store() { try { localStorage.setItem('cheminy_music_ui', JSON.stringify({ vol: vol, muted: muted, side: pos.side, y: pos.y, min: pos.min, bx: pos.bx })); } catch (e) {} }
   /* на iPhone и iPad браузер не даёт сайту менять громкость: только кнопки устройства */
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -65,14 +65,23 @@
   }
   I18N.on(function () { relabel(); sync(); });
 
-  /* место панели: прилипает к левому или правому краю, по высоте куда поставили */
-  function topLimits() { var h = bar.offsetHeight || 60; return [window.innerWidth <= 900 ? 72 : 12, Math.max(12, window.innerHeight - h - 12)]; }
+  /* Раскрытый плеер стоит внизу экрана; на ноутбуке его можно вести влево и вправо, у краёв и середины он примагничивается.
+     Свёрнутая стрелка стоит у правого или левого края; её можно вести вверх и вниз и переносить на другую сторону. */
+  var EDGE = 10, MAG = 40;
+  function tabLimits() { var h = bar.offsetHeight || 42; return [window.innerWidth <= 900 ? 72 : 12, Math.max(12, window.innerHeight - h - 12)]; }
+  function barRange() { return Math.max(0, window.innerWidth - bar.offsetWidth - EDGE * 2); }
   function place() {
     if (!bar) return;
-    bar.classList.toggle('min', pos.min); bar.classList.toggle('side-l', pos.side === 'left'); bar.classList.toggle('side-r', pos.side !== 'left');
-    bar.style.left = bar.style.right = '';
-    var lim = topLimits(); bar.style.top = Math.round(lim[0] + (lim[1] - lim[0]) * pos.y) + 'px';
-    /* стрелки смотрят внутрь экрана у свёрнутой кнопки и к краю у кнопки «свернуть» */
+    bar.classList.toggle('min', pos.min);
+    bar.classList.toggle('side-l', pos.min && pos.side === 'left'); bar.classList.toggle('side-r', pos.min && pos.side !== 'left');
+    if (pos.min) {
+      bar.style.left = bar.style.right = '';
+      var lim = tabLimits(); bar.style.top = Math.round(lim[0] + (lim[1] - lim[0]) * pos.y) + 'px';
+    } else {
+      bar.style.right = 'auto'; bar.style.left = Math.round(EDGE + barRange() * pos.bx) + 'px';
+      bar.style.top = Math.max(0, window.innerHeight - bar.offsetHeight - EDGE) + 'px';
+    }
+    /* стрелки: у свёрнутой смотрит внутрь экрана, у кнопки «свернуть» — к краю, где окажется стрелка */
     var tabArr = bar.querySelector('.mb-arr'), hide = bar.querySelector('[data-m="min"]');
     if (tabArr) tabArr.innerHTML = pos.side === 'left' ? IC.right : IC.left;
     if (hide) hide.innerHTML = pos.side === 'left' ? IC.left : IC.right;
@@ -84,25 +93,40 @@
     var st = null;
     bar.addEventListener('pointerdown', function (e) {
       var h = e.target.closest('[data-drag]'); if (!h || e.button > 0) return;
+      if (!pos.min && barRange() < 8) return;   /* телефон: плеер во всю ширину, двигать некуда */
       var r = bar.getBoundingClientRect();
-      st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+      st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, tab: pos.min };
       try { h.setPointerCapture(e.pointerId); } catch (x) {}
     });
     bar.addEventListener('pointermove', function (e) {
       if (!st || e.pointerId !== st.id) return;
       if (!st.moved && Math.abs(e.clientX - st.x0) + Math.abs(e.clientY - st.y0) < 6) return;
       st.moved = true; e.preventDefault(); bar.classList.add('drag');
-      var w = bar.offsetWidth, hh = bar.offsetHeight;
-      bar.style.right = 'auto'; bar.style.left = Math.max(0, Math.min(window.innerWidth - w, e.clientX - st.dx)) + 'px';
-      bar.style.top = Math.max(0, Math.min(window.innerHeight - hh, e.clientY - st.dy)) + 'px';
+      var w = bar.offsetWidth, hh = bar.offsetHeight, x = e.clientX - st.dx;
+      if (st.tab) {
+        /* стрелка: свободно, отпустим — прилипнет к ближайшему краю */
+        bar.style.right = 'auto'; bar.style.left = Math.max(0, Math.min(window.innerWidth - w, x)) + 'px';
+        bar.style.top = Math.max(0, Math.min(window.innerHeight - hh, e.clientY - st.dy)) + 'px';
+      } else {
+        /* плеер: только вдоль нижнего края, с магнитом к левому краю, середине и правому краю */
+        var min = EDGE, max = EDGE + barRange(), mid = (window.innerWidth - w) / 2;
+        x = Math.max(min, Math.min(max, x));
+        [min, mid, max].forEach(function (m) { if (Math.abs(x - m) < MAG) x = m; });
+        bar.style.left = Math.round(x) + 'px';
+      }
     });
     function end(e) {
       if (!st || e.pointerId !== st.id) return;
-      var moved = st.moved; st = null; bar.classList.remove('drag');
+      var moved = st.moved, tab = st.tab; st = null; bar.classList.remove('drag');
       if (!moved) return;
-      var r = bar.getBoundingClientRect(), lim = topLimits();
-      pos.side = r.left + r.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
-      pos.y = lim[1] > lim[0] ? Math.max(0, Math.min(1, (r.top - lim[0]) / (lim[1] - lim[0]))) : 1;
+      var r = bar.getBoundingClientRect();
+      if (tab) {
+        var lim = tabLimits();
+        pos.side = r.left + r.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
+        pos.y = lim[1] > lim[0] ? Math.max(0, Math.min(1, (r.top - lim[0]) / (lim[1] - lim[0]))) : 1;
+      } else {
+        var rg = barRange(); pos.bx = rg ? Math.max(0, Math.min(1, (r.left - EDGE) / rg)) : 1;
+      }
       bar.dataset.justDragged = '1'; setTimeout(function () { delete bar.dataset.justDragged; }, 50);
       store(); place();
     }
