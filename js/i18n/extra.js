@@ -37,6 +37,7 @@
     'время вышло': ['vaqt tugadi', 'time is up'],
     'осталось %s': ['%s qoldi', '%s left'],
     /* разделы профиля */
+    'Аят и толкование Руми': ['Oyat va Rumiy talqini', 'The verse and Rumi’s reading'],
     'Мысль дня об учёбе: Коран и Руми': ['Kun fikri: Qurʼon va Rumiy ilm haqida', 'Thought of the day: the Qur’an and Rumi on learning'],
     'запрос отправлен': ['soʻrov yuborildi', 'request sent'],
     'ждём подтверждения': ['tasdiqlash kutilmoqda', 'waiting for confirmation'],

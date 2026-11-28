@@ -196,8 +196,10 @@
     h += '</aside></div>';
     return h;
   }
-  /* Профиль: список разделов; каждый раздел открывается отдельной страницей #/profile/<раздел> со стрелкой «Назад» */
-  function pageProfile(sub) {
+  /* Профиль: каждый раздел — отдельная карточка, раскрывается на месте по нажатию. Открытые помним, чтобы после сохранения они не закрывались. */
+  var profOpen = {};
+  function pageProfile(focus) {
+    if (focus) profOpen[focus] = true;
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
     var avs = AVATARS.forRole(ME.role), curAv = avs.filter(function (x) { return x.id === cur; })[0];
     var h = '<section class="prof-head">' + AVATARS.img(ME, 72) + '<div class="ph-main"><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>';
@@ -226,22 +228,18 @@
       { k: 'music', ic: PS_IC.music, t: __('Музыка'), st: musicState(), inner: cardInner(musicCard()), id: 'musiccard' },
       { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
     ].filter(Boolean);
-    var qsec = q ? { k: 'quote', ic: PS_IC.quote, t: __('Мысль дня об учёбе: Коран и Руми'), st: q.tr.replace(/[«»“”"]/g, ''), inner: quoteCard() } : null;
-    if (sub) {
-      var one = sub === 'quote' ? qsec : secs.filter(function (x) { return x.k === sub; })[0];
-      if (!one) return go('#/profile');
-      paint(shell('#/profile', '<span class="label">' + __('Профиль') + '</span><h1 class="ps-h1"><span class="ps-ic">' + one.ic + '</span>' + esc(one.t) + '</h1>' +
-        (sub === 'quote' ? one.inner : '<div class="card ps-page"' + (one.id ? ' id="' + one.id + '"' : '') + '>' + one.inner + '</div>')));
-      return;
-    }
-    h += (qsec ? '<div class="psecs">' + prow(qsec) + '</div>' : '') + '<div class="psecs">' + secs.map(prow).join('') + '</div>';
+    var qsec = q ? { k: 'quote', ic: PS_IC.quote, t: __('Мысль дня об учёбе: Коран и Руми'), st: q.tr.replace(/[«»“”"]/g, ''), inner: quoteCard(), id: 'quotecard' } : null;
+    h += (qsec ? [qsec] : []).concat(secs).map(pcard).join('');
     h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
     paint(shell('#/profile', h));
+    if (focus) { var fc = document.querySelector('.pcard[data-k="' + focus + '"]'); if (fc) fc.scrollIntoView({ block: 'start' }); }
   }
-  /* строка раздела в профиле: значок, название, короткое состояние, стрелка */
-  function prow(x) {
-    return '<a class="psec prow" href="#/profile/' + x.k + '"><span class="ps-ic">' + x.ic + '</span><span class="ps-t"><b>' + esc(x.t) + '</b>' + (x.st ? '<small>' + esc(x.st) + '</small>' : '') + '</span>' + PS_ARR + '</a>';
+  /* карточка раздела профиля: строка (значок, название, состояние, стрелка), под ней содержимое */
+  function pcard(x) {
+    return '<details class="pcard" data-k="' + x.k + '"' + (profOpen[x.k] ? ' open' : '') + '><summary><span class="ps-ic">' + x.ic + '</span><span class="ps-t"><b>' + esc(x.t) + '</b>' + (x.st ? '<small>' + esc(x.st) + '</small>' : '') + '</span>' + PS_ARR + '</summary>' +
+      '<div class="pc-body"' + (x.id ? ' id="' + x.id + '"' : '') + '>' + x.inner + '</div></details>';
   }
+  document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('pcard')) profOpen[d.dataset.k] = d.open; }, true);
   var PS_IC = (function () {
     function i(d) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
     return { avatar: i('<circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/>'), data: i('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.5 1.6-2.2 2.7-2.2s2.1.7 2.7 2.2M14 10h4M14 14h3"/>'),
@@ -265,13 +263,13 @@
     if (!window.QUOTES || !QUOTES.length) return '';
     if (quoteIdx == null) quoteIdx = quoteToday();
     var x = QUOTES[quoteIdx], n = QUOTES.length;
-    return '<div class="card quotecard" id="quotecard"><div class="qc-top"><span class="label">' + __('Мысль дня об учёбе: Коран и Руми') + '</span><span class="qc-nav">' +
+    return '<div class="qc-top"><span class="label">' + __('Аят и толкование Руми') + '</span><span class="qc-nav">' +
       '<button type="button" class="btn sm ghost" data-act="quoteGo" data-d="-1" aria-label="' + __('Назад') + '">‹</button><span class="muted small">' + (quoteIdx + 1) + ' / ' + n + '</span>' +
       '<button type="button" class="btn sm ghost" data-act="quoteGo" data-d="1" aria-label="' + __('Дальше →') + '">›</button></span></div>' +
       '<p class="qc-ar" lang="ar" dir="rtl">' + esc(x.ar) + '</p><p class="qc-tr">' + esc(x.tr) + '</p><p class="qc-ref">' + esc(x.ref) + '</p>' +
       '<div class="qc-rumi"><div class="qc-fa" lang="fa" dir="rtl">' + x.fa.reduce(function (acc, line, i) { return acc + (i % 2 ? '<span>' + esc(line) + '</span></div>' : '<div class="qc-bayt"><span>' + esc(line) + '</span>'); }, '') + '</div>' +
       '<p class="qc-tr">' + esc(x.rumi) + '</p><p class="qc-ref">' + esc(x.rumiRef) + '</p></div>' +
-      '<p class="qc-lesson">' + esc(x.lesson) + '</p><p class="qc-note">' + __('Переводы смысловые. Персидский текст сверен с изданием «Маснави» на ganjoor.net.') + '</p></div>';
+      '<p class="qc-lesson">' + esc(x.lesson) + '</p><p class="qc-note">' + __('Переводы смысловые. Персидский текст сверен с изданием «Маснави» на ganjoor.net.') + '</p>';
   }
   function phoneCard() {
     var ps = phoneState(ME);
@@ -1352,7 +1350,7 @@
     if (a === 'profile') return pageProfile(parts[1] || null);
     if (a === 'result') return pageResult(parts[1]);
     if (a === 'info') return pageInfo();
-    if (a === 'contact') { location.replace('#/profile/contact'); return; }
+    if (a === 'contact') return pageProfile('contact');
     if (a === 'calendar') return pageCalendar();
     if (a === 'group') return pageGroup();
     if (a === 'messages') return pageMessages(parts[1] || null);
@@ -1405,7 +1403,7 @@
     menuClose: menuClose,
     quoteGo: function (el) {
       var n = QUOTES.length; quoteIdx = ((quoteIdx || 0) + parseInt(el.dataset.d, 10) + n) % n;
-      var c = document.getElementById('quotecard'); if (c) { var t = document.createElement('div'); t.innerHTML = quoteCard(); c.replaceWith(t.firstChild); }
+      var c = document.getElementById('quotecard'); if (c) c.innerHTML = quoteCard();
     },
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast(__('Аватар изменён')); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },

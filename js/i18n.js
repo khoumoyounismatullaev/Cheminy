@@ -21,13 +21,13 @@
       return r;
     };
   });
-  I.add = function (l, arr, vals) { cache = {}; for (var i = 0; i < arr.length; i++) if (vals[i]) D[l][arr[i]] = vals[i]; };
+  I.add = function (l, arr, vals) { caches = {}; cache = caches[lang] = {}; for (var i = 0; i < arr.length; i++) if (vals[i]) D[l][arr[i]] = vals[i]; };
   /* длинные тексты пишутся сразу на трёх языках: I18N.pick({ ru: '…', uz: '…', en: '…' }) */
   I.pick = function (o) { return o == null ? '' : typeof o === 'string' ? o : (o[lang] != null ? o[lang] : o.ru); };
   I.has = function (s) { return lang === 'ru' || D[lang][s] != null; };
   I.dict = D;
   /* Переводятся куски текста между тегами и кавычками, поэтому html-разметка внутри фраз не страдает. */
-  var RUN = /[^<>"]*[А-Яа-яЁё][^<>"]*/g, cache = {};
+  var RUN = /[^<>"]*[А-Яа-яЁё][^<>"]*/g, caches = {}, cache = caches[lang] = {};
   window.__ = function (s) {
     if (lang === 'ru') return s;
     var c = cache[s]; if (c != null) return c;
@@ -36,14 +36,17 @@
       var m = d[k]; if (m == null) return run;
       var a = run.indexOf(k); return run.slice(0, a) + m + run.slice(a + k.length);
     });
-    if (Object.keys(cache).length < 4000) cache[s] = out;
+    cache[s] = out;
     return out;
   };
   /* Файлы с учебными текстами (темы, рисунки, банки вопросов…) переводятся при загрузке.
      I18N.data(fn) запускает такой файл сразу и запоминает его, чтобы пересобрать при смене языка.
      I18N.on(fn) вызывается после смены языка: так приложение перерисовывает текущую страницу. */
-  var builders = [], listeners = [];
-  I.data = function (fn) { builders.push(fn); fn(); };
+  var builders = [], listeners = [], lazy = {};
+  /* I18N.data(fn, ключ): с ключом файл пересобирается не сразу, а только когда понадобится (I18N.need(ключ)).
+     Так банки вопросов переводятся, лишь когда открывают тест, и смена языка не тормозит. */
+  I.data = function (fn, key) { if (key) { lazy[key] = { fn: fn, lang: lang }; fn(); return; } builders.push(fn); fn(); };
+  I.need = function (key) { var x = lazy[key]; if (x && x.lang !== lang) { x.lang = lang; try { x.fn(); } catch (e) { if (window.console) console.error(e); } } };
   I.on = function (fn) { listeners.push(fn); };
   function marks() {
     document.documentElement.lang = lang;
@@ -54,7 +57,7 @@
   I.set = function (l) {
     if (LANGS.indexOf(l) < 0 || l === lang) return;
     try { localStorage.setItem('cheminy_lang', l); } catch (e) {}
-    lang = I.lang = l; I.loc = { ru: 'ru-RU', uz: 'en-GB', en: 'en-GB' }[l]; cache = {};
+    lang = I.lang = l; I.loc = { ru: 'ru-RU', uz: 'en-GB', en: 'en-GB' }[l]; cache = caches[l] || (caches[l] = {});
     builders.forEach(function (fn) { try { fn(); } catch (e) { if (window.console) console.error(e); } });
     marks();
     listeners.forEach(function (fn) { try { fn(l); } catch (e) { if (window.console) console.error(e); } });

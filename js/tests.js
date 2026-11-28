@@ -11,6 +11,7 @@ window.TESTS = (function () {
 
   /* Собирает один вариант теста. В нём лежит всё, что нужно для разбора (тексты, ответы, пояснения). */
   X.build = function (tid) {
+    if (window.I18N) I18N.need('bank:' + tid);   /* банк переводится на текущий язык только сейчас */
     var b = window.BANKS[tid], items = [], n = 0;
     [1, 2, 3].forEach(function (lv) {
       pick(b.closed.filter(function (q) { return q.level === lv; }), 10).forEach(function (q) {
@@ -94,6 +95,7 @@ window.TESTS = (function () {
   X.band = function (p) { return p >= 86 ? 'g' : p >= 66 ? 'y' : p >= 30 ? 'r' : 'n'; };
   /* Перевод готового варианта на текущий язык: тексты берутся из банка по id, порядок ответов сохраняется. */
   function findQ(id) {
+    var m = /^t(\d+)/.exec(String(id)); if (m && window.I18N) I18N.need('bank:' + m[1]);
     for (var t in (window.BANKS || {})) { var b = window.BANKS[t], all = (b.closed || []).concat(b.open || []); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; }
     return null;
   }
