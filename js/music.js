@@ -13,7 +13,13 @@
     { title: __('Мягкая волна'), url: 'https://www.youtube.com/watch?v=S-dRotOi01Q' }
     /* Чтобы добавить вариант: { title: 'Название', url: 'ссылка YouTube' }. */
   ]; });
-  var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, collapsed = false, title = '', vol = 60, bar = null;
+  var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, title = '', bar = null;
+  /* громкость и место панели запоминаются на этом устройстве */
+  var vol = 60, muted = false, pos = { side: 'right', y: 1, min: false };
+  try { var sv = JSON.parse(localStorage.getItem('cheminy_music_ui') || 'null'); if (sv) { if (sv.vol >= 0 && sv.vol <= 100) vol = sv.vol; muted = !!sv.muted; if (sv.side === 'left' || sv.side === 'right') pos.side = sv.side; if (sv.y >= 0 && sv.y <= 1) pos.y = sv.y; pos.min = !!sv.min; } } catch (e) {}
+  function store() { try { localStorage.setItem('cheminy_music_ui', JSON.stringify({ vol: vol, muted: muted, side: pos.side, y: pos.y, min: pos.min })); } catch (e) {} }
+  /* на iPhone и iPad браузер не даёт сайту менять громкость: только кнопки устройства */
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   M.parse = function (url) {
     url = String(url || '').trim(); if (!url) return null;
@@ -36,38 +42,118 @@
     window.onYouTubeIframeAPIReady = function () { apiState = 2; if (pending) pending(); pending = null; };
     var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function () { apiState = 0; M.error(__('Не удалось загрузить плеер. Проверьте интернет.')); }; document.head.appendChild(s);
   }
+  var IC = {
+    play: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+    next: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 5.5v13l9-6.5zM16 5.5h2.5v13H16z" fill="currentColor"/></svg>',
+    vol: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+    left: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    right: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+  };
+  var EQ = '<span class="mb-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
   /* подписи плеера переводятся заново при смене языка */
-  var LBL = { pp: 'Пауза или пуск', next: 'Следующий трек', min: 'Свернуть' };
+  var LBL = { pp: 'Пауза или пуск', next: 'Следующий трек', min: 'Свернуть', open: 'Показать плеер', mute: 'Без звука' };
   function relabel() {
     if (!bar) return;
-    Object.keys(LBL).forEach(function (k) { var b = bar.querySelector('[data-m="' + k + '"]'); if (b) b.setAttribute('aria-label', __(LBL[k])); });
+    Object.keys(LBL).forEach(function (k) { var b = bar.querySelector('[data-m="' + k + '"]'); if (b) { b.setAttribute('aria-label', __(LBL[k])); b.title = __(LBL[k]); } });
     var v = bar.querySelector('.mb-vol'); if (v) v.setAttribute('aria-label', __('Громкость'));
+    var g = bar.querySelector('.mb-grip'); if (g) g.title = __('Перетащите, чтобы передвинуть');
+    var lb = bar.querySelector('.mb-lbl'); if (lb) lb.textContent = __('Музыка');
+    var io = bar.querySelector('.mb-ios'); if (io) io.textContent = __('На iPhone и iPad громкость меняется кнопками устройства.');
     var l = document.getElementById('mblock'); if (l) l.textContent = __('Во время теста музыку переключить нельзя');
   }
   I18N.on(function () { relabel(); sync(); });
+
+  /* место панели: прилипает к левому или правому краю, по высоте куда поставили */
+  function topLimits() { var h = bar.offsetHeight || 60; return [window.innerWidth <= 900 ? 72 : 12, Math.max(12, window.innerHeight - h - 12)]; }
+  function place() {
+    if (!bar) return;
+    bar.classList.toggle('min', pos.min); bar.classList.toggle('side-l', pos.side === 'left'); bar.classList.toggle('side-r', pos.side !== 'left');
+    bar.style.left = bar.style.right = '';
+    var lim = topLimits(); bar.style.top = Math.round(lim[0] + (lim[1] - lim[0]) * pos.y) + 'px';
+    /* стрелки смотрят внутрь экрана у свёрнутой кнопки и к краю у кнопки «свернуть» */
+    var tabArr = bar.querySelector('.mb-arr'), hide = bar.querySelector('[data-m="min"]');
+    if (tabArr) tabArr.innerHTML = pos.side === 'left' ? IC.right : IC.left;
+    if (hide) hide.innerHTML = pos.side === 'left' ? IC.left : IC.right;
+  }
+  window.addEventListener('resize', place);
+
+  /* перетаскивание: страница при этом не прокручивается и не масштабируется */
+  function dragInit() {
+    var st = null;
+    bar.addEventListener('pointerdown', function (e) {
+      var h = e.target.closest('[data-drag]'); if (!h || e.button > 0) return;
+      var r = bar.getBoundingClientRect();
+      st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+      try { h.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    bar.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      if (!st.moved && Math.abs(e.clientX - st.x0) + Math.abs(e.clientY - st.y0) < 6) return;
+      st.moved = true; e.preventDefault(); bar.classList.add('drag');
+      var w = bar.offsetWidth, hh = bar.offsetHeight;
+      bar.style.right = 'auto'; bar.style.left = Math.max(0, Math.min(window.innerWidth - w, e.clientX - st.dx)) + 'px';
+      bar.style.top = Math.max(0, Math.min(window.innerHeight - hh, e.clientY - st.dy)) + 'px';
+    });
+    function end(e) {
+      if (!st || e.pointerId !== st.id) return;
+      var moved = st.moved; st = null; bar.classList.remove('drag');
+      if (!moved) return;
+      var r = bar.getBoundingClientRect(), lim = topLimits();
+      pos.side = r.left + r.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
+      pos.y = lim[1] > lim[0] ? Math.max(0, Math.min(1, (r.top - lim[0]) / (lim[1] - lim[0]))) : 1;
+      bar.dataset.justDragged = '1'; setTimeout(function () { delete bar.dataset.justDragged; }, 50);
+      store(); place();
+    }
+    bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  }
+
   function ensureBar() {
     if (bar) return bar;
     bar = document.createElement('div'); bar.id = 'musicbar'; bar.className = 'musicbar'; bar.hidden = true;
-    bar.innerHTML = '<div class="mb-in"><div class="mb-yt"><div id="mbplayer"></div></div><span class="mb-ic" aria-hidden="true">♪</span><span class="mb-title" id="mbtitle"></span>' +
-      '<button class="mb-b" data-m="pp">❚❚</button><button class="mb-b" data-m="next">⏭</button>' +
-      '<input type="range" min="0" max="100" value="60" class="mb-vol"><button class="mb-b" data-m="min">−</button></div><div class="mb-lock" id="mblock" hidden></div>';
-    relabel();
+    bar.innerHTML = '<div class="mb-yt"><div id="mbplayer"></div></div>' +
+      '<div class="mb-full"><div class="mb-top"><span class="mb-grip" data-drag aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' + EQ +
+      '<div class="mb-name" data-drag><small class="mb-lbl"></small><span class="mb-title" id="mbtitle"></span></div><button type="button" class="mb-b mb-hide" data-m="min"></button></div>' +
+      '<div class="mb-ctl"><button type="button" class="mb-b mb-pp" data-m="pp"></button><button type="button" class="mb-b" data-m="next">' + IC.next + '</button>' +
+      '<button type="button" class="mb-b" data-m="mute"></button><input type="range" class="mb-vol" min="0" max="100" step="1"><span class="mb-pct"></span></div>' +
+      '<div class="mb-ios"' + (IOS ? '' : ' hidden') + '></div><div class="mb-lock" id="mblock" hidden></div></div>' +
+      '<button type="button" class="mb-tab" data-m="open" data-drag>' + EQ + '<span class="mb-arr"></span></button>';
     document.body.appendChild(bar);
-    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; var k = b.dataset.m;
-      if (k === 'min') { collapsed = !collapsed; bar.classList.toggle('min', collapsed); b.textContent = collapsed ? '+' : '−'; return; }
+    if (IOS) bar.classList.add('ios');
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-m]'); if (!b || bar.dataset.justDragged) return; var k = b.dataset.m;
+      if (k === 'min') { pos.min = true; store(); place(); return; }
+      if (k === 'open') { pos.min = false; store(); place(); return; }
       if (locked || !player) return;
       if (k === 'pp') { playing ? player.pauseVideo() : player.playVideo(); }
       if (k === 'next') { try { player.nextVideo(); } catch (x) {} }
+      if (k === 'mute') { setVol(muted || vol === 0 ? Math.max(vol, 30) : vol, !(muted || vol === 0)); }
     });
-    bar.querySelector('.mb-vol').addEventListener('input', function (e) { if (locked) { e.target.value = vol; return; } vol = +e.target.value; if (player) player.setVolume(vol); });
+    bar.querySelector('.mb-vol').addEventListener('input', function (e) { if (locked) { e.target.value = vol; return; } setVol(+e.target.value, false); });
+    dragInit(); relabel(); place();
     return bar;
   }
+  /* громкость 0–100; ползунок закрашивается ровно до выбранного значения */
+  function setVol(v, mute) {
+    vol = Math.max(0, Math.min(100, Math.round(v))); muted = !!mute; store();
+    if (player && player.setVolume) { try { player.setVolume(vol); if (muted || vol === 0) player.mute(); else player.unMute(); } catch (x) {} }
+    showVol();
+  }
+  function showVol() {
+    if (!bar) return;
+    var eff = muted ? 0 : vol, r = bar.querySelector('.mb-vol'), pc = bar.querySelector('.mb-pct'), mb = bar.querySelector('[data-m="mute"]');
+    if (r) { r.value = eff; r.style.setProperty('--v', eff + '%'); }
+    if (pc) pc.textContent = eff + '%';
+    if (mb) mb.innerHTML = eff === 0 ? IC.mute : IC.vol;
+  }
   function sync() {
-    if (!bar) return; bar.hidden = !cur; bar.classList.toggle('locked', locked);
+    if (!bar) return; bar.hidden = !cur; bar.classList.toggle('locked', locked); bar.classList.toggle('playing', playing);
     var l = document.getElementById('mblock'); if (l) l.hidden = !locked;
-    bar.querySelectorAll('[data-m="pp"],[data-m="next"],.mb-vol').forEach(function (x) { x.disabled = locked; });
-    var pp = bar.querySelector('[data-m="pp"]'); if (pp) pp.textContent = playing ? '❚❚' : '▶';
+    bar.querySelectorAll('[data-m="pp"],[data-m="next"],[data-m="mute"],.mb-vol').forEach(function (x) { x.disabled = locked; });
+    var pp = bar.querySelector('[data-m="pp"]'); if (pp) pp.innerHTML = playing ? IC.pause : IC.play;
     var t = document.getElementById('mbtitle'); if (t) t.textContent = title || __('Музыка');
+    showVol(); if (!bar.hidden) place();
     if (M.onchange) M.onchange();
   }
   M.error = function (m) { if (M.onerror) M.onerror(m); };
@@ -81,7 +167,7 @@
       var onState = function (e) { playing = e.data === 1; if (e.data === 1 || e.data === 2) { try { title = player.getVideoData().title || __('Музыка'); } catch (x) {} } sync(); };
       var onErr = function () { M.stop(); M.error(__('Эту ссылку нельзя воспроизвести, попробуйте другую.')); };
       if (player && player.destroy) { try { player.destroy(); } catch (x) {} ensureBar().querySelector('.mb-yt').innerHTML = '<div id="mbplayer"></div>'; }
-      var cfg = { height: '90', width: '160', playerVars: vars, events: { onReady: function (e) { e.target.setVolume(vol); e.target.playVideo(); }, onStateChange: onState, onError: onErr } };
+      var cfg = { height: '90', width: '160', playerVars: vars, events: { onReady: function (e) { e.target.setVolume(vol); if (muted || vol === 0) e.target.mute(); else e.target.unMute(); e.target.playVideo(); }, onStateChange: onState, onError: onErr } };
       if (p.list) { vars.listType = 'playlist'; vars.list = p.list; if (p.id) cfg.videoId = p.id; } else { cfg.videoId = p.id; vars.loop = 1; vars.playlist = p.id; }
       player = new YT.Player('mbplayer', cfg);
     });

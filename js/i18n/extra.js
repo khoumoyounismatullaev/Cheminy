@@ -35,7 +35,12 @@
     'Цель добавлена, таймер включён': ['Maqsad qoʻshildi, taymer yoqildi', 'Goal added, timer on'],
     'выполнено': ['bajarildi', 'done'],
     'время вышло': ['vaqt tugadi', 'time is up'],
-    'осталось %s': ['%s qoldi', '%s left']
+    'осталось %s': ['%s qoldi', '%s left'],
+    /* музыкальный плеер */
+    'Показать плеер': ['Pleyerni koʻrsatish', 'Show the player'],
+    'Без звука': ['Ovozsiz', 'Mute'],
+    'Перетащите, чтобы передвинуть': ['Surish uchun torting', 'Drag to move'],
+    'На iPhone и iPad громкость меняется кнопками устройства.': ['iPhone va iPad’da ovoz qurilma tugmalari bilan oʻzgartiriladi.', 'On iPhone and iPad, use the device buttons to change the volume.']
   };
   var keys = Object.keys(T);
   I18N.add('uz', keys, keys.map(function (k) { return T[k][0]; }));

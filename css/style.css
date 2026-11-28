@@ -466,16 +466,52 @@ textarea{resize:vertical;line-height:1.5}
 .cdx{position:absolute;top:4px;right:6px;border:0;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
 .year12>.mini{margin:0;align-self:stretch}
 /* музыкальный плеер */
-.musicbar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:40;width:min(560px,calc(100% - 24px));background:var(--ink);color:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
-.mb-in{display:flex;align-items:center;gap:8px;padding:8px 10px}
+/* музыкальный плеер: зелёная карточка в цветах сайта, сворачивается к краю экрана, можно перетаскивать */
+.musicbar{--mb1:#0b7a69;--mb2:#16967d;--mbt:#ffffff;position:fixed;z-index:40;width:min(400px,calc(100vw - 24px));color:var(--mbt);touch-action:none;
+  transition:top .25s ease,left .25s ease,right .25s ease}
+.musicbar.side-r{right:12px}.musicbar.side-l{left:12px}
+.musicbar.drag{transition:none;opacity:.92}
+@media (prefers-color-scheme:dark){.musicbar{--mb1:#11594e;--mb2:#1b7a68;--mbt:#eafaf5}}
 .mb-yt{position:absolute;width:160px;height:90px;left:-9999px;top:0;overflow:hidden}
-.mb-ic{font-size:18px;opacity:.8}.mb-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700}
-.mb-b{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:10px;min-width:34px;height:34px;cursor:pointer;font-size:14px}
-.mb-b:disabled,.mb-vol:disabled{opacity:.4;cursor:not-allowed}
-.mb-vol{width:80px;min-height:0;accent-color:#fff}
-.musicbar.min .mb-title,.musicbar.min .mb-vol,.musicbar.min [data-m=next],.musicbar.min [data-m=pp]{display:none}.musicbar.min{width:auto;left:auto;right:12px;transform:none}
-.mb-lock{font-size:12px;padding:0 12px 8px;opacity:.85}
-@media (max-width:640px){.mb-vol{display:none}.musicbar{bottom:60px}}
+.mb-full{background:linear-gradient(135deg,var(--mb1),var(--mb2));border-radius:20px;padding:10px 12px 12px;box-shadow:0 10px 30px rgba(7,60,52,.35),0 0 0 1px rgba(255,255,255,.08) inset}
+.mb-top{display:flex;align-items:center;gap:10px}
+.mb-grip{flex:none;display:grid;grid-template-columns:repeat(2,4px);gap:3px;padding:8px 4px;cursor:grab}
+.mb-grip i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.6}
+.mb-name{flex:1;min-width:0;cursor:grab;line-height:1.25}
+.mb-name small{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.mb-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:800}
+.mb-b{flex:none;border:0;background:rgba(255,255,255,.16);color:var(--mbt);border-radius:12px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;padding:0}
+.mb-b:hover{background:rgba(255,255,255,.26)}
+.mb-b:disabled,.mb-vol:disabled{opacity:.45;cursor:not-allowed}
+.mb-b.mb-pp{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--mb1)}
+.mb-ctl{display:flex;align-items:center;gap:8px;margin-top:10px}
+.mb-pct{flex:none;width:42px;text-align:right;font-family:var(--mono);font-size:13px;font-weight:500;opacity:.9}
+/* ползунок громкости: свой вид, без общих отступов полей; закрашен до выбранного значения */
+.musicbar input.mb-vol{-webkit-appearance:none;appearance:none;flex:1;min-width:60px;width:auto;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;--v:60%}
+.musicbar input.mb-vol:focus{box-shadow:none;outline:none}
+.musicbar input.mb-vol:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(255,255,255,.45)}
+.mb-vol::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,#fff var(--v),rgba(255,255,255,.28) var(--v))}
+.mb-vol::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.mb-vol::-moz-range-track{height:6px;border-radius:99px;background:rgba(255,255,255,.28)}
+.mb-vol::-moz-range-progress{height:6px;border-radius:99px;background:#fff}
+.mb-vol::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.musicbar.ios .mb-vol,.musicbar.ios .mb-pct,.musicbar.ios [data-m="mute"]{display:none}
+.mb-ios,.mb-lock{font-size:12px;margin-top:8px;opacity:.85}
+/* эквалайзер: двигается, пока играет музыка */
+.mb-eq{flex:none;display:inline-flex;align-items:flex-end;gap:2px;width:18px;height:16px}
+.mb-eq i{flex:1;height:30%;border-radius:2px;background:currentColor;opacity:.85}
+.musicbar.playing .mb-eq i{animation:eq 1s ease-in-out infinite}
+.musicbar.playing .mb-eq i:nth-child(2){animation-delay:-.4s}.musicbar.playing .mb-eq i:nth-child(3){animation-delay:-.7s}.musicbar.playing .mb-eq i:nth-child(4){animation-delay:-.2s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+/* свёрнутый вид: язычок у края экрана со стрелкой внутрь */
+.mb-tab{display:none;align-items:center;gap:6px;border:0;color:var(--mbt);background:linear-gradient(135deg,var(--mb1),var(--mb2));padding:12px 10px;cursor:pointer;box-shadow:0 8px 22px rgba(7,60,52,.35)}
+.musicbar.min{width:auto}
+.musicbar.min .mb-full{display:none}
+.musicbar.min .mb-tab{display:flex}
+.musicbar.min.side-r{right:0}.musicbar.min.side-l{left:0}
+.musicbar.min.side-r .mb-tab{border-radius:18px 0 0 18px;flex-direction:row}
+.musicbar.min.side-l .mb-tab{border-radius:0 18px 18px 0;flex-direction:row-reverse}
+.musicbar.min.drag .mb-tab{border-radius:18px}
 .mdlg{position:fixed;inset:0;background:rgba(10,30,28,.55);z-index:80;display:grid;place-items:center;padding:16px}.mdlg-in{max-width:420px}
 /* экзамены и журнал */
 .exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}
@@ -584,3 +620,5 @@ details.m3dbox[open]>summary{margin-bottom:6px}
 .ph-small a{color:var(--muted);text-decoration:underline}
 .ph-steps{padding-left:20px;margin:10px 0;color:var(--muted);font-size:14px}
 .ph-code{font-family:var(--mono);font-size:20px;letter-spacing:.12em}
+/* пока плеер раскрыт, внизу страницы оставляем место, чтобы он не закрывал последние строки */
+body:has(.musicbar:not([hidden]):not(.min)) .main{padding-bottom:170px}
