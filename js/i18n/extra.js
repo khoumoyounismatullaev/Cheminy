@@ -37,6 +37,9 @@
     'время вышло': ['vaqt tugadi', 'time is up'],
     'осталось %s': ['%s qoldi', '%s left'],
     /* родитель */
+    '«Химия» — конспекты и тесты по общей химии для учеников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.': [
+      '«Kimyo» — litsey oʻquvchilari uchun umumiy kimyodan konspektlar va testlar. Oʻquvchi mavzularni oʻqiydi va testlar topshiradi, siz esa tasdiqlangach uning rivojlanishi va natijalarini koʻrasiz.',
+      '“Chemistry” offers notes and tests in general chemistry for lyceum students. The student reads topics and takes tests, and after approval you can see their progress and results.'],
     'Открыть успехи': ['Yutuqlarni ochish', 'Open progress'],
     'Нажмите на карточку ребёнка, чтобы увидеть его темы, тесты, экзамены и календарь. Ниже — о том, как помочь ребёнку учиться.': [
       'Farzandingizning mavzulari, testlari, imtihonlari va kalendarini koʻrish uchun uning kartasini bosing. Quyida — farzandingizga oʻqishda qanday yordam berish haqida.',
