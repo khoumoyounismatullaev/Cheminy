@@ -36,6 +36,27 @@
     'выполнено': ['bajarildi', 'done'],
     'время вышло': ['vaqt tugadi', 'time is up'],
     'осталось %s': ['%s qoldi', '%s left'],
+    /* разделы профиля */
+    'Мысль дня об учёбе: Коран и Руми': ['Kun fikri: Qurʼon va Rumiy ilm haqida', 'Thought of the day: the Qur’an and Rumi on learning'],
+    'запрос отправлен': ['soʻrov yuborildi', 'request sent'],
+    'ждём подтверждения': ['tasdiqlash kutilmoqda', 'waiting for confirmation'],
+    'не добавлен': ['qoʻshilmagan', 'not added'],
+    'скрыт': ['yashirin', 'hidden'],
+    'показывается': ['koʻrsatiladi', 'shown'],
+    'играет': ['ijro etilmoqda', 'playing'],
+    'на паузе': ['pauzada', 'paused'],
+    'ссылка сохранена': ['havola saqlangan', 'link saved'],
+    'выключена': ['oʻchirilgan', 'off'],
+    'чат, почта, идеи': ['chat, pochta, gʻoyalar', 'chat, email, ideas'],
+    /* информация и профиль */
+    'О сайте': ['Sayt haqida', 'About the site'],
+    'Инструкция по сайту: что есть в каждом разделе и как им пользоваться. Нажмите на вопрос, чтобы увидеть ответ.': [
+      'Sayt boʻyicha qoʻllanma: har bir boʻlimda nima bor va undan qanday foydalanish. Javobni koʻrish uchun savolni bosing.',
+      'A guide to the site: what each section has and how to use it. Tap a question to see the answer.'],
+    'Знание и учёба: Коран и Руми': ['Ilm va oʻqish: Qurʼon va Rumiy', 'Knowledge and learning: the Qur’an and Rumi'],
+    'Переводы смысловые. Персидский текст сверен с изданием «Маснави» на ganjoor.net.': [
+      'Tarjimalar maʼnoviy. Forscha matn ganjoor.net saytidagi «Masnaviy» nashri bilan solishtirilgan.',
+      'Translations give the meaning. The Persian text was checked against the Masnavi edition on ganjoor.net.'],
     /* музыкальный плеер */
     'Показать плеер': ['Pleyerni koʻrsatish', 'Show the player'],
     'Без звука': ['Ovozsiz', 'Mute'],

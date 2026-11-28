@@ -196,32 +196,74 @@
     return h;
   }
   function pageProfile(focus) {
+    if (focus) profOpen[focus] = true;
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
-    AVATARS.forRole(ME.role).forEach(function (x) { if (!groups[x.group]) { groups[x.group] = []; order.push(x.group); } groups[x.group].push(x); });
-    var h = '<section class="prof-head">' + AVATARS.img(ME, 96) + '<div><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>' +
-      __('<div class="card" style="margin-top:22px"><h3>Аватар</h3><p class="muted small" style="margin:6px 0 0">Выберите аватар, он будет показан в вашем профиле.</p>') +
-      order.map(function (g) {
-        return '<div class="avgrid" style="margin-top:16px">' + groups[g].map(function (x) {
-          return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 84) + '<span>' + x.label + '</span></button>';
-        }).join('') + '</div>';
-      }).join('') + '</div>';
+    var avs = AVATARS.forRole(ME.role), curAv = avs.filter(function (x) { return x.id === cur; })[0];
+    var h = '<section class="prof-head">' + AVATARS.img(ME, 72) + '<div class="ph-main"><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>' + quoteCard();
+    var avInner = '<div class="avpick" role="group" aria-label="' + __('Аватар') + '">' + avs.map(function (x) {
+      return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 40) + '<span>' + esc(x.label) + '</span></button>';
+    }).join('') + '</div>';
+    var cards = [];   /* разделы профиля по порядку: [ключ, html карточки, состояние] */
     var chs = D.changes.filter(function (c) { return c.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), pend = chs.filter(function (c) { return c.status === 'pending'; })[0], appr = chs.filter(function (c) { return c.status === 'approved'; })[0], lastc = chs.filter(function (c) { return c.status !== 'rejected'; })[0];
     var nextOk = lastc ? new Date(new Date(lastc.created_at).getTime() + 3 * 864e5) : null, wait = nextOk && nextOk.getTime() > Date.now();
-    h += __('<div class="card" style="margin-top:18px"><h3>Мои данные</h3><div id="msg9" style="margin-top:8px"></div>') +
+    var dataCard = __('<div class="card" style="margin-top:18px"><h3>Мои данные</h3><div id="msg9" style="margin-top:8px"></div>') +
       __('<div class="listrow"><span class="muted">Имя</span><b>') + esc(ME.first_name || '') + __('</b></div><div class="listrow"><span class="muted">Фамилия</span><b>') + esc(ME.last_name || '') + __('</b></div><div class="listrow"><span class="muted">Почта</span><b>') + esc(ME.email) + '</b></div>' +
       (pend ? __('<div class="notice info" style="margin-top:12px">Запрос на изменение отправлен администратору: ') + esc(pend.new_first + ' ' + pend.new_last + ', ' + pend.new_email) + __('. Ждём решения.</div>') :
         appr ? __('<div class="notice ok" style="margin-top:12px">Администратор одобрил изменение. Новое имя уже применено. Чтобы сменить почту на <b>') + esc(appr.new_email) + __('</b>, нажмите кнопку: мы отправим письмо с подтверждением.<div class="row" style="margin-top:10px"><button class="btn sm" data-act="chgFinish" data-id="') + appr.id + __('">Подтвердить новую почту</button></div></div>') :
         wait ? __('<p class="muted small" style="margin:12px 0 0">Менять данные можно раз в 3 дня. Следующая возможность: ') + nextOk.toLocaleDateString(I18N.loc) + '.</p>' :
         __('<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="chgOpen">Изменить</button></div><form data-form="chgreq" id="chgform" hidden style="margin-top:12px"><div class="row"><label class="field" style="flex:1;min-width:160px"><span>Имя</span><input name="first" required maxlength="60" value="') + esc(ME.first_name || '') + __('"></label><label class="field" style="flex:1;min-width:160px"><span>Фамилия</span><input name="last" required maxlength="60" value="') + esc(ME.last_name || '') + __('"></label></div><label class="field"><span>Почта</span><input type="email" name="email" required maxlength="120" value="') + esc(ME.email) + __('"></label><p class="muted small">Изменение отправится администратору на проверку. Менять данные можно раз в 3 дня. Новая почта подтверждается письмом.</p><button class="btn" type="submit">Отправить запрос</button></form>')) +
-      (chs.filter(function (c) { return c.status === 'rejected'; })[0] && !pend ? __('<p class="muted small" style="margin:12px 0 0">Последний запрос был отклонён. Если это ошибка, напишите администратору.</p>') : '') + '</div>' +
-      (ME.role === 'student' || ME.role === 'teacher' || ME.role === 'parent' ? phoneCard() : '') +
-      __('<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>');
-    h += __('<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"') + (ME.hide_online ? '' : ' checked') + __('> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>');
-    h += musicCard();
-    h += contactHtml();
+      (chs.filter(function (c) { return c.status === 'rejected'; })[0] && !pend ? __('<p class="muted small" style="margin:12px 0 0">Последний запрос был отклонён. Если это ошибка, напишите администратору.</p>') : '') + '</div>';
+    var passCard = __('<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>');
+    var onlineCard = __('<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"') + (ME.hide_online ? '' : ' checked') + __('> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>');
+    var ps = phoneState(ME), hasPhone = ME.role === 'student' || ME.role === 'teacher' || ME.role === 'parent';
+    h += '<div class="psecs">' +
+      psec('avatar', PS_IC.avatar, __('Аватар'), curAv ? curAv.label : '', avInner) +
+      psec('data', PS_IC.data, __('Мои данные'), pend ? __('запрос отправлен') : nm(ME), cardInner(dataCard)) +
+      (hasPhone ? psec('phone', PS_IC.phone, __('Телефон'), ps === 'ok' ? phoneFmt(ME.phone) + ' · ' + __('подтверждён') : ps === 'manual' ? __('ждём подтверждения') : __('не добавлен'), cardInner(phoneCard())) : '') +
+      psec('pass', PS_IC.pass, __('Пароль'), '••••••••', cardInner(passCard)) +
+      psec('online', PS_IC.online, __('Статус «Онлайн»'), ME.hide_online ? __('скрыт') : __('показывается'), cardInner(onlineCard)) +
+      psec('music', PS_IC.music, __('Музыка'), musicState(), cardInner(musicCard()), 'musiccard') +
+      psec('contact', PS_IC.contact, __('Связь с администратором'), __('чат, почта, идеи'), cardInner(contactHtml()), 'contact') +
+      '</div>';
     h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
     paint(shell('#/profile', h));
-    if (focus) { var c = document.getElementById(focus); if (c) c.scrollIntoView({ block: 'start' }); }
+    if (focus) { var c = document.querySelector('.psec[data-k="' + focus + '"]'); if (c) c.scrollIntoView({ block: 'start' }); }
+  }
+  /* раскрывающиеся разделы профиля; какие открыты — помним, чтобы после сохранения они не закрывались */
+  var profOpen = {};
+  var PS_IC = (function () {
+    function i(d) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+    return { avatar: i('<circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/>'), data: i('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.5 1.6-2.2 2.7-2.2s2.1.7 2.7 2.2M14 10h4M14 14h3"/>'),
+      phone: i('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'), pass: i('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>'),
+      online: i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'), music: i('<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'),
+      contact: i('<path d="M4 6.5h16v10H9l-5 4z"/>') };
+  })();
+  var PS_ARR = '<svg class="ps-arr" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  function psec(k, ic, title, state, inner, bodyId) {
+    return '<details class="psec" data-k="' + k + '"' + (profOpen[k] ? ' open' : '') + '><summary><span class="ps-ic">' + ic + '</span><span class="ps-t"><b>' + esc(title) + '</b>' + (state ? '<small>' + esc(state) + '</small>' : '') + '</span>' + PS_ARR + '</summary>' +
+      '<div class="ps-body"' + (bodyId ? ' id="' + bodyId + '"' : '') + '>' + inner + '</div></details>';
+  }
+  /* из готовой карточки берём содержимое без рамки и заголовка: заголовок уже есть в строке раздела */
+  function cardInner(html) {
+    var t = document.createElement('div'); t.innerHTML = html; var c = t.firstElementChild; if (!c) return '';
+    var hh = c.querySelector('h2,h3'); if (hh && (hh.parentNode === c)) hh.remove();
+    c.removeAttribute('id'); return c.innerHTML;
+  }
+  function musicState() { return MUSIC.isPlaying() ? __('играет') : MUSIC.isOn() ? __('на паузе') : ME.music_url ? __('ссылка сохранена') : __('выключена'); }
+  document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('psec')) profOpen[d.dataset.k] = d.open; }, true);
+  /* цитаты: аят на арабском, строки Руми на персидском, перевод на языке сайта (js/quotes.js) */
+  var quoteIdx = null;
+  function quoteCard() {
+    if (!window.QUOTES || !QUOTES.length) return '';
+    if (quoteIdx == null) quoteIdx = Math.floor(Date.now() / 864e5) % QUOTES.length;   /* каждый день новая */
+    var x = QUOTES[quoteIdx], n = QUOTES.length;
+    return '<div class="card quotecard" id="quotecard"><div class="qc-top"><span class="label">' + __('Мысль дня об учёбе: Коран и Руми') + '</span><span class="qc-nav">' +
+      '<button type="button" class="btn sm ghost" data-act="quoteGo" data-d="-1" aria-label="' + __('Назад') + '">‹</button><span class="muted small">' + (quoteIdx + 1) + ' / ' + n + '</span>' +
+      '<button type="button" class="btn sm ghost" data-act="quoteGo" data-d="1" aria-label="' + __('Дальше →') + '">›</button></span></div>' +
+      '<p class="qc-ar" lang="ar" dir="rtl">' + esc(x.ar) + '</p><p class="qc-tr">' + esc(x.tr) + '</p><p class="qc-ref">' + esc(x.ref) + '</p>' +
+      '<div class="qc-rumi"><div class="qc-fa" lang="fa" dir="rtl">' + x.fa.reduce(function (acc, line, i) { return acc + (i % 2 ? '<span>' + esc(line) + '</span></div>' : '<div class="qc-bayt"><span>' + esc(line) + '</span>'); }, '') + '</div>' +
+      '<p class="qc-tr">' + esc(x.rumi) + '</p><p class="qc-ref">' + esc(x.rumiRef) + '</p></div>' +
+      '<p class="qc-lesson">' + esc(x.lesson) + '</p><p class="qc-note">' + __('Переводы смысловые. Персидский текст сверен с изданием «Маснави» на ganjoor.net.') + '</p></div>';
   }
   function phoneCard() {
     var ps = phoneState(ME);
@@ -245,13 +287,25 @@
     API.setMusic(url).then(refresh).catch(fail);
   }
   MUSIC.onerror = function (t) { var m = document.getElementById('msg5'); if (m) m.innerHTML = '<div class="notice err">' + esc(t) + '</div>'; else toast(t); };
-  MUSIC.onchange = function () { var c = document.getElementById('musiccard'); if (c && !c.contains(document.activeElement)) { var n = document.createElement('div'); n.innerHTML = musicCard(); c.replaceWith(n.firstChild); } };
+  MUSIC.onchange = function () {
+    var c = document.getElementById('musiccard'); if (!c || c.contains(document.activeElement)) return;
+    c.innerHTML = cardInner(musicCard());
+    var st = c.parentNode && c.parentNode.querySelector('summary small'); if (st) st.textContent = musicState();
+  };
   /* Перед тестом: если музыка играет, спрашиваем; во время теста плеер заблокирован. */
   function musicGate(next) {
     if (!MUSIC.isPlaying()) return next();
     var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = __('<div class="card mdlg-in" role="dialog" aria-modal="true"><h3>Музыка играет</h3><p>Во время теста музыку нельзя будет выключить или переключить. Подумайте.</p><div class="row" style="margin-top:14px"><button class="btn" data-g="off">Выключить музыку</button><button class="btn ghost" data-g="keep">Оставить как есть</button></div></div>');
     document.body.appendChild(o);
     o.addEventListener('click', function (e) { var g = e.target.dataset && e.target.dataset.g; if (!g) return; if (g === 'off') MUSIC.stop(); o.remove(); next(); });
+  }
+  /* общий раздел: пирамида обучения, Блум, Менделеев, буквы элементов (js/general.js) */
+  function generalHtml() {
+    return '<div class="general"><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted">' + esc(GENERAL.intro) + '</p>' +
+      GENERAL.sections.map(function (sc, i) {
+        return '<details class="gsec"' + (i === 0 ? ' open' : '') + '><summary><span class="gnum">' + (i + 1) + '</span><b>' + esc(sc.h) + '</b></summary>' + (sc.intro ? '<p class="gintro">' + esc(sc.intro) + '</p>' : '') +
+          '<div class="gcards">' + sc.cards.map(function (c) { return '<div class="def"><b>' + esc(c.h) + '</b><p>' + esc(c.p) + '</p></div>'; }).join('') + '</div></details>';
+      }).join('') + '</div>';
   }
   function pageStudentHome() {
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
@@ -260,8 +314,7 @@
   function pendingStudent() {
     var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + __('!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>');
     h += stepper(ME);
-    h += '<div class="cols"><div><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted">' + esc(GENERAL.intro) + '</p>' +
-      GENERAL.cards.map(function (c) { return '<div class="def" style="margin-bottom:12px"><b>' + esc(c.h) + '</b>' + esc(c.p) + '</div>'; }).join('') + '</div>' +
+    h += '<div class="cols"><div>' + generalHtml() + '</div>' +
       __('<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">') + esc(ME.parent_code || '') + '</div></div></aside></div>';
     return h;
   }
@@ -335,7 +388,7 @@
     var h = __('<section class="hero"><span class="label">Кабинет родителя</span><h1>') + (ok ? __('Успехи ребёнка') : __('Ждём подтверждения')) + '</h1><p>' +
       (ok ? __('Здесь видно, какие темы прочитаны, как пройдены тесты и когда ребёнок заходил на сайт.') : __('Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.')) + '</p></section>';
     if (!ok) h += __('<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>');
-    paint(shell('#/', h + childrenBlock(ME.id, true)));
+    paint(shell('#/', h + childrenBlock(ME.id, true) + (ok ? '' : '<div style="margin-top:26px">' + generalHtml() + '</div>')));
   }
 
   /* ---------- темы ---------- */
@@ -1177,26 +1230,13 @@
     var r = ME.role;
     function dt(q, a) { return '<details class="faq"><summary>' + q + '</summary><div>' + a + '</div></details>'; }
     var about = dt(__('Что такое «Химия»?'), __('Это учебный сайт по химии для тех, кто начинает с самого начала: темы с понятными объяснениями, тесты, экзамены, журнал успеваемости, группа и общение с учителем.')) + dt(__('Кто мы и в чём наша цель?'), __('Мы команда Cheminy: те, кто любит химию и хочет, чтобы её понимал каждый. Наша цель: сделать химию простой, понятной и интересной, помочь ученику шаг за шагом дойти от основ до уверенных знаний, а учителю и родителю дать удобный способ видеть успехи и поддерживать ученика. Содержание сайта проверяется специалистом по химии, а мы постоянно улучшаем сайт по вашим идеям.'));
-    var body = '';
-    if (r === 'student') body = dt(__('Как проходить темы и тесты?'), __('Откройте «Темы», прочитайте урок и пройдите тест. Результат сразу виден в «Профиле» и в «Журнале». Чем лучше результат, тем выше ваш процент.')) +
-      dt(__('Что такое экзамен?'), __('Экзамен создаёт учитель. Когда он открыт, вы проходите его один раз. Результат появится после того, как учитель его опубликует. Учитель может проверить ответы вручную.')) +
-      dt(__('Почему нельзя выходить со страницы теста?'), __('Во время теста и экзамена нужно оставаться на странице. Разрешено два выхода: после предупреждения попытка засчитывается так, как вы успели ответить.')) +
-      dt(__('Как написать учителю или в общий чат?'), __('В разделе «Группа» есть общий чат группы и кнопка «Написать учителю». Личные переписки находятся в «Сообщениях».')) +
-      dt(__('Как подключить родителя?'), __('Родитель регистрируется кнопкой «Я родитель» и вводит код ребёнка из вашего профиля. Администратор или учитель подтверждает запрос.')) +
-      dt(__('Календарь и цели'), __('В «Календаре» виден весь год. Можно ставить цели на день и включить таймер обратного отсчёта в боковом меню.')) +
-      dt(__('Музыка'), __('В «Профиле» можно вставить ссылку на YouTube, и музыка будет играть пока вы учитесь. Во время тестов и экзаменов она останавливается.'));
-    else if (r === 'parent') body = dt(__('Что я вижу?'), __('Результаты вашего ребёнка: тесты, экзамены и оценки в журнале. Родитель ничего не меняет в учёбе ребёнка.')) +
-      dt(__('Как подключить ребёнка?'), __('Введите код ребёнка из его профиля. После подтверждения вы увидите его успехи.')) +
-      dt(__('Как написать учителю?'), __('Откройте «Сообщения» и выберите «Написать учителю».'));
-    else body = dt(__('Как создать экзамен?'), __('Откройте «Экзамены» и создайте экзамен с ключом ответов. Ученики сдают его, вы проверяете результаты, при необходимости исправляете вручную или перепроверяете по ключу и публикуете.')) +
-      dt(__('Журнал'), __('Все результаты показываются в процентах и цветом: так сразу видно, кому нужна помощь.')) +
-      dt(__('Переписка'), __('Ученикам и родителям можно писать из «Сообщений», в группе есть общий чат. Неуместные сообщения можно удалить.')) +
-      (r === 'admin' ? dt(__('Запросы на изменение'), __('Ученики могут раз в 3 дня попросить изменить имя или почту. Решение принимает администратор в разделе «Запросы на изменение».')) : '');
     var common = dt(__('Как сменить пароль или имя?'), __('Пароль меняется в «Профиле». Имя и почту меняет администратор по запросу, не чаще одного раза в 3 дня.')) +
       dt(__('Как выйти из аккаунта?'), __('В «Профиле» нажмите красную кнопку «Выйти из аккаунта». Если не выходить, сайт запомнит вас и откроет ваш аккаунт сразу.')) +
       dt(__('У меня ошибка или идея'), __('Откройте «Профиль», раздел «Связь с администратором»: там можно написать, пожаловаться или предложить идею.'));
-    var h = __('<span class="label">Справка</span><h1>Информация</h1><p class="muted" style="margin:10px 0 22px;max-width:640px">Короткие ответы на частые вопросы о сайте.</p>') +
-      '<div class="card">' + about + body + common + '</div>';
+    /* инструкция по разделам для своей роли (js/help.js) */
+    var guide = HELP(r).map(function (sc) { return '<div class="card helpsec"><h2>' + esc(sc.h) + '</h2>' + sc.items.map(function (x) { return dt(esc(x[0]), esc(x[1])); }).join('') + '</div>'; }).join('');
+    var h = __('<span class="label">Справка</span><h1>Информация</h1>') + '<p class="muted" style="margin:10px 0 22px;max-width:640px">' + __('Инструкция по сайту: что есть в каждом разделе и как им пользоваться. Нажмите на вопрос, чтобы увидеть ответ.') + '</p>' +
+      '<div class="card helpsec"><h2>' + __('О сайте') + '</h2>' + about + '</div>' + guide;
     paint(shell('#/info', h));
   }
   function contactHtml() {
@@ -1354,6 +1394,10 @@
     back: goBack,
     menu: function () { if (document.body.classList.contains('menu-open')) menuClose(); else menuOpen(); },
     menuClose: menuClose,
+    quoteGo: function (el) {
+      var n = QUOTES.length; quoteIdx = ((quoteIdx || 0) + parseInt(el.dataset.d, 10) + n) % n;
+      var c = document.getElementById('quotecard'); if (c) { var t = document.createElement('div'); t.innerHTML = quoteCard(); c.replaceWith(t.firstChild); }
+    },
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast(__('Аватар изменён')); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
