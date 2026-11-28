@@ -3,7 +3,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var M = window.MUSIC = {};
   /* 10 готовых вариантов без лицензионных ограничений: список согласуется с администратором, у каждого трека проверяется лицензия. */
-  M.PRESETS = [
+  I18N.data(function () { M.PRESETS = [
     { title: __('Глубокий фокус'), url: 'https://www.youtube.com/watch?v=u0Riy2fTBvU' },
     { title: __('Утренний чай'), url: 'https://www.youtube.com/watch?v=IYd1-cPwQCk' },
     { title: __('Тихая библиотека'), url: 'https://www.youtube.com/watch?v=f8u6riOK3Qk' },
@@ -12,7 +12,7 @@
     { title: __('Спокойный ритм'), url: 'https://www.youtube.com/watch?v=7gtIh5dF9Xk' },
     { title: __('Мягкая волна'), url: 'https://www.youtube.com/watch?v=S-dRotOi01Q' }
     /* Чтобы добавить вариант: { title: 'Название', url: 'ссылка YouTube' }. */
-  ];
+  ]; });
   var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, collapsed = false, title = '', vol = 60, bar = null;
 
   M.parse = function (url) {
@@ -36,12 +36,22 @@
     window.onYouTubeIframeAPIReady = function () { apiState = 2; if (pending) pending(); pending = null; };
     var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function () { apiState = 0; M.error(__('Не удалось загрузить плеер. Проверьте интернет.')); }; document.head.appendChild(s);
   }
+  /* подписи плеера переводятся заново при смене языка */
+  var LBL = { pp: 'Пауза или пуск', next: 'Следующий трек', min: 'Свернуть' };
+  function relabel() {
+    if (!bar) return;
+    Object.keys(LBL).forEach(function (k) { var b = bar.querySelector('[data-m="' + k + '"]'); if (b) b.setAttribute('aria-label', __(LBL[k])); });
+    var v = bar.querySelector('.mb-vol'); if (v) v.setAttribute('aria-label', __('Громкость'));
+    var l = document.getElementById('mblock'); if (l) l.textContent = __('Во время теста музыку переключить нельзя');
+  }
+  I18N.on(function () { relabel(); sync(); });
   function ensureBar() {
     if (bar) return bar;
     bar = document.createElement('div'); bar.id = 'musicbar'; bar.className = 'musicbar'; bar.hidden = true;
-    bar.innerHTML = __('<div class="mb-in"><div class="mb-yt"><div id="mbplayer"></div></div><span class="mb-ic" aria-hidden="true">♪</span><span class="mb-title" id="mbtitle">Музыка</span>') +
-      __('<button class="mb-b" data-m="pp" aria-label="Пауза или пуск">❚❚</button><button class="mb-b" data-m="next" aria-label="Следующий трек">⏭</button>') +
-      __('<input type="range" min="0" max="100" value="60" class="mb-vol" aria-label="Громкость"><button class="mb-b" data-m="min" aria-label="Свернуть">−</button></div><div class="mb-lock" id="mblock" hidden>Во время теста музыку переключить нельзя</div>');
+    bar.innerHTML = '<div class="mb-in"><div class="mb-yt"><div id="mbplayer"></div></div><span class="mb-ic" aria-hidden="true">♪</span><span class="mb-title" id="mbtitle"></span>' +
+      '<button class="mb-b" data-m="pp">❚❚</button><button class="mb-b" data-m="next">⏭</button>' +
+      '<input type="range" min="0" max="100" value="60" class="mb-vol"><button class="mb-b" data-m="min">−</button></div><div class="mb-lock" id="mblock" hidden></div>';
+    relabel();
     document.body.appendChild(bar);
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; var k = b.dataset.m;
       if (k === 'min') { collapsed = !collapsed; bar.classList.toggle('min', collapsed); b.textContent = collapsed ? '+' : '−'; return; }

@@ -225,31 +225,120 @@ svg text{font-family:var(--font)}
 .quick{display:grid;gap:8px;margin-top:6px}
 .loading{display:grid;place-items:center;min-height:100vh;color:var(--muted)}
 
-/* переключатель языков в верхней панели (телефон) */
-.langtop{display:none}
-.langtop button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;letter-spacing:.03em;padding:7px 9px;border-radius:999px;cursor:pointer}
+/* ---------- каркас: панель сверху на телефоне, боковое меню, кнопка «Назад» ---------- */
+html{touch-action:manipulation}
+.langtop{display:none;gap:1px;padding:2px;background:var(--surface);border:1px solid var(--line);border-radius:999px;flex:none}
+.langtop button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;letter-spacing:.03em;padding:7px 9px;border-radius:999px;cursor:pointer;min-width:36px}
 .langtop button.on{background:var(--brand);color:#fff}
 .exam-mode .langtop{display:none!important}
+.mbar,.scrim,.side-x{display:none}
+.side-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.side{overflow-y:auto;scrollbar-width:thin}
+.backrow{margin:-4px 0 16px}
+.backbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 16px 7px 10px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 1px 2px rgba(16,40,42,.05)}
+.backbtn:hover{border-color:var(--brand);color:var(--brand)}
+.backbtn svg{flex:none}
+.main .crumb{display:none}
+.main{justify-self:start}
+
+/* ноутбук и больше: языки внизу бокового меню, плавающая панель языков не нужна */
+@media (min-width:901px){
+  body:has(.shell) .langbar{display:none}
+  .side-foot .langtop{display:inline-flex}
+}
+/* большие экраны: шире колонка, крупнее текст, содержимое по центру */
+@media (min-width:1400px){
+  .shell{grid-template-columns:288px minmax(0,1fr)}
+  .main{max-width:1320px;justify-self:center}
+}
+@media (min-width:1800px){
+  body{font-size:17px}
+  .shell{grid-template-columns:310px minmax(0,1fr)}
+  .main{max-width:1480px}
+  .tgrid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+}
+
+/* телефон и планшет */
 @media (max-width:900px){
   .shell{display:block}
-  /* компактная верхняя панель: логотип слева, прокручиваемые разделы, языки и выход закреплены справа */
   body:has(.shell) .langbar{display:none}
-  .side{overflow:visible;padding:8px 10px;gap:8px}
-  .site-logo svg{width:34px;height:34px}
-  .nav{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;gap:2px}
-  .nav::-webkit-scrollbar{display:none}
-  .nv{padding:9px 15px;font-size:15px;border-radius:14px;flex:none}
-  .side-foot{margin-left:0;flex:none}
-  .side-foot .logoutbtn{display:none}
-  .langtop{display:flex;flex:none;gap:1px;padding:2px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+  .mbar{display:flex;position:sticky;top:0;z-index:30;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));min-height:60px;
+    background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .mbar .backbtn{padding:0;width:42px;height:42px;justify-content:center;border-radius:14px;flex:none}
+  .mbar .backbtn span{display:none}
+  .mb-logo{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;text-decoration:none;color:var(--logo-ink)}
+  .mb-logo svg{flex:none}
+  .mb-logo b{font-size:19px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .langtop{display:flex}
+  .mb-menu{position:relative;flex:none;width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .mb-menu .cnt{position:absolute;top:-5px;right:-5px;background:var(--coral);color:#fff;border-radius:999px;font-size:11px;font-weight:800;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
+  .backrow{display:none}
 
-  .side{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
-  .site-logo span{display:none}.site-logo{flex:none}
-  .nav{flex-direction:row}.nv{white-space:nowrap}
-  .nav-h{display:none}
-  .side-foot{display:flex;gap:8px;align-items:center}.side-foot .me{display:none!important}
+  /* боковое меню выезжает слева */
+  .side{position:fixed;top:0;bottom:0;left:0;z-index:50;width:min(320px,86vw);height:100%;height:100dvh;padding:16px 14px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));
+    transform:translateX(-105%);transition:transform .25s ease;border-right:1px solid var(--line);background:var(--surface);box-shadow:0 0 40px rgba(0,0,0,.18);visibility:hidden}
+  .menu-open .side{transform:none;visibility:visible}
+  .scrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(10,25,22,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+  .menu-open .scrim{opacity:1;pointer-events:auto}
+  body.menu-open{overflow:hidden}
+  .side-x{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:0;background:var(--surface2);color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+  .nv{padding:12px 14px;font-size:16px}
+  .main{padding:18px 16px 96px;max-width:none}
   .cols{grid-template-columns:1fr}
+  .calwrap{grid-template-columns:1fr}
   .demo-ribbon{left:12px;right:12px;justify-content:space-between}
+  input,select,textarea{font-size:16px}
+  .sec,.rq{scroll-margin-top:76px}
+}
+/* телефон */
+@media (max-width:560px){
+  .main{padding:14px 12px 96px}
+  .card{padding:18px;border-radius:18px}
+  .hero{border-radius:22px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{padding:14px}
+  .stat .n{font-size:28px}
+  .tgrid{grid-template-columns:1fr}
+  .tabs{width:100%}.tabs a{flex:1;text-align:center;padding:9px 10px}
+  .done-bar .row{width:100%}.done-bar .btn{flex:1 1 auto}
+  .listrow .acts{width:100%}
+  .toolbar input{max-width:none}
+  .sec{margin:26px 0}
+  .ex{padding:16px}
+  .score{font-size:52px}
+}
+@media (max-width:380px){
+  .mb-logo b{display:none}
+  .langtop button{padding:7px 7px;min-width:32px}
+}
+
+/* ---------- тест: один вопрос на экране, ничего лишнего ---------- */
+body.test-mode .langbar,body.test-mode .musicbar,body.test-mode .demo-ribbon{display:none!important}
+.tshell{max-width:780px;margin:0 auto;padding:0 18px 48px;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+.tbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;padding-top:max(12px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tb-t{min-width:0}
+.tb-t .label{margin:0 0 2px}
+.tb-t .rt{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-r{display:flex;align-items:center;gap:10px;flex:none}
+.tbar .langtop{display:flex}
+.tbar .timer{font-size:22px;padding:5px 12px}
+.tprog{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:6px 0 12px}
+.tprog i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
+.tmeta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;color:var(--muted);font-size:14px}
+.tmeta b{color:var(--ink);font-size:16px}
+.tshell .quiz{max-width:none}
+.tshell .qhead{margin-bottom:14px}
+.tshell .opt{min-height:56px;align-items:center;font-size:17px;padding:14px 16px}
+.tshell .runnav{display:flex;gap:12px;margin-top:18px}
+.tshell .runnav .btn{flex:1 1 0;min-height:52px}
+.tfoot{margin-top:28px;text-align:center}
+@media (min-width:700px){.tshell .runnav{justify-content:space-between}.tshell .runnav .btn{flex:0 0 200px}}
+@media (max-width:560px){
+  .tshell{padding:0 12px 40px}
+  .tbar{flex-wrap:wrap;row-gap:8px}
+  .tbar .timer{font-size:19px}
+  .tb-t .rt{font-size:15px}
+  .q{font-size:19px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 

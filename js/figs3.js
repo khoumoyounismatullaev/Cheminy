@@ -1,5 +1,5 @@
 /* Рисунки и 3D к темам 4 и 5 (см. figs.js) */
-(function () {
+I18N.data(function () {
   var Z = FIGS_LIB, S = Z.S, F = Z.F, T = Z.T, R = Z.R, C = Z.C, L = Z.L, Ar = Z.Ar, box = Z.box, bohr = Z.bohr, cellRow = Z.cellRow, cols = Z.cols, flow = Z.flow, atom3 = Z.atom3, orb3 = Z.orb3;
   function card(x, y, w, h, c) { return R(x, y, w, h, c || 'sf2', 14); }
   function row(x, y, lab, a) { return cellRow(x, y, lab, a); }
@@ -107,4 +107,4 @@
         'Длины периодов (2, 8, 8, 18, 18, 32) связаны с ёмкостью подуровней.')
     ]
   };
-})();
+});

@@ -1,7 +1,7 @@
 /* Рисунки и 3D-модели под каждым блоком тем 1–5. Всё нарисовано кодом (SVG), без чужих картинок.
    FIGS[номерТемы] = { defs:[...], steps:[...], examples:[...], extra:[...] }; элемент: { s: svg, cap: подпись, m: описание 3D }.
    Цвета берутся из CSS-классов сайта, поэтому работают в светлой и тёмной теме. Подписи пишутся по-русски и переводятся через __() при показе. */
-(function () {
+I18N.data(function () {
   var NS = { br: '#3b6fe0', co: '#ef6b57', go: '#e3a82a', mint: '#3dbb8d' };
   function dec(s) { return window.I18N && I18N.lang !== 'ru' ? String(s).replace(/(\d),(\d)/g, '$1.$2') : s; }
   function T(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '"' + (o.c ? ' class="' + o.c + '"' : '') + ' font-size="' + (o.s || 14) + '" text-anchor="' + (o.a || 'middle') + '"' + (o.b ? ' font-weight="700"' : '') + '>' + s + '</text>'; }
@@ -132,4 +132,4 @@
   /* ============ остальные темы ============ */
   window.FIGS_READY = function () { return FI; };
   window.FIGS_LIB = { S: S, F: F, T: T, R: R, C: C, L: L, Ar: Ar, box: box, nu: nu, bohr: bohr, nuc: nuc, cellRow: cellRow, cols: cols, hbars: hbars, flow: flow, cardRow: cardRow, atom3: atom3, nuc3: nuc3, mol3: mol3, orb3: orb3, dec: dec };
-})();
+});
