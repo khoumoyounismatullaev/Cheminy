@@ -16,8 +16,8 @@
   var player = null, apiState = 0, pending = null, cur = null, playing = false, locked = false, title = '', bar = null;
   /* громкость и место панели запоминаются на этом устройстве */
   var vol = 60, muted = false, pos = { side: 'right', y: 0.75, min: false, bx: 1 };
-  try { var sv = JSON.parse(localStorage.getItem('cheminy_music_ui') || 'null'); if (sv) { if (sv.vol >= 0 && sv.vol <= 100) vol = sv.vol; muted = !!sv.muted; if (sv.side === 'left' || sv.side === 'right') pos.side = sv.side; if (sv.y >= 0 && sv.y <= 1) pos.y = sv.y; pos.min = !!sv.min; if (sv.bx >= 0 && sv.bx <= 1) pos.bx = sv.bx; } } catch (e) {}
-  function store() { try { localStorage.setItem('cheminy_music_ui', JSON.stringify({ vol: vol, muted: muted, side: pos.side, y: pos.y, min: pos.min, bx: pos.bx })); } catch (e) {} }
+  try { var sv = JSON.parse(localStorage.getItem('cheminy_music_ui') || 'null'); if (sv) { if (sv.vol >= 0 && sv.vol <= 100) vol = sv.vol; muted = !!sv.muted; if (sv.side === 'left' || sv.side === 'right') pos.side = sv.side; if (sv.y >= 0 && sv.y <= 1) pos.y = sv.y; pos.min = !!sv.min; } } catch (e) {}
+  function store() { try { localStorage.setItem('cheminy_music_ui', JSON.stringify({ vol: vol, muted: muted, side: pos.side, y: pos.y, min: pos.min })); } catch (e) {} }
   /* на iPhone и iPad браузер не даёт сайту менять громкость: только кнопки устройства */
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -69,6 +69,8 @@
      Свёрнутая стрелка стоит у правого или левого края; её можно вести вверх и вниз и переносить на другую сторону. */
   var EDGE = 10, MAG = 40;
   function tabLimits() { var h = bar.offsetHeight || 42; return [window.innerWidth <= 900 ? 72 : 12, Math.max(12, window.innerHeight - h - 12)]; }
+  /* правая граница бокового меню с разделами (на ноутбуке); середина считается между ней и правым краем экрана */
+  function sideRight() { var sd = document.querySelector('.shell .side'); return sd && window.innerWidth > 900 ? sd.getBoundingClientRect().right : 0; }
   function barRange() { return Math.max(0, window.innerWidth - bar.offsetWidth - EDGE * 2); }
   function place() {
     if (!bar) return;
@@ -109,9 +111,9 @@
         bar.style.top = Math.max(0, Math.min(window.innerHeight - hh, e.clientY - st.dy)) + 'px';
       } else {
         /* плеер: только вдоль нижнего края, с магнитом к левому краю, середине и правому краю */
-        var min = EDGE, max = EDGE + barRange(), mid = (window.innerWidth - w) / 2;
+        var min = EDGE, max = EDGE + barRange(), sr = sideRight(), mid = (sr + window.innerWidth - w) / 2;
         x = Math.max(min, Math.min(max, x));
-        [min, mid, max].forEach(function (m) { if (Math.abs(x - m) < MAG) x = m; });
+        [min, sr ? sr + EDGE : min, mid, max].forEach(function (m) { if (Math.abs(x - m) < MAG) x = m; });
         bar.style.left = Math.round(x) + 'px';
       }
     });
@@ -185,7 +187,7 @@
   M.isOn = function () { return !!cur; };
   M.play = function (url) {
     var p = M.parse(url); if (!p) { M.error(__('Это не похоже на ссылку YouTube. Вставьте ссылку на видео или плейлист.')); return false; }
-    ensureBar(); cur = p; title = __('Загрузка…'); sync();
+    ensureBar(); if (!cur) { pos.bx = 1; pos.min = false; } cur = p; title = __('Загрузка…'); sync();
     loadApi(function () {
       var vars = { autoplay: 1, playsinline: 1, rel: 0 };
       var onState = function (e) { playing = e.data === 1; if (e.data === 1 || e.data === 2) { try { title = player.getVideoData().title || __('Музыка'); } catch (x) {} } sync(); };
