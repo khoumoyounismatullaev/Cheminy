@@ -3,6 +3,80 @@
    Тексты написаны сразу на трёх языках: I18N.pick({ ru, uz, en }). Разделы о Менделееве переводятся через словарь. */
 I18N.data(function () {
   var P = I18N.pick;
+
+  /* ---------- рисунки (SVG, цвета берутся из темы сайта) ---------- */
+  function svg(vb, inner, label) { return '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + label.replace(/"/g, '') + '">' + inner + '</svg>'; }
+  function tx(x, y, t, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + (o.s || 18) + '" font-weight="' + (o.w || 700) + '"' + (o.c ? ' style="fill:' + o.c + '"' : '') + '>' + t + '</text>'; }
+  /* пирамида обучения: 7 слоёв, сверху активные способы */
+  function figPyramid() {
+    var L = [[90, P({ ru: 'Учить других', uz: 'Boshqalarni oʻrgatish', en: 'Teach others' })], [75, P({ ru: 'Практика', uz: 'Amaliyot', en: 'Practice' })], [50, P({ ru: 'Обсуждение', uz: 'Muhokama', en: 'Discussion' })],
+      [30, P({ ru: 'Демонстрация', uz: 'Namoyish', en: 'Demonstration' })], [20, P({ ru: 'Аудио и видео', uz: 'Audio va video', en: 'Audio-visual' })], [10, P({ ru: 'Чтение', uz: 'Oʻqish', en: 'Reading' })], [5, P({ ru: 'Лекция', uz: 'Maʼruza', en: 'Lecture' })]];
+    var top = 20, hh = 54, cx = 170, w0 = 40, w1 = 340, H = hh * 7, out = '';
+    L.forEach(function (l, i) {
+      var y = top + i * hh, a = w0 + (w1 - w0) * (i / 7), b = w0 + (w1 - w0) * ((i + 1) / 7), act = i < 3;
+      out += '<polygon points="' + (cx - a / 2) + ',' + (y + 2) + ' ' + (cx + a / 2) + ',' + (y + 2) + ' ' + (cx + b / 2) + ',' + (y + hh - 2) + ' ' + (cx - b / 2) + ',' + (y + hh - 2) + '" style="fill:' + (act ? 'var(--brand)' : 'var(--mint)') + '"/>';
+      out += tx(cx, y + hh / 2 + 7, l[0] + '%', { s: i === 0 ? 15 : 19, c: act ? 'var(--brand-ink)' : 'var(--brand-dark)' });
+      out += '<line x1="' + (cx + b / 2 + 6) + '" y1="' + (y + hh / 2) + '" x2="372" y2="' + (y + hh / 2) + '" style="stroke:var(--line)" stroke-width="2"/>';
+      out += tx(380, y + hh / 2 + 6, l[1], { a: 'start', s: 18, w: act ? 800 : 600, c: act ? 'var(--brand-dark)' : 'var(--muted)' });
+    });
+    out += '<rect x="0" y="' + (top + H + 14) + '" width="16" height="16" rx="4" style="fill:var(--brand)"/>' + tx(24, top + H + 28, P({ ru: 'активно', uz: 'faol', en: 'active' }), { a: 'start', s: 16, w: 700 });
+    out += '<rect x="130" y="' + (top + H + 14) + '" width="16" height="16" rx="4" style="fill:var(--mint)"/>' + tx(154, top + H + 28, P({ ru: 'пассивно', uz: 'passiv', en: 'passive' }), { a: 'start', s: 16, w: 700 });
+    return svg('0 0 600 ' + (top + H + 40), out, P({ ru: 'Пирамида обучения', uz: 'Oʻqish piramidasi', en: 'Learning pyramid' }));
+  }
+  /* таксономия Блума: 6 ступеней, внизу «запомнить» */
+  function figBloom() {
+    var L = [P({ ru: 'Создать', uz: 'Yaratish', en: 'Create' }), P({ ru: 'Оценить', uz: 'Baholash', en: 'Evaluate' }), P({ ru: 'Анализировать', uz: 'Tahlil qilish', en: 'Analyse' }), P({ ru: 'Применить', uz: 'Qoʻllash', en: 'Apply' }), P({ ru: 'Понять', uz: 'Tushunish', en: 'Understand' }), P({ ru: 'Запомнить', uz: 'Eslab qolish', en: 'Remember' })];
+    var C = ['#0a5f53', '#0b7a69', '#17895a', '#3aa57c', '#7cc8a7', '#cdeadd'], T = ['#fff', '#fff', '#fff', '#fff', '#0f3b34', '#0f3b34'];
+    var top = 16, hh = 58, cx = 300, w0 = 150, w1 = 590, out = '';
+    L.forEach(function (l, i) {
+      var y = top + i * hh, a = w0 + (w1 - w0) * (i / 6), b = w0 + (w1 - w0) * ((i + 1) / 6);
+      out += '<polygon points="' + (cx - a / 2) + ',' + (y + 2) + ' ' + (cx + a / 2) + ',' + (y + 2) + ' ' + (cx + b / 2) + ',' + (y + hh - 2) + ' ' + (cx - b / 2) + ',' + (y + hh - 2) + '" fill="' + C[i] + '"/>';
+      out += tx(cx, y + hh / 2 + 7, (6 - i) + '. ' + l, { s: 20, c: T[i] });
+    });
+    return svg('0 0 600 ' + (top + hh * 6 + 10), out, P({ ru: 'Таксономия Блума', uz: 'Blum taksonomiyasi', en: 'Bloom’s taxonomy' }));
+  }
+  /* круг учёбы: 5 шагов по кругу со стрелками */
+  function figCycle() {
+    var S = [P({ ru: 'Прочитать', uz: 'Oʻqish', en: 'Read' }), P({ ru: 'Понять', uz: 'Tushunish', en: 'Understand' }), P({ ru: 'Решить', uz: 'Yechish', en: 'Solve' }), P({ ru: 'Объяснить', uz: 'Tushuntirish', en: 'Explain' }), P({ ru: 'Повторить', uz: 'Takrorlash', en: 'Review' })];
+    var cx = 300, cy = 215, R = 150, out = '<defs><marker id="gca" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--brand)"/></marker></defs>';
+    out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" style="stroke:var(--line)" stroke-width="3" stroke-dasharray="6 8"/>';
+    S.forEach(function (s, i) {
+      var a0 = -Math.PI / 2 + i * 2 * Math.PI / 5, a1 = a0 + 2 * Math.PI / 5, m0 = a0 + .33, m1 = a1 - .33;
+      out += '<path d="M' + (cx + R * Math.cos(m0)).toFixed(1) + ' ' + (cy + R * Math.sin(m0)).toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + (cx + R * Math.cos(m1)).toFixed(1) + ' ' + (cy + R * Math.sin(m1)).toFixed(1) + '" fill="none" style="stroke:var(--brand)" stroke-width="4" marker-end="url(#gca)"/>';
+    });
+    S.forEach(function (s, i) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / 5, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="58" style="fill:var(--surface);stroke:var(--brand)" stroke-width="3"/>' + tx(x.toFixed(1), (y - 6).toFixed(1), String(i + 1), { s: 26, w: 800, c: 'var(--brand)' }) + tx(x.toFixed(1), (y + 20).toFixed(1), s, { s: s.length > 10 ? 15 : 18, w: 800 });
+    });
+    out += tx(cx, cy - 4, P({ ru: 'Круг', uz: 'Oʻqish', en: 'Learning' }), { s: 20, w: 800, c: 'var(--brand-dark)' }) + tx(cx, cy + 20, P({ ru: 'учёбы', uz: 'doirasi', en: 'loop' }), { s: 20, w: 800, c: 'var(--brand-dark)' });
+    return svg('0 0 600 440', out, P({ ru: 'Круг учёбы', uz: 'Oʻqish doirasi', en: 'Learning loop' }));
+  }
+  /* часть таблицы Менделеева: пустые клетки, предсказанные им */
+  function figTable() {
+    var R = [['Li', 'Be', 'B', 'C', 'N', 'O', 'F'], ['Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl'], ['K', 'Ca', 'Sc', 'Ga', 'Ge', 'As', 'Se']];
+    var hole = { Sc: '1879', Ga: '1875', Ge: '1886' }, out = '', w = 80, h = 80, x0 = 20, y0 = 20;
+    R.forEach(function (row, r) {
+      row.forEach(function (el, c) {
+        var x = x0 + c * w, y = y0 + r * h, ho = hole[el];
+        out += '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="10" style="fill:' + (ho ? 'var(--surface)' : 'var(--mint)') + ';stroke:' + (ho ? 'var(--coral)' : 'var(--line)') + '" stroke-width="' + (ho ? 3 : 1.5) + '"' + (ho ? ' stroke-dasharray="7 5"' : '') + '/>';
+        out += tx(x + w / 2, y + h / 2 + (ho ? 0 : 9), ho ? '?' : el, { s: ho ? 30 : 26, w: 800, c: ho ? 'var(--coral)' : 'var(--brand-dark)' });
+        if (ho) out += tx(x + w / 2, y + h - 12, el + ' ' + ho, { s: 15, w: 800, c: 'var(--coral)' });
+      });
+    });
+    out += tx(x0, y0 + 3 * h + 30, P({ ru: '1869: Менделеев оставил «?» и описал свойства будущих элементов', uz: '1869: Mendeleyev «?» qoldirib, kelajakdagi elementlar xossalarini tasvirlab berdi', en: '1869: Mendeleev left “?” and described the properties of elements yet to be found' }), { a: 'start', s: 15, w: 600, c: 'var(--muted)' });
+    return svg('0 0 600 ' + (y0 + 3 * h + 44), out, P({ ru: 'Часть таблицы Менделеева', uz: 'Mendeleyev jadvalining bir qismi', en: 'Part of the periodic table' }));
+  }
+  /* знаки элементов и их латинские названия */
+  function figLetters() {
+    var E = [['H', 1, 'Hydrogenium'], ['O', 8, 'Oxygenium'], ['Na', 11, 'Natrium'], ['Fe', 26, 'Ferrum'], ['Cu', 29, 'Cuprum'], ['Ag', 47, 'Argentum'], ['Au', 79, 'Aurum'], ['Hg', 80, 'Hydrargyrum']];
+    var out = '', w = 145, h = 128;
+    E.forEach(function (e, i) {
+      var x = 6 + (i % 4) * (w + 4), y = 6 + Math.floor(i / 4) * (h + 6);
+      out += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="14" style="fill:var(--surface);stroke:var(--brand)" stroke-width="2"/>';
+      out += tx(x + 14, y + 26, String(e[1]), { a: 'start', s: 16, w: 700, c: 'var(--muted)' }) + tx(x + w / 2, y + 78, e[0], { s: 44, w: 800, c: 'var(--brand-dark)' }) + tx(x + w / 2, y + 108, e[2], { s: e[2].length > 9 ? 14 : 16, w: 600, c: 'var(--muted)' });
+    });
+    return svg('0 0 600 ' + (6 + 2 * (h + 6)), out, P({ ru: 'Знаки химических элементов', uz: 'Kimyoviy element belgilari', en: 'Chemical element symbols' }));
+  }
   window.GENERAL = {
     title: P({ ru: 'Пока вы ждёте: как учиться и с чего начинается химия', uz: 'Kutayotganingizda: qanday oʻqish va kimyo nimadan boshlanadi', en: 'While you wait: how to learn and where chemistry begins' }),
     intro: P({ ru: 'Администратор скоро откроет вам доступ. А пока прочитайте: как устроено обучение, как проверять себя и откуда взялись таблица Менделеева и буквы элементов.',
@@ -10,6 +84,17 @@ I18N.data(function () {
       en: 'The administrator will open access for you soon. Meanwhile, read how learning works, how to check yourself, and where the periodic table and element letters come from.' }),
     sections: [
       {
+        h: P({ ru: 'Что такое учёба и как учиться правильно', uz: 'Oʻqish nima va qanday toʻgʻri oʻqish kerak', en: 'What learning is and how to do it well' }),
+        fig: figCycle(), cap: P({ ru: 'Круг учёбы: прочитать, понять, решить, объяснить и повторить через несколько дней.', uz: 'Oʻqish doirasi: oʻqish, tushunish, yechish, tushuntirish va bir necha kundan keyin takrorlash.', en: 'The learning loop: read, understand, solve, explain, and review a few days later.' }),
+        intro: P({ ru: 'Учёба — это не заучивание наизусть. Это умение понимать, думать и применять знания. Ниже — что это значит для ученика и как родители могут помочь.', uz: 'Oʻqish — bu yod olish emas. Bu tushunish, fikrlash va bilimni qoʻllash qobiliyati. Quyida bu oʻquvchi uchun nimani anglatishi va ota-onalar qanday yordam berishi mumkinligi.', en: 'Learning is not memorising by heart. It is the ability to understand, think and apply knowledge. Below is what this means for a student and how parents can help.' }),
+        cards: [
+          { h: P({ ru: 'Какую роль играет учёба', uz: 'Oʻqish qanday rol oʻynaydi', en: 'Why learning matters' }), p: P({ ru: 'Химия объясняет мир вокруг: еду, лекарства, воду, воздух, материалы. Учёба тренирует память, внимание и самодисциплину и открывает профессии: врач, фармацевт, инженер, химик-технолог, эколог.', uz: 'Kimyo atrofdagi dunyoni tushuntiradi: oziq-ovqat, dorilar, suv, havo, materiallar. Oʻqish xotira, diqqat va oʻz-oʻzini tartibga solishni mashq qildiradi hamda kasblarga yoʻl ochadi: shifokor, farmatsevt, muhandis, kimyogar-texnolog, ekolog.', en: 'Chemistry explains the world around us: food, medicine, water, air, materials. Learning trains memory, attention and self-discipline, and opens careers: doctor, pharmacist, engineer, chemical technologist, ecologist.' }) },
+          { h: P({ ru: 'Ученику: что делать во время учёбы', uz: 'Oʻquvchiga: oʻqish vaqtida nima qilish kerak', en: 'For students: what to do while studying' }), p: P({ ru: 'Уберите телефон и занимайтесь 25–30 минут, потом 5 минут отдыха. Прочитав тему, закройте её и перескажите своими словами. Решайте задачи сами, а не смотрите ответы. Повторяйте через день, через три дня и через неделю. Высыпайтесь: память укрепляется во сне.', uz: 'Telefonni olib qoʻying va 25–30 daqiqa shugʻullaning, keyin 5 daqiqa dam oling. Mavzuni oʻqib boʻlgach, uni yoping va oʻz soʻzlaringiz bilan aytib bering. Masalalarni javobga qaramay, oʻzingiz yeching. Bir kundan, uch kundan va bir haftadan keyin takrorlang. Yaxshi uxlang: xotira uyquda mustahkamlanadi.', en: 'Put the phone away and study for 25–30 minutes, then rest for 5. After reading a topic, close it and retell it in your own words. Solve problems yourself instead of looking at answers. Review after a day, three days and a week. Sleep well: memory is strengthened during sleep.' }) },
+          { h: P({ ru: 'Родителям: как помочь ребёнку', uz: 'Ota-onalarga: farzandga qanday yordam berish', en: 'For parents: how to help your child' }), p: P({ ru: 'Попросите ребёнка объяснить вам пройденную тему: объясняя, он запоминает лучше всего. Хвалите за старание, а не только за оценку. Помогите с постоянным временем и тихим местом для занятий. Не делайте задания за него. Следите за успехами на этом сайте и, если что-то тревожит, напишите учителю.', uz: 'Farzandingizdan oʻtilgan mavzuni sizga tushuntirib berishini soʻrang: tushuntirganda u eng yaxshi eslab qoladi. Faqat baho uchun emas, harakati uchun ham maqtang. Doimiy vaqt va tinch joy bilan yordam bering. Topshiriqlarni uning oʻrniga bajarmang. Yutuqlarini shu saytda kuzatib boring va biror narsa tashvishlantirsa, oʻqituvchiga yozing.', en: 'Ask your child to explain the topic they studied: explaining is the best way to remember. Praise effort, not only marks. Help with a regular time and a quiet place to study. Don’t do the work for them. Follow their progress on this site and write to the teacher if something worries you.' }) }
+        ]
+      },
+      {
+        fig: figPyramid(), cap: P({ ru: 'Пирамида обучения: внизу пассивные способы, наверху активные. Проценты — примерная доля того, что остаётся в памяти.', uz: 'Oʻqish piramidasi: pastda passiv usullar, yuqorida faol usullar. Foizlar — xotirada qoladigan taxminiy ulush.', en: 'The learning pyramid: passive methods at the bottom, active ones at the top. The percentages are a rough share of what stays in memory.' }),
         h: P({ ru: 'Пирамида обучения: как знания остаются в памяти', uz: 'Oʻqish piramidasi: bilim xotirada qanday qoladi', en: 'The learning pyramid: how knowledge stays with you' }),
         intro: P({ ru: 'Пирамида обучения (Learning Pyramid) — известная схема, которую связывают с Национальными тренировочными лабораториями (NTL Institute, США, 1960-е). Она показывает, сколько, по её оценке, человек помнит через некоторое время в зависимости от того, как он учился.',
           uz: 'Oʻqish piramidasi (Learning Pyramid) — AQShdagi Milliy oʻquv laboratoriyalari (NTL Institute, 1960-yillar) bilan bogʻlanadigan mashhur sxema. U odam qanday oʻqiganiga qarab, bir muddatdan keyin qancha narsani eslab qolishini koʻrsatadi.',
@@ -34,6 +119,7 @@ I18N.data(function () {
         ]
       },
       {
+        fig: figBloom(), cap: P({ ru: 'Таксономия Блума: от простого «запомнить» внизу к «создать» наверху. Каждая ступень опирается на предыдущую.', uz: 'Blum taksonomiyasi: pastdagi oddiy «eslab qolish»dan yuqoridagi «yaratish»gacha. Har bir bosqich oldingisiga tayanadi.', en: 'Bloom’s taxonomy: from simple “remember” at the bottom to “create” at the top. Each step rests on the one below.' }),
         h: P({ ru: 'Таксономия Блума: шесть ступеней понимания', uz: 'Blum taksonomiyasi: tushunishning olti bosqichi', en: 'Bloom’s taxonomy: six steps of understanding' }),
         intro: P({ ru: 'В 1956 году американский психолог Бенджамин Блум с коллегами разделил учебные цели на ступени: от простого запоминания к творчеству. В 2001 году Лорин Андерсон и Дэвид Кратвол обновили схему. Каждая следующая ступень опирается на предыдущую.',
           uz: '1956-yilda amerikalik psixolog Benjamin Blum hamkasblari bilan oʻquv maqsadlarini bosqichlarga ajratdi: oddiy eslab qolishdan ijodgacha. 2001-yilda Lorin Anderson va Devid Kratvol sxemani yangiladi. Har bir keyingi bosqich oldingisiga tayanadi.',
@@ -49,6 +135,7 @@ I18N.data(function () {
         ]
       },
       {
+        fig: figTable(), cap: P({ ru: 'Упрощённая часть таблицы. Пунктиром — клетки, которые Менделеев оставил пустыми: эти элементы открыли позже, и их свойства совпали с предсказанием.', uz: 'Jadvalning soddalashtirilgan qismi. Punktir bilan — Mendeleyev boʻsh qoldirgan kataklar: bu elementlar keyinroq ochildi va xossalari bashoratga mos keldi.', en: 'A simplified part of the table. Dashed cells are the ones Mendeleev left empty: these elements were discovered later, and their properties matched his prediction.' }),
         h: P({ ru: 'История таблицы Менделеева', uz: 'Mendeleyev jadvali tarixi', en: 'The story of the periodic table' }),
         intro: '',
         cards: [
@@ -59,6 +146,7 @@ I18N.data(function () {
         ]
       },
       {
+        fig: figLetters(), cap: P({ ru: 'Знак элемента берётся из латинского названия. Число сверху — порядковый номер в таблице.', uz: 'Element belgisi lotincha nomidan olinadi. Yuqoridagi raqam — jadvaldagi tartib raqami.', en: 'An element’s symbol comes from its Latin name. The number on top is its atomic number.' }),
         h: P({ ru: 'Буквы химических элементов', uz: 'Kimyoviy elementlarning harflari', en: 'The letters of the chemical elements' }),
         intro: P({ ru: 'H, O, Na, Fe — это химические знаки. Каждый элемент обозначается одной или двумя латинскими буквами, и их понимают химики во всём мире.', uz: 'H, O, Na, Fe — bular kimyoviy belgilar. Har bir element bir yoki ikki lotin harfi bilan belgilanadi va ularni butun dunyo kimyogarlari tushunadi.', en: 'H, O, Na, Fe are chemical symbols. Each element is written with one or two Latin letters, and chemists all over the world understand them.' }),
         cards: [
@@ -71,5 +159,5 @@ I18N.data(function () {
     ]
   };
   /* старые места сайта ещё могут ждать плоский список карточек */
-  window.GENERAL.cards = window.GENERAL.sections[2].cards;
+  window.GENERAL.cards = window.GENERAL.sections[3].cards;
 });

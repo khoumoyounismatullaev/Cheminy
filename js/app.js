@@ -86,6 +86,7 @@
     if (p[0] === 'messages' && p[1]) return '#/messages';
     if (p[0] === 'view') return p[1] === 'parent' ? '#/admin/parents' : '#/admin';
     if (p[0] === 'admin' && p[1]) return '#/admin';
+    if (p[0] === 'profile' && p[1]) return '#/profile';
     return homeHash();
   }
   function goBack() {
@@ -195,15 +196,14 @@
     h += '</aside></div>';
     return h;
   }
-  function pageProfile(focus) {
-    if (focus) profOpen[focus] = true;
+  /* Профиль: список разделов; каждый раздел открывается отдельной страницей #/profile/<раздел> со стрелкой «Назад» */
+  function pageProfile(sub) {
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
     var avs = AVATARS.forRole(ME.role), curAv = avs.filter(function (x) { return x.id === cur; })[0];
-    var h = '<section class="prof-head">' + AVATARS.img(ME, 72) + '<div class="ph-main"><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>' + quoteCard();
+    var h = '<section class="prof-head">' + AVATARS.img(ME, 72) + '<div class="ph-main"><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>';
     var avInner = '<div class="avpick" role="group" aria-label="' + __('Аватар') + '">' + avs.map(function (x) {
       return '<button class="avopt' + (x.id === cur ? ' on' : '') + '" data-act="setAvatar" data-id="' + x.id + '" aria-pressed="' + (x.id === cur) + '">' + AVATARS.img({ avatar: x.id }, 40) + '<span>' + esc(x.label) + '</span></button>';
     }).join('') + '</div>';
-    var cards = [];   /* разделы профиля по порядку: [ключ, html карточки, состояние] */
     var chs = D.changes.filter(function (c) { return c.user_id === ME.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), pend = chs.filter(function (c) { return c.status === 'pending'; })[0], appr = chs.filter(function (c) { return c.status === 'approved'; })[0], lastc = chs.filter(function (c) { return c.status !== 'rejected'; })[0];
     var nextOk = lastc ? new Date(new Date(lastc.created_at).getTime() + 3 * 864e5) : null, wait = nextOk && nextOk.getTime() > Date.now();
     var dataCard = __('<div class="card" style="margin-top:18px"><h3>Мои данные</h3><div id="msg9" style="margin-top:8px"></div>') +
@@ -216,33 +216,40 @@
     var passCard = __('<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>');
     var onlineCard = __('<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"') + (ME.hide_online ? '' : ' checked') + __('> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>');
     var ps = phoneState(ME), hasPhone = ME.role === 'student' || ME.role === 'teacher' || ME.role === 'parent';
-    h += '<div class="psecs">' +
-      psec('avatar', PS_IC.avatar, __('Аватар'), curAv ? curAv.label : '', avInner) +
-      psec('data', PS_IC.data, __('Мои данные'), pend ? __('запрос отправлен') : nm(ME), cardInner(dataCard)) +
-      (hasPhone ? psec('phone', PS_IC.phone, __('Телефон'), ps === 'ok' ? phoneFmt(ME.phone) + ' · ' + __('подтверждён') : ps === 'manual' ? __('ждём подтверждения') : __('не добавлен'), cardInner(phoneCard())) : '') +
-      psec('pass', PS_IC.pass, __('Пароль'), '••••••••', cardInner(passCard)) +
-      psec('online', PS_IC.online, __('Статус «Онлайн»'), ME.hide_online ? __('скрыт') : __('показывается'), cardInner(onlineCard)) +
-      psec('music', PS_IC.music, __('Музыка'), musicState(), cardInner(musicCard()), 'musiccard') +
-      psec('contact', PS_IC.contact, __('Связь с администратором'), __('чат, почта, идеи'), cardInner(contactHtml()), 'contact') +
-      '</div>';
+    var q = window.QUOTES && QUOTES.length ? QUOTES[quoteToday()] : null;
+    var secs = [
+      { k: 'avatar', ic: PS_IC.avatar, t: __('Аватар'), st: curAv ? curAv.label : '', inner: avInner },
+      { k: 'data', ic: PS_IC.data, t: __('Мои данные'), st: pend ? __('запрос отправлен') : nm(ME), inner: cardInner(dataCard) },
+      hasPhone ? { k: 'phone', ic: PS_IC.phone, t: __('Телефон'), st: ps === 'ok' ? phoneFmt(ME.phone) + ' · ' + __('подтверждён') : ps === 'manual' ? __('ждём подтверждения') : __('не добавлен'), inner: cardInner(phoneCard()) } : null,
+      { k: 'pass', ic: PS_IC.pass, t: __('Пароль'), st: '••••••••', inner: cardInner(passCard) },
+      { k: 'online', ic: PS_IC.online, t: __('Статус «Онлайн»'), st: ME.hide_online ? __('скрыт') : __('показывается'), inner: cardInner(onlineCard) },
+      { k: 'music', ic: PS_IC.music, t: __('Музыка'), st: musicState(), inner: cardInner(musicCard()), id: 'musiccard' },
+      { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
+    ].filter(Boolean);
+    var qsec = q ? { k: 'quote', ic: PS_IC.quote, t: __('Мысль дня об учёбе: Коран и Руми'), st: q.tr.replace(/[«»“”"]/g, ''), inner: quoteCard() } : null;
+    if (sub) {
+      var one = sub === 'quote' ? qsec : secs.filter(function (x) { return x.k === sub; })[0];
+      if (!one) return go('#/profile');
+      paint(shell('#/profile', '<span class="label">' + __('Профиль') + '</span><h1 class="ps-h1"><span class="ps-ic">' + one.ic + '</span>' + esc(one.t) + '</h1>' +
+        (sub === 'quote' ? one.inner : '<div class="card ps-page"' + (one.id ? ' id="' + one.id + '"' : '') + '>' + one.inner + '</div>')));
+      return;
+    }
+    h += (qsec ? '<div class="psecs">' + prow(qsec) + '</div>' : '') + '<div class="psecs">' + secs.map(prow).join('') + '</div>';
     h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
     paint(shell('#/profile', h));
-    if (focus) { var c = document.querySelector('.psec[data-k="' + focus + '"]'); if (c) c.scrollIntoView({ block: 'start' }); }
   }
-  /* раскрывающиеся разделы профиля; какие открыты — помним, чтобы после сохранения они не закрывались */
-  var profOpen = {};
+  /* строка раздела в профиле: значок, название, короткое состояние, стрелка */
+  function prow(x) {
+    return '<a class="psec prow" href="#/profile/' + x.k + '"><span class="ps-ic">' + x.ic + '</span><span class="ps-t"><b>' + esc(x.t) + '</b>' + (x.st ? '<small>' + esc(x.st) + '</small>' : '') + '</span>' + PS_ARR + '</a>';
+  }
   var PS_IC = (function () {
     function i(d) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
     return { avatar: i('<circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/>'), data: i('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.5 1.6-2.2 2.7-2.2s2.1.7 2.7 2.2M14 10h4M14 14h3"/>'),
       phone: i('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'), pass: i('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>'),
       online: i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'), music: i('<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'),
-      contact: i('<path d="M4 6.5h16v10H9l-5 4z"/>') };
+      contact: i('<path d="M4 6.5h16v10H9l-5 4z"/>'), quote: i('<path d="M5 5.5h14v11h-5l-3 3v-3H5z"/><path d="M9 9.5h6M9 12.5h4"/>') };
   })();
   var PS_ARR = '<svg class="ps-arr" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-  function psec(k, ic, title, state, inner, bodyId) {
-    return '<details class="psec" data-k="' + k + '"' + (profOpen[k] ? ' open' : '') + '><summary><span class="ps-ic">' + ic + '</span><span class="ps-t"><b>' + esc(title) + '</b>' + (state ? '<small>' + esc(state) + '</small>' : '') + '</span>' + PS_ARR + '</summary>' +
-      '<div class="ps-body"' + (bodyId ? ' id="' + bodyId + '"' : '') + '>' + inner + '</div></details>';
-  }
   /* из готовой карточки берём содержимое без рамки и заголовка: заголовок уже есть в строке раздела */
   function cardInner(html) {
     var t = document.createElement('div'); t.innerHTML = html; var c = t.firstElementChild; if (!c) return '';
@@ -250,12 +257,13 @@
     c.removeAttribute('id'); return c.innerHTML;
   }
   function musicState() { return MUSIC.isPlaying() ? __('играет') : MUSIC.isOn() ? __('на паузе') : ME.music_url ? __('ссылка сохранена') : __('выключена'); }
-  document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('psec')) profOpen[d.dataset.k] = d.open; }, true);
+
   /* цитаты: аят на арабском, строки Руми на персидском, перевод на языке сайта (js/quotes.js) */
   var quoteIdx = null;
+  function quoteToday() { return Math.floor(Date.now() / 864e5) % QUOTES.length; }   /* каждый день новая */
   function quoteCard() {
     if (!window.QUOTES || !QUOTES.length) return '';
-    if (quoteIdx == null) quoteIdx = Math.floor(Date.now() / 864e5) % QUOTES.length;   /* каждый день новая */
+    if (quoteIdx == null) quoteIdx = quoteToday();
     var x = QUOTES[quoteIdx], n = QUOTES.length;
     return '<div class="card quotecard" id="quotecard"><div class="qc-top"><span class="label">' + __('Мысль дня об учёбе: Коран и Руми') + '</span><span class="qc-nav">' +
       '<button type="button" class="btn sm ghost" data-act="quoteGo" data-d="-1" aria-label="' + __('Назад') + '">‹</button><span class="muted small">' + (quoteIdx + 1) + ' / ' + n + '</span>' +
@@ -290,7 +298,6 @@
   MUSIC.onchange = function () {
     var c = document.getElementById('musiccard'); if (!c || c.contains(document.activeElement)) return;
     c.innerHTML = cardInner(musicCard());
-    var st = c.parentNode && c.parentNode.querySelector('summary small'); if (st) st.textContent = musicState();
   };
   /* Перед тестом: если музыка играет, спрашиваем; во время теста плеер заблокирован. */
   function musicGate(next) {
@@ -301,10 +308,12 @@
   }
   /* общий раздел: пирамида обучения, Блум, Менделеев, буквы элементов (js/general.js) */
   function generalHtml() {
-    return '<div class="general"><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted">' + esc(GENERAL.intro) + '</p>' +
+    return '<div class="general"><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted" style="max-width:720px">' + esc(GENERAL.intro) + '</p>' +
       GENERAL.sections.map(function (sc, i) {
-        return '<details class="gsec"' + (i === 0 ? ' open' : '') + '><summary><span class="gnum">' + (i + 1) + '</span><b>' + esc(sc.h) + '</b></summary>' + (sc.intro ? '<p class="gintro">' + esc(sc.intro) + '</p>' : '') +
-          '<div class="gcards">' + sc.cards.map(function (c) { return '<div class="def"><b>' + esc(c.h) + '</b><p>' + esc(c.p) + '</p></div>'; }).join('') + '</div></details>';
+        return '<section class="gsec"><h3 class="gh"><span class="gnum">' + (i + 1) + '</span>' + esc(sc.h) + '</h3>' +
+          (sc.fig ? '<figure class="gfig"><div class="svgfig">' + sc.fig + '</div>' + (sc.cap ? '<figcaption>' + esc(sc.cap) + '</figcaption>' : '') + '</figure>' : '') +
+          (sc.intro ? '<p class="gintro">' + esc(sc.intro) + '</p>' : '') +
+          '<div class="gcards">' + sc.cards.map(function (c) { return '<div class="def"><b>' + esc(c.h) + '</b><p>' + esc(c.p) + '</p></div>'; }).join('') + '</div></section>';
       }).join('') + '</div>';
   }
   function pageStudentHome() {
@@ -1340,10 +1349,10 @@
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
-    if (a === 'profile') return pageProfile();
+    if (a === 'profile') return pageProfile(parts[1] || null);
     if (a === 'result') return pageResult(parts[1]);
     if (a === 'info') return pageInfo();
-    if (a === 'contact') return pageProfile('contact');
+    if (a === 'contact') { location.replace('#/profile/contact'); return; }
     if (a === 'calendar') return pageCalendar();
     if (a === 'group') return pageGroup();
     if (a === 'messages') return pageMessages(parts[1] || null);
