@@ -87,6 +87,7 @@
     if (p[0] === 'view') return p[1] === 'parent' ? '#/admin/parents' : '#/admin';
     if (p[0] === 'admin' && p[1]) return '#/admin';
     if (p[0] === 'profile' && p[1]) return '#/profile';
+    if (p[0] === 'child') return '#/';
     return homeHash();
   }
   function goBack() {
@@ -305,8 +306,8 @@
     o.addEventListener('click', function (e) { var g = e.target.dataset && e.target.dataset.g; if (!g) return; if (g === 'off') MUSIC.stop(); o.remove(); next(); });
   }
   /* общий раздел: пирамида обучения, Блум, Менделеев, буквы элементов (js/general.js) */
-  function generalHtml() {
-    return '<div class="general"><div class="sec-h"><h2>' + esc(GENERAL.title) + '</h2></div><p class="muted" style="max-width:720px">' + esc(GENERAL.intro) + '</p>' +
+  function generalHtml(forParent) {
+    return '<div class="general"><div class="sec-h"><h2>' + esc(forParent ? GENERAL.titleParent : GENERAL.title) + '</h2></div><p class="muted" style="max-width:720px">' + esc(forParent ? GENERAL.introParent : GENERAL.intro) + '</p>' +
       GENERAL.sections.map(function (sc, i) {
         return '<section class="gsec"><h3 class="gh"><span class="gnum">' + (i + 1) + '</span>' + esc(sc.h) + '</h3>' +
           (sc.fig ? '<figure class="gfig"><div class="svgfig">' + sc.fig + '</div>' + (sc.cap ? '<figcaption>' + esc(sc.cap) + '</figcaption>' : '') + '</figure>' : '') +
@@ -371,11 +372,18 @@
   function phoneVal() { var i = document.getElementById('phin'); if (i) ph.phone = i.value; return ph.phone; }
 
   /* ---------- родитель ---------- */
-  function childrenBlock(parentId, own) {
+  /* only: показать только этого ребёнка; brief: краткие карточки со ссылкой на страницу ребёнка */
+  function childrenBlock(parentId, own, only, brief) {
     var links = D.links.filter(function (l) { return l.parent_id === parentId; }), h = '';
-    var ok = links.filter(function (l) { return l.status === 'approved'; });
+    var ok = links.filter(function (l) { return l.status === 'approved' && (!only || l.student_id === only); });
     ok.forEach(function (l) {
       var s = pById(l.student_id); if (!s) return; var pr = prog(s.id);
+      if (brief) {
+        h += '<a class="card kidcard" href="#/child/' + s.id + '">' + AVATARS.img(s, 56) + '<div class="kc-main"><b>' + esc(nm(s)) + '</b><span class="muted small">' + __('Группа ') + esc(gName(s.group_id) || '—') + ' · ' + C.ago(s.last_seen).text + '</span>' +
+          '<div class="chips"><span class="chip">' + __('Тем прочитано') + ': ' + pr.read.length + '/' + N + '</span><span class="chip">' + __('Тестов пройдено') + ': ' + pr.tested + '/' + N + '</span>' + (pr.tested ? '<span class="chip pc-' + TS.band(pr.avg) + '">' + TS.fmtPct(pr.avg) + '</span>' : '') + '</div></div>' +
+          '<span class="btn sm">' + __('Открыть успехи') + ' ' + C.icons.arrow + '</span></a>';
+        return;
+      }
       h += '<div class="card"><div class="sec-h" style="margin-top:0"><h2>' + esc(nm(s)) + __('</h2><span class="chip brand">Группа ') + esc(gName(s.group_id) || '—') + '</span></div>' +
         '<div class="stats"><div class="stat"><div class="n">' + pr.read.length + __(' <small>из ') + N + __('</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">') + pr.tested + __(' <small>из ') + N + __('</small></div><div class="t">Тестов пройдено</div></div>') +
         '<div class="stat"><div class="n">' + (pr.tested ? pr.avg + '<small>%</small>' : '—') + __('</div><div class="t">Средний результат</div></div><div class="stat"><div class="n" style="font-size:24px;padding-top:8px">') + C.ago(s.last_seen).text + __('</div><div class="t">Последний вход</div></div></div>') +
@@ -383,7 +391,7 @@
           return '<tr><td>' + t.id + '. ' + t.title + '</td><td>' + (pr.read.indexOf(t.id) >= 0 ? __('<span class="chip ok">прочитано</span>') : __('<span class="chip">нет</span>')) + '</td><td>' + (pr.best[t.id] ? pctChip(pr.best[t.id].score, pr.best[t.id].total) : '—') + '</td></tr>';
         }).join('') + '</tbody></table></div>' + (pr.res.length ? __('<h3 style="margin:18px 0 8px">Пройденные тесты</h3>') + attemptRows(pr.res, true) : '') + '</div>';
     });
-    links.filter(function (l) { return l.status !== 'approved'; }).forEach(function (l) {
+    if (!only) links.filter(function (l) { return l.status !== 'approved'; }).forEach(function (l) {
       var s = pById(l.student_id);
       h += '<div class="card flat"><div class="listrow" style="padding:0;border:0"><span>' + (s ? __('Ребёнок: ') + esc(nm(s)) : __('Запрос на доступ к ребёнку')) + '</span><span class="chip ' + (l.status === 'rejected' ? 'bad' : 'warn') + '">' + (l.status === 'rejected' ? __('отклонено') : __('ждём подтверждения')) + '</span></div></div>';
     });
@@ -393,9 +401,15 @@
   function pageParentHome() {
     var ok = D.links.some(function (l) { return l.status === 'approved'; });
     var h = __('<section class="hero"><span class="label">Кабинет родителя</span><h1>') + (ok ? __('Успехи ребёнка') : __('Ждём подтверждения')) + '</h1><p>' +
-      (ok ? __('Здесь видно, какие темы прочитаны, как пройдены тесты и когда ребёнок заходил на сайт.') : __('Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.')) + '</p></section>';
+      (ok ? __('Нажмите на карточку ребёнка, чтобы увидеть его темы, тесты, экзамены и календарь. Ниже — о том, как помочь ребёнку учиться.') : __('Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.')) + '</p></section>';
     if (!ok) h += __('<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия» — конспекты и тесты по общей химии для первокурсников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>');
-    paint(shell('#/', h + childrenBlock(ME.id, true) + (ok ? '' : '<div style="margin-top:26px">' + generalHtml() + '</div>')));
+    paint(shell('#/', h + childrenBlock(ME.id, true, null, true) + '<div style="margin-top:26px">' + generalHtml(ok) + '</div>'));
+  }
+  /* страница ребёнка у родителя: вся информация об успехах */
+  function pageChild(sid) {
+    var l = D.links.filter(function (x) { return x.parent_id === ME.id && x.student_id === sid && x.status === 'approved'; })[0], s = pById(sid);
+    if (!l || !s) return go('#/');
+    paint(shell('#/', '<span class="label">' + __('Кабинет родителя') + '</span><h1 style="margin-bottom:18px">' + __('Успехи ребёнка') + '</h1>' + childrenBlock(ME.id, false, sid)));
   }
 
   /* ---------- темы ---------- */
@@ -1348,6 +1362,7 @@
     var r = ME.role;
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
     if (a === 'profile') return pageProfile(parts[1] || null);
+    if (a === 'child' && r === 'parent') return pageChild(parts[1]);
     if (a === 'result') return pageResult(parts[1]);
     if (a === 'info') return pageInfo();
     if (a === 'contact') return pageProfile('contact');

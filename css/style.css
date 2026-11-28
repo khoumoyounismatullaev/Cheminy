@@ -690,3 +690,9 @@ body:has(.musicbar:not([hidden]):not(.min)) .main{padding-bottom:130px}
 .pc-body .avopt{padding:4px 16px 4px 4px;font-size:14px;min-height:50px}
 .pcard[data-k="quote"]{background:linear-gradient(160deg,color-mix(in srgb,var(--mint) 60%,var(--surface)),var(--surface) 60%)}
 @media (max-width:560px){.pcard>summary{padding:10px 12px;gap:12px}.ps-ic{width:36px;height:36px}.pc-body{padding:12px 14px 16px}}
+/* родитель: карточка ребёнка на главной */
+.kidcard{display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;margin-bottom:14px;transition:border-color .15s,transform .15s}
+@media (hover:hover){.kidcard:hover{border-color:var(--brand);transform:translateY(-2px)}}
+.kc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.kc-main b{font-size:19px}
+.kidcard .btn{flex:none}
+@media (max-width:560px){.kidcard{flex-wrap:wrap}.kidcard .btn{width:100%}}

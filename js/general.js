@@ -82,6 +82,9 @@ I18N.data(function () {
     intro: P({ ru: 'Администратор скоро откроет вам доступ. А пока прочитайте: как устроено обучение, как проверять себя и откуда взялись таблица Менделеева и буквы элементов.',
       uz: 'Administrator tez orada sizga kirish huquqini beradi. Hozircha oʻqib chiqing: oʻqish qanday tuzilgan, oʻzingizni qanday tekshirish mumkin, Mendeleyev jadvali va elementlarning harflari qayerdan kelgan.',
       en: 'The administrator will open access for you soon. Meanwhile, read how learning works, how to check yourself, and where the periodic table and element letters come from.' }),
+    /* для родителя, которому уже открыт доступ к ребёнку */
+    titleParent: P({ ru: 'Учёба и химия: что важно знать родителям', uz: 'Oʻqish va kimyo: ota-onalar bilishi muhim boʻlgan narsalar', en: 'Learning and chemistry: what parents should know' }),
+    introParent: P({ ru: 'Как устроено обучение, что ребёнку делать во время учёбы и как вы можете ему помочь. Плюс немного истории химии, которую ребёнок изучает.', uz: 'Oʻqish qanday tuzilgan, farzand oʻqish vaqtida nima qilishi kerak va siz unga qanday yordam berishingiz mumkin. Shuningdek, farzandingiz oʻrganayotgan kimyo tarixidan bir oz.', en: 'How learning works, what your child should do while studying and how you can help. Plus a little history of the chemistry your child is learning.' }),
     sections: [
       {
         h: P({ ru: 'Что такое учёба и как учиться правильно', uz: 'Oʻqish nima va qanday toʻgʻri oʻqish kerak', en: 'What learning is and how to do it well' }),

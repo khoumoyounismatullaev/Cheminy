@@ -36,6 +36,11 @@
     'выполнено': ['bajarildi', 'done'],
     'время вышло': ['vaqt tugadi', 'time is up'],
     'осталось %s': ['%s qoldi', '%s left'],
+    /* родитель */
+    'Открыть успехи': ['Yutuqlarni ochish', 'Open progress'],
+    'Нажмите на карточку ребёнка, чтобы увидеть его темы, тесты, экзамены и календарь. Ниже — о том, как помочь ребёнку учиться.': [
+      'Farzandingizning mavzulari, testlari, imtihonlari va kalendarini koʻrish uchun uning kartasini bosing. Quyida — farzandingizga oʻqishda qanday yordam berish haqida.',
+      'Tap your child’s card to see their topics, tests, exams and calendar. Below — how to help your child learn.'],
     /* разделы профиля */
     'Аят и толкование Руми': ['Oyat va Rumiy talqini', 'The verse and Rumi’s reading'],
     'Мысль дня об учёбе: Коран и Руми': ['Kun fikri: Qurʼon va Rumiy ilm haqida', 'Thought of the day: the Qur’an and Rumi on learning'],
