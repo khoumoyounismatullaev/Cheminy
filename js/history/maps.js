@@ -91,10 +91,11 @@
     var q = jag(pts, closed, step, amp, seed).map(function (p) { return fr.p(p[0], p[1]); });
     return 'M' + q.map(function (p) { return F(p[0]) + ' ' + F(p[1]); }).join(' L') + (closed ? 'Z' : '');
   }
+  function tr(s) { return typeof window.__ === 'function' ? window.__(String(s)) : String(s); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   function txt(x, y, s, o) {
     o = o || {};
-    var fs = o.s || 15, lines = String(s).split('\n'), lh = fs * 1.15;
+    var fs = o.s || 15, lines = tr(s).split('\n'), lh = fs * 1.15;
     var st = 'fill:' + (o.c || COL.ink) + ';font-size:' + F(fs) + 'px;font-weight:' + (o.w || 700) + (o.i ? ';font-style:italic' : '') + (o.ls ? ';letter-spacing:' + o.ls + 'px' : '') + ';font-family:Manrope,Inter,system-ui,sans-serif';
     return lines.map(function (ln, i) {
       var yy = y + (i - (lines.length - 1) / 2) * lh;
@@ -102,7 +103,7 @@
         (o.halo === false ? '' : ' stroke="' + (o.hc || 'rgba(255,255,255,.9)') + '" stroke-width="' + F(o.hw || fs * .26) + '" paint-order="stroke" stroke-linejoin="round"') + '>' + esc(ln) + '</text>';
     }).join('');
   }
-  function wrap(s, max) { var out = [], cur = ''; String(s).split(' ').forEach(function (w) { if ((cur + ' ' + w).trim().length > max && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) out.push(cur); return out; }
+  function wrap(s, max) { var out = [], cur = ''; tr(s).split(' ').forEach(function (w) { if ((cur + ' ' + w).trim().length > max && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) out.push(cur); if (window.__wrapped) out.forEach(function (l) { window.__wrapped.add(l); }); return out; }
 
   var uid = 0;
   /* opts:
@@ -174,7 +175,7 @@
       var c = a.c || COL.red, m = c === COL.blue ? 'ab' : c === COL.green ? 'ag' : 'ar';
       s += '<path d="M' + F(p1[0]) + ' ' + F(p1[1]) + ' Q' + F(mx - dy * b) + ' ' + F(my + dx * b) + ' ' + F(p2[0]) + ' ' + F(p2[1]) + '" fill="none" stroke="' + c + '" stroke-width="' + F((a.w || 3.6) * sq) + '" stroke-linecap="round"' + (a.dash ? ' stroke-dasharray="' + a.dash + '"' : '') + ' marker-end="url(#' + id + m + ')"/>';
       if (a.t) {
-        var lt = a.lt == null ? .5 : a.lt, cx0 = mx - dy * b, cy0 = my + dx * b, lx = (1 - lt) * (1 - lt) * p1[0] + 2 * (1 - lt) * lt * cx0 + lt * lt * p2[0], ly = (1 - lt) * (1 - lt) * p1[1] + 2 * (1 - lt) * lt * cy0 + lt * lt * p2[1], fs = 13 * K, tw = a.t.length * fs * .6 + 12;
+        var lt = a.lt == null ? .5 : a.lt, cx0 = mx - dy * b, cy0 = my + dx * b, lx = (1 - lt) * (1 - lt) * p1[0] + 2 * (1 - lt) * lt * cx0 + lt * lt * p2[0], ly = (1 - lt) * (1 - lt) * p1[1] + 2 * (1 - lt) * lt * cy0 + lt * lt * p2[1], fs = 13 * K, tw = tr(a.t).length * fs * .6 + 12;
         s += '<rect x="' + F(lx - tw / 2) + '" y="' + F(ly - fs * .95) + '" width="' + F(tw) + '" height="' + F(fs * 1.5) + '" rx="5" fill="#fff" stroke="' + c + '" stroke-width="1.6"/>' + txt(lx, ly + fs * .2, a.t, { s: fs, c: c, w: 800, halo: false });
       }
     });
@@ -190,7 +191,7 @@
     if (o.context) ['Бухара', 'Самарканд', 'Хива', 'Коканд', 'Ташкент', 'Мерв', 'Кашгар', 'Оренбург', 'Мешхед', 'Балх'].forEach(function (n) { if (own.indexOf(n) < 0) s += city(n, false); });
     (o.cities || []).forEach(function (c) { s += city(c, true); });
     (o.marks || []).forEach(function (m) {
-      var q = fr.p(m.lon, m.lat), c = m.c || COL.red, fs = 13 * K, tw = m.t.length * fs * .6 + 12, up = (m.up || 22) * K;
+      var q = fr.p(m.lon, m.lat), c = m.c || COL.red, fs = 13 * K, tw = tr(m.t).length * fs * .6 + 12, up = (m.up || 22) * K;
       s += '<path d="M' + F(q[0]) + ' ' + F(q[1]) + ' v' + F(-up) + '" stroke="' + c + '" stroke-width="2.4"/><rect x="' + F(q[0] - (m.left ? tw : 0)) + '" y="' + F(q[1] - up - fs * 1.4) + '" width="' + F(tw) + '" height="' + F(fs * 1.5) + '" rx="4" fill="' + c + '"/>' + txt(q[0] + (m.left ? -tw / 2 : tw / 2), q[1] - up - fs * .42, m.t, { s: fs, c: '#fff', w: 800, halo: false });
     });
     (o.callouts || []).forEach(function (c) {
@@ -209,7 +210,7 @@
     }
     s += '</g>';
     if (o.title) {
-      var tls = o.title.split('\n'), mx = Math.max.apply(null, tls.map(function (x) { return x.length; })), tfs = Math.min(18 * K, (W - 40) / (mx * .55)), th = 14 + tls.length * tfs * 1.2;
+      var tls = tr(o.title).split('\n'), mx = Math.max.apply(null, tls.map(function (x) { return x.length; })), tfs = Math.min(18 * K, (W - 40) / (mx * .55)), th = 14 + tls.length * tfs * 1.2;
       s += '<rect x="0" y="0" width="' + W + '" height="' + F(th) + '" fill="' + COL.title + '"/>' + txt(W / 2, th / 2 + tfs * .35 - (tls.length - 1) * tfs * .0, o.title, { s: tfs, w: 800, c: '#fff', halo: false });
       s += '<g transform="translate(' + F(W - 24 * K) + ' ' + F(th + 36 * K) + ')"><path d="M0 ' + F(-14 * K) + ' L' + F(6 * K) + ' ' + F(8 * K) + ' L0 ' + F(3 * K) + ' L' + F(-6 * K) + ' ' + F(8 * K) + ' Z" fill="' + COL.ink + '"/>' + txt(0, -18 * K, 'С', { s: 12 * K, w: 800 }) + '</g>';
     }
@@ -219,7 +220,7 @@
     var leg = (o.legend || []).slice();
     if (o.stdLegend !== false) leg = leg.concat([[COL.bukhara, 'Бухарский эмират'], [COL.khiva, 'Хивинское ханство'], [COL.kokand, 'Кокандское ханство'], ['', 'земли, зависимые от Хивы', 'hd'], [COL.russia, 'Россия и казахские жузы'], ['', 'граница', 'border']]);
     leg = leg.filter(function (x, i, arr) { for (var j = 0; j < i; j++) if (arr[j][1] === x[1] || (x[0] && arr[j][0] === x[0] && !x[2] && arr[j][2] === 'focus')) return false; return true; });
-    var need = Math.max.apply(null, leg.map(function (it) { return 44 * K + it[1].length * fsP * .54; }).concat([1])), cols = Math.max(1, Math.min(3, Math.floor((W - 20) / need))), rows = Math.ceil(leg.length / cols);
+    var need = Math.max.apply(null, leg.map(function (it) { return 44 * K + tr(it[1]).length * fsP * .54; }).concat([1])), cols = Math.max(1, Math.min(3, Math.floor((W - 20) / need))), rows = Math.ceil(leg.length / cols);
     var legH = 14 + rows * rh + 4, info = o.info, infoLines = [];
     if (info) info.items.forEach(function (it) { wrap(it, Math.floor((W - 50) / (fsP * .54))).forEach(function (l, j) { infoLines.push([l, j === 0]); }); });
     var infoH = info ? 18 + fsP * 1.5 + infoLines.length * fsP * 1.32 : 0, PH = legH + infoH;
@@ -246,7 +247,7 @@
         s += txt(32, yy, l[0], { s: fsP, w: 600, a: 'start', halo: false });
       });
     }
-    return '<div class="svgfig hmap"><svg viewBox="0 0 ' + W + ' ' + F(H + PH) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc((o.title || 'Карта').replace(/\n/g, ' ')) + '">' + s + '</svg></div>';
+    return '<div class="svgfig hmap"><svg viewBox="0 0 ' + W + ' ' + F(H + PH) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(tr(o.title || 'Карта').replace(/\n/g, ' ')) + '">' + s + '</svg></div>';
   }
   window.HMAP = { map: map, COL: COL, CITY: CITY, G: G, poly: poly, txt: txt, frame: frame };
 })();

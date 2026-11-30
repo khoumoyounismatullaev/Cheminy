@@ -4,18 +4,19 @@
   function F(x) { return (+x).toFixed(1); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   /* текст с переносом по словам: возвращает строки не длиннее max символов */
+  function tr(s) { return typeof window.__ === 'function' ? window.__(String(s)) : String(s); }
   function wrap(s, max) {
     var out = [], cur = '';
-    String(s).split('\n').forEach(function (para) {
+    tr(s).split('\n').forEach(function (para) {
       cur = '';
       para.split(' ').forEach(function (w) { if ((cur + ' ' + w).trim().length > max && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
       out.push(cur);
     });
-    return out;
+    if (window.__wrapped) out.forEach(function (l) { window.__wrapped.add(l); }); return out;
   }
   function T(x, y, s, o) {
     o = o || {}; if (o.c === 'wt') o.c = '';
-    var lines = o.max ? wrap(s, o.max) : String(s).split('\n'), fs = o.s || 15, lh = fs * 1.25, y0 = y - (lines.length - 1) * lh / 2;
+    var lines = o.max ? wrap(s, o.max) : tr(s).split('\n'), fs = o.s || 15, lh = fs * 1.25, y0 = y - (lines.length - 1) * lh / 2;
     return lines.map(function (ln, i) { return '<text x="' + F(x) + '" y="' + F(y0 + i * lh) + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + fs + '"' + (o.b ? ' font-weight="800"' : o.w ? ' font-weight="' + o.w + '"' : '') + (o.c ? ' class="' + o.c + '"' : '') + '>' + esc(ln) + '</text>'; }).join('');
   }
   var LIGHT = { br: 'hl1', co: 'hl2', mu: 'hl3' };
@@ -30,7 +31,7 @@
   function org(o) {
     var W = 360, allShort = (o.groups || [{ items: o.items }]).every(function (g) { return g.items.every(function (it) { return !it[1]; }); }), cols = allShort ? (o.cols || 1) : 1, gap = 10, cw = (W - 24 - gap * (cols - 1)) / cols, s = '', y = 12;
     var rootLines = wrap(o.rootSub || '', 34), rh = 52 + (o.rootSub ? rootLines.length * 19 : 0);
-    s += box(12, y, W - 24, rh, 'br', 16) + T(W / 2, y + 30, o.root, { s: Math.min(21, (W - 50) / (o.root.length * .58)), b: 1, c: 'wt' });
+    s += box(12, y, W - 24, rh, 'br', 16) + T(W / 2, y + 30, o.root, { s: Math.min(21, (W - 50) / (tr(o.root).length * .58)), b: 1, c: 'wt' });
     if (o.rootSub) s += rootLines.map(function (l, i) { return T(W / 2, y + 54 + i * 19, l, { s: 14.5, c: 'wt' }); }).join('');
     y += rh;
     var groups = o.groups || [{ items: o.items }];
@@ -96,10 +97,10 @@
       s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + F(x) + '" y2="' + F(y) + '" class="sln" stroke-width="2"/>';
     });
     items.forEach(function (it, i) {
-      var a = -Math.PI / 2 + i * 2 * Math.PI / n, w = Math.max(70, it.length * 9.4 + 20), x = Math.max(4 + w / 2, Math.min(W - 4 - w / 2, cx + R * Math.cos(a))), y = cy + R * .92 * Math.sin(a);
+      var a = -Math.PI / 2 + i * 2 * Math.PI / n, w = Math.max(70, tr(it).length * 9.4 + 20), x = Math.max(4 + w / 2, Math.min(W - 4 - w / 2, cx + R * Math.cos(a))), y = cy + R * .92 * Math.sin(a);
       s += box(x - w / 2, y - 18, w, 36, 'sf2', 18) + T(x, y + 6, it, { s: 16, b: 1 });
     });
-    var cw = Math.max(110, center.length * 11 + 30);
+    var cw = Math.max(110, tr(center).length * 11 + 30);
     s += box(cx - cw / 2, cy - 30, cw, 60, 'br', 30) + T(cx, cy + 7, center, { s: 20, b: 1, c: 'wt' });
     return svg(W, H, s, o.label);
   }

@@ -1228,7 +1228,7 @@
   function pageHistTopics(g) {
     var ts = hTopics(g), tot = hTotal(g), h = hHead(g, __('Список тем'));
     if (!ts.length) return paint(histShell('#/h/' + g, h + hEmpty(), g));
-    h += '<p class="muted" style="max-width:640px;margin:10px 0 24px">' + __('Темы и тексты берём из учебника') + ' «' + esc(H.book[g] || '') + '». ' + __('Готово тем:') + ' ' + ts.length + ' ' + __('из') + ' ' + tot + '.</p>';
+    h += '<p class="muted" style="max-width:640px;margin:10px 0 24px">' + __('Темы и тексты берём из учебника') + ' «' + esc(H.book[g] || '') + '». ' + __('Готово тем:') + ' ' + ts.length + ' / ' + tot + '.</p>';
     h += '<div class="tgrid">' + ts.map(function (t) {
       return '<a class="tcard" href="#/h/' + g + '/t/' + t.n + '"><span class="num">' + __('ТЕМА') + ' ' + t.n + '</span><h3>' + esc(t.title) + '</h3><p>' + esc(t.subtitle) + '</p><div class="chips"><span class="chip">' + __('теста нет') + '</span></div></a>';
     }).join('') + '</div>';
@@ -1246,7 +1246,7 @@
   }
   var HSECS = [['defs', __('Определения')], ['expl', __('Объяснение')], ['maps', __('Карты')], ['img', __('Изображения')], ['sum', __('Вывод')], ['more', __('Дополнительно')]];
   function hTabs(g, n, cur) { var b = '#/h/' + g + '/t/' + n; return '<div class="tabs"><a class="' + (cur === 'read' ? 'on' : '') + '" href="' + b + '">' + __('Конспект') + '</a><a class="' + (cur === 'test' ? 'on' : '') + '" href="' + b + '/test">' + __('Тест') + '</a></div>'; }
-  function hFig(f) { return '<figure class="bf' + (f.map ? ' hmapfig' : '') + '">' + f.s + '<figcaption>' + esc(f.cap) + (f.map ? ' <span class="hzoom">' + __('Нажмите, чтобы увеличить') + '</span>' : '') + '</figcaption></figure>'; }
+  function hFig(f) { return '<figure class="bf' + (f.map ? ' hmapfig' : '') + '">' + f.s + '<figcaption>' + esc(__(f.cap)) + (f.map ? ' <span class="hzoom">' + __('Нажмите, чтобы увеличить') + '</span>' : '') + '</figcaption></figure>'; }
   function hTopHead(g, t, cur) {
     return '<a class="crumb link" href="#/h/' + g + '">' + __('← Все темы') + '</a><span class="label">' + __('Тема') + ' ' + t.n + ' · ' + g + ' ' + __('класс') + '</span><h1>' + esc(t.title) + '</h1><p class="muted" style="margin-top:8px">' + esc(t.subtitle) + '</p>' + hTabs(g, t.n, cur);
   }
@@ -1261,7 +1261,7 @@
       return '<div class="step"><span class="no">' + (i + 1) + '</span><div>' + (kind ? '<span class="chip brand hkind">' + KIND[kind] + '</span>' : '') + '<h3>' + s.h + '</h3><p>' + s.p + '</p>' + (s.note2 ? '<p class="hnote">' + s.note2 + '</p>' : '') + '</div><div class="stepfigs">' + (s.figs || []).map(hFig).join('') + '</div></div>';
     }).join('') + '</section>';
     h += '<section class="sec" id="s-maps"><span class="label">3</span><h2>' + __('Карты') + '</h2>' + t.maps.map(function (m) { return hFig({ s: m.s, cap: m.cap, map: 1 }); }).join('') + '</section>';
-    h += '<section class="sec" id="s-img"><span class="label">4</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + esc(f.cap) + '</figcaption></figure>'; }).join('') + '</div></section>';
+    h += '<section class="sec" id="s-img"><span class="label">4</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + esc(__(f.cap)) + '</figcaption></figure>'; }).join('') + '</div></section>';
     h += '<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>' + __('Вывод') + '</h2><ul>' + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
     h += '<section class="sec" id="s-more"><span class="label">6</span><h2>' + __('Дополнительно') + '</h2>' + t.extra.map(function (x) { var tag = x.ol ? 'ol' : 'ul'; return '<details class="extra"><summary>' + x.h + '</summary><' + tag + ' class="plain">' + x.list.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</' + tag + '></details>'; }).join('') + '</section>';
     h += '<div class="done-bar"><div><span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span></div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap"><a class="btn ghost" href="#/h/' + g + '/t/' + n + '/test">' + __('Пройти тест') + '</a></div></div>';
