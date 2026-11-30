@@ -1202,7 +1202,9 @@
     return '<div class="subjov" data-act="subjClose"><div class="subjmenu" role="menu"><span class="label">' + __('Предмет') + '</span>' +
       item('chem', C.logoMark(44), __('Химия'), __('конспекты и тесты')) + item('hist', C.histMark(44), __('История'), __('6–11 классы')) + '</div></div>';
   }
-  function hParas(g) { return (H.paras[g] || []).slice().sort(function (a, b) { return a.n - b.n; }); }
+  function hTopics(g) { return (window.HTOPICS || []).filter(function (t) { return t.grade === g; }).sort(function (a, b) { return a.n - b.n; }); }
+  function hTopic(g, n) { return hTopics(g).filter(function (t) { return t.n === n; })[0]; }
+  function hTotal(g) { return (H.contents[g] || []).length; }
   function histShell(cur, main, g) {
     var nav = '<div class="nav-h">' + __('История') + '</div>' + nvl('#/h', __('Классы'), cur).replace('class="nv', 'class="nv' + (g ? ' nv-grades' : ''));
     if (g) nav += nvl('#/h/' + g, __('Темы'), cur) + nvl('#/h/' + g + '/tests', __('Тесты'), cur);
@@ -1214,39 +1216,76 @@
   }
   function pageHistGrades() {
     var h = '<span class="label">' + __('Панель организатора') + '</span><h1>' + __('Выберите класс') + '</h1><div class="hgrid">' + H.grades.map(function (g) {
-      var n = hParas(g).length;
+      var n = hTopics(g).length;
       return '<a class="hgrade" href="#/h/' + g + '"><b>' + g + '</b><span class="k">' + __('класс') + '</span><span class="n">' + (n ? __('Тем:') + ' ' + n : __('Темы пока не добавлены')) + '</span></a>';
     }).join('') + '</div>';
     paint(histShell('#/h', h));
   }
   function hHead(g, title) { return '<div class="hhead"><span class="label">' + __('История') + '</span><a class="gradechip" href="#/h" title="' + __('Классы') + '">' + g + ' ' + __('класс') + CHEV + '</a></div><h1>' + title + '</h1>'; }
+  function hEmpty() { return '<div class="card flat" style="border-style:dashed;margin-top:22px">' + __('Для этого класса темы пока не добавлены. Они появятся, когда загрузим учебник.') + '</div>'; }
+  /* Список тем — как у химии */
   function pageHistTopics(g) {
-    var ps = hParas(g), h = hHead(g, __('Темы'));
-    h += ps.length ? '<div class="hlist">' + ps.map(function (p) {
-      return '<a class="hpara" href="#/h/' + g + '/p/' + p.n + '"><span class="top"><b class="no">§' + p.n + '</b>' + (p.ready ? '' : '<span class="chip">' + __('Материал готовится') + '</span>') + '</span><span class="tt">' + esc(__(p.title)) + '</span></a>';
-    }).join('') + '</div>' : '<div class="card"><p class="muted" style="margin:0">' + __('Для этого класса темы пока не добавлены. Они появятся, когда загрузим учебник.') + '</p></div>';
+    var ts = hTopics(g), tot = hTotal(g), h = hHead(g, __('Список тем'));
+    if (!ts.length) return paint(histShell('#/h/' + g, h + hEmpty(), g));
+    h += '<p class="muted" style="max-width:640px;margin:10px 0 24px">' + __('Темы и тексты берём из учебника') + ' «' + esc(H.book[g] || '') + '». ' + __('Готово тем:') + ' ' + ts.length + ' ' + __('из') + ' ' + tot + '.</p>';
+    h += '<div class="tgrid">' + ts.map(function (t) {
+      return '<a class="tcard" href="#/h/' + g + '/t/' + t.n + '"><span class="num">' + __('ТЕМА') + ' ' + t.n + '</span><h3>' + esc(t.title) + '</h3><p>' + esc(t.subtitle) + '</p><div class="chips"><span class="chip">' + __('теста нет') + '</span></div></a>';
+    }).join('') + '</div>';
+    if (tot > ts.length) h += '<div class="card flat" style="border-style:dashed;margin-bottom:20px">' + __('Темы') + ' ' + (ts.length + 1) + '–' + tot + ' ' + __('появятся здесь по мере готовности.') + '</div>';
     paint(histShell('#/h/' + g, h, g));
   }
+  /* Тесты — как у химии; банков вопросов пока нет */
   function pageHistTests(g) {
-    var ps = hParas(g), h = hHead(g, __('Тесты')) + '<p class="muted">' + __('Тесты по параграфам открываются после прочтения темы.') + '</p>';
-    h += ps.length ? '<div class="hlist">' + ps.map(function (p) {
-      return '<div class="hpara locked"><span class="top"><b class="no">' + __('Тест') + ' · §' + p.n + '</b><span class="chip">' + (p.ready ? __('Сначала прочитайте') + ' §' + p.n : __('Тест появится вместе с материалом')) + '</span></span><span class="tt">' + esc(__(p.title)) + '</span></div>';
-    }).join('') + '</div>' : '<div class="card"><p class="muted" style="margin:0">' + __('Для этого класса темы пока не добавлены. Они появятся, когда загрузим учебник.') + '</p></div>';
+    var ts = hTopics(g), h = hHead(g, __('Тесты')) + '<p class="muted" style="margin:10px 0 24px">' + __('Тесты по темам появятся позже.') + '</p>';
+    if (!ts.length) return paint(histShell('#/h/' + g + '/tests', h + hEmpty(), g));
+    h += '<div class="tgrid">' + ts.map(function (t) {
+      return '<a class="tcard" href="#/h/' + g + '/t/' + t.n + '/test"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + esc(t.title) + '</h3><p>' + __('Банк вопросов готовится') + '</p></a>';
+    }).join('') + '</div>';
     paint(histShell('#/h/' + g + '/tests', h, g));
   }
-  function pageHistPara(g, n) {
-    var p = hParas(g).filter(function (x) { return x.n === n; })[0]; if (!p) return go('#/h/' + g);
-    var h = '<a class="link" href="#/h/' + g + '">' + __('← Все темы') + '</a><span class="label" style="margin-top:18px">' + __('История') + ' · ' + g + ' ' + __('класс') + ' · §' + p.n + '</span><h1>' + esc(__(p.title)) + '</h1>' +
-      '<div class="card" style="margin-top:22px"><p class="muted" style="margin:0">' + __('Текст параграфа, карты и иллюстрации появятся после загрузки учебника.') + '</p></div>';
+  var HSECS = [['defs', __('Определения')], ['expl', __('Объяснение')], ['maps', __('Карты')], ['img', __('Изображения')], ['sum', __('Вывод')], ['more', __('Дополнительно')]];
+  function hTabs(g, n, cur) { var b = '#/h/' + g + '/t/' + n; return '<div class="tabs"><a class="' + (cur === 'read' ? 'on' : '') + '" href="' + b + '">' + __('Конспект') + '</a><a class="' + (cur === 'test' ? 'on' : '') + '" href="' + b + '/test">' + __('Тест') + '</a></div>'; }
+  function hFig(f) { return '<figure class="bf' + (f.map ? ' hmapfig' : '') + '">' + f.s + '<figcaption>' + esc(f.cap) + (f.map ? ' <span class="hzoom">' + __('Нажмите, чтобы увеличить') + '</span>' : '') + '</figcaption></figure>'; }
+  function hTopHead(g, t, cur) {
+    return '<a class="crumb link" href="#/h/' + g + '">' + __('← Все темы') + '</a><span class="label">' + __('Тема') + ' ' + t.n + ' · ' + g + ' ' + __('класс') + '</span><h1>' + esc(t.title) + '</h1><p class="muted" style="margin-top:8px">' + esc(t.subtitle) + '</p>' + hTabs(g, t.n, cur);
+  }
+  /* Страница темы — та же разметка, что у химии (pageTopic) */
+  function pageHistTopic(g, n) {
+    var t = hTopic(g, n); if (!t) return go('#/h/' + g);
+    var KIND = { note: __('Для информации'), know: __('Знаете ли вы?'), think: __('Обдумайте') };
+    var h = hTopHead(g, t, 'read') + '<div class="secnav">' + HSECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
+    h += '<section class="sec" id="s-defs"><span class="label">1</span><h2>' + __('Определения') + '</h2><div class="defs">' + t.defs.map(function (d) { return '<div class="def"><span class="dk">' + __('Разберём') + '</span><b>' + d.t + '</b><p>' + d.d + '</p></div>'; }).join('') + '</div></section>';
+    h += '<section class="sec" id="s-expl"><span class="label">2</span><h2>' + __('Объяснение') + '</h2><p class="muted small" style="margin:-4px 0 18px">' + __('Текст учебника по абзацам, под каждым — карта или схема.') + ' ' + esc(t.pages) + '</p>' + t.steps.map(function (s, i) {
+      var kind = s.note ? 'note' : s.know ? 'know' : s.think ? 'think' : '';
+      return '<div class="step"><span class="no">' + (i + 1) + '</span><div>' + (kind ? '<span class="chip brand hkind">' + KIND[kind] + '</span>' : '') + '<h3>' + s.h + '</h3><p>' + s.p + '</p>' + (s.note2 ? '<p class="hnote">' + s.note2 + '</p>' : '') + '</div><div class="stepfigs">' + (s.figs || []).map(hFig).join('') + '</div></div>';
+    }).join('') + '</section>';
+    h += '<section class="sec" id="s-maps"><span class="label">3</span><h2>' + __('Карты') + '</h2>' + t.maps.map(function (m) { return hFig({ s: m.s, cap: m.cap, map: 1 }); }).join('') + '</section>';
+    h += '<section class="sec" id="s-img"><span class="label">4</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + esc(f.cap) + '</figcaption></figure>'; }).join('') + '</div></section>';
+    h += '<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>' + __('Вывод') + '</h2><ul>' + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
+    h += '<section class="sec" id="s-more"><span class="label">6</span><h2>' + __('Дополнительно') + '</h2>' + t.extra.map(function (x) { var tag = x.ol ? 'ol' : 'ul'; return '<details class="extra"><summary>' + x.h + '</summary><' + tag + ' class="plain">' + x.list.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</' + tag + '></details>'; }).join('') + '</section>';
+    h += '<div class="done-bar"><div><span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span></div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap"><a class="btn ghost" href="#/h/' + g + '/t/' + n + '/test">' + __('Пройти тест') + '</a></div></div>';
+    h += '<p class="foot-note">' + __('Текст темы взят из учебника') + ' «' + esc(H.book[g] || '') + '», ' + esc(t.pages) + '. ' + __('Карты и схемы показывают то же, что написано в тексте.') + '</p>';
     paint(histShell('#/h/' + g, h, g));
   }
+  function pageHistTest(g, n) {
+    var t = hTopic(g, n); if (!t) return go('#/h/' + g + '/tests');
+    paint(histShell('#/h/' + g + '/tests', hTopHead(g, t, 'test') + '<div class="card" style="margin-top:6px"><h3>' + __('Тест появится позже') + '</h3><p class="muted" style="margin:6px 0 0">' + __('Сейчас готов конспект темы. Вопросы теста добавим следующим шагом.') + '</p></div>', g));
+  }
+  /* Карта крупно: открывается по нажатию */
+  function mapZoom(svgHtml) {
+    var o = document.createElement('div'); o.className = 'mapzoom';
+    o.innerHTML = '<div class="mz-bar"><span>' + __('Двигайте карту пальцем') + '</span><button type="button" class="btn sm" data-mz="x">' + __('Закрыть') + '</button></div><div class="mz-scroll"><div class="mz-in">' + svgHtml + '</div></div>';
+    o.addEventListener('click', function (e) { if (e.target.closest('[data-mz=x]')) o.remove(); });
+    document.body.appendChild(o);
+  }
+  document.addEventListener('click', function (e) { var m = e.target.closest('.hmapfig .hmap'); if (m) mapZoom(m.outerHTML); });
   function routeHist(parts) {
     if (!isStaff()) return go('#/');
     try { localStorage.setItem('cheminy_subj', 'hist'); } catch (e) {}
     var g = parseInt(parts[1], 10);
     if (!g || H.grades.indexOf(g) < 0) return pageHistGrades();
     if (parts[2] === 'tests') return pageHistTests(g);
-    if (parts[2] === 'p') return pageHistPara(g, parseInt(parts[3], 10));
+    if (parts[2] === 't' || parts[2] === 'p') { var n = parseInt(parts[3], 10); return parts[4] === 'test' ? pageHistTest(g, n) : pageHistTopic(g, n); }
     return pageHistTopics(g);
   }
   function route() {
@@ -1450,7 +1489,7 @@
     }
   };
 
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = document.querySelector('.subjov'); if (o) o.remove(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { ['.subjov', '.mapzoom'].forEach(function (q) { var o = document.querySelector(q); if (o) o.remove(); }); } });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]'); if (!el || !acts[el.dataset.act]) return;
     if (el.tagName === 'A' && el.dataset.act !== 'demoLogin') e.preventDefault();
