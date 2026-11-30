@@ -560,3 +560,20 @@ figure.bf img.hphoto{max-height:420px;width:auto}
 .step .stepfigs{grid-column:1/-1;min-width:0}
 .step .stepfigs figure.bf:first-child{margin-top:4px}
 @media (max-width:900px){figure.bf .svgfig:not(.hmap){padding:8px}}
+
+/* светлые плашки схем истории: тёмный текст на светлом фоне (читается на любом экране) */
+.svgfig .hl1{fill:#ffe3e1;stroke:#e5383b;stroke-width:2}
+.svgfig .hl2{fill:#ffecd2;stroke:#f08a24;stroke-width:2}
+.svgfig .hl3{fill:#e8eaee;stroke:#8a909a;stroke-width:2}
+@media (prefers-color-scheme:dark){
+  .svgfig .hl1{fill:#4a2023;stroke:#ff6b6b}
+  .svgfig .hl2{fill:#4a3016;stroke:#ffa24c}
+  .svgfig .hl3{fill:#2f3238;stroke:#9aa0aa}
+}
+/* раздел «История»: меньше тёмно-красного */
+body.subj-hist{--brand:#d62839;--brand-dark:#b3261e}
+@media (prefers-color-scheme:dark){body.subj-hist{--brand:#ff5a5f;--brand-ink:#1a0b0b;--brand-dark:#ffb3a8}}
+body.subj-hist .summary{background:var(--mint);color:var(--ink);border:2px solid var(--brand)}
+body.subj-hist .summary h2{color:var(--brand-dark)}
+/* в разделе «История» пока только узбекский и русский */
+body.subj-hist .langbar [data-lang=en]{display:none}

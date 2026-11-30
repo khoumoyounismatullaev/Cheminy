@@ -1205,13 +1205,14 @@
   function hTopics(g) { return (window.HTOPICS || []).filter(function (t) { return t.grade === g; }).sort(function (a, b) { return a.n - b.n; }); }
   function hTopic(g, n) { return hTopics(g).filter(function (t) { return t.n === n; })[0]; }
   function hTotal(g) { return (H.contents[g] || []).length; }
+  function langTopHist() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
   function histShell(cur, main, g) {
     var nav = '<div class="nav-h">' + __('История') + '</div>' + nvl('#/h', __('Классы'), cur).replace('class="nv', 'class="nv' + (g ? ' nv-grades' : ''));
     if (g) nav += nvl('#/h/' + g, __('Темы'), cur) + nvl('#/h/' + g + '/tests', __('Тесты'), cur);
     var role = { teacher: __('Учитель'), admin: __('Администратор') }[ME.role];
     return '<div class="shell"><aside class="side">' + subjBtn(C.histMark(40), __('История')) +
       '<nav class="nav">' + nav + '</nav>' +
-      '<div class="side-foot">' + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a></div>' + langTop() + '</aside>' +
+      '<div class="side-foot">' + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a></div>' + langTopHist() + '</aside>' +
       '<main class="main">' + main + '</main></div>';
   }
   function pageHistGrades() {
@@ -1255,7 +1256,7 @@
     var KIND = { note: __('Для информации'), know: __('Знаете ли вы?'), think: __('Обдумайте') };
     var h = hTopHead(g, t, 'read') + '<div class="secnav">' + HSECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
     h += '<section class="sec" id="s-defs"><span class="label">1</span><h2>' + __('Определения') + '</h2><div class="defs">' + t.defs.map(function (d) { return '<div class="def"><span class="dk">' + __('Разберём') + '</span><b>' + d.t + '</b><p>' + d.d + '</p></div>'; }).join('') + '</div></section>';
-    h += '<section class="sec" id="s-expl"><span class="label">2</span><h2>' + __('Объяснение') + '</h2><p class="muted small" style="margin:-4px 0 18px">' + __('Текст учебника по абзацам, под каждым — карта или схема.') + ' ' + esc(t.pages) + '</p>' + t.steps.map(function (s, i) {
+    h += '<section class="sec" id="s-expl"><span class="label">2</span><h2>' + __('Объяснение') + '</h2><p class="muted small" style="margin:-4px 0 18px">' + __('Текст учебника по абзацам (местами сокращён), к каждому — карта, схема или иллюстрация.') + ' ' + esc(t.pages) + '</p>' + t.steps.map(function (s, i) {
       var kind = s.note ? 'note' : s.know ? 'know' : s.think ? 'think' : '';
       return '<div class="step"><span class="no">' + (i + 1) + '</span><div>' + (kind ? '<span class="chip brand hkind">' + KIND[kind] + '</span>' : '') + '<h3>' + s.h + '</h3><p>' + s.p + '</p>' + (s.note2 ? '<p class="hnote">' + s.note2 + '</p>' : '') + '</div><div class="stepfigs">' + (s.figs || []).map(hFig).join('') + '</div></div>';
     }).join('') + '</section>';
@@ -1264,7 +1265,7 @@
     h += '<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>' + __('Вывод') + '</h2><ul>' + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
     h += '<section class="sec" id="s-more"><span class="label">6</span><h2>' + __('Дополнительно') + '</h2>' + t.extra.map(function (x) { var tag = x.ol ? 'ol' : 'ul'; return '<details class="extra"><summary>' + x.h + '</summary><' + tag + ' class="plain">' + x.list.map(function (q) { return '<li>' + q + '</li>'; }).join('') + '</' + tag + '></details>'; }).join('') + '</section>';
     h += '<div class="done-bar"><div><span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span></div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap"><a class="btn ghost" href="#/h/' + g + '/t/' + n + '/test">' + __('Пройти тест') + '</a></div></div>';
-    h += '<p class="foot-note">' + __('Текст темы взят из учебника') + ' «' + esc(H.book[g] || '') + '», ' + esc(t.pages) + '. ' + __('Карты и схемы показывают то же, что написано в тексте.') + '</p>';
+    h += '<p class="foot-note">' + __('Текст темы по учебнику') + ' «' + esc(H.book[g] || '') + '», ' + esc(t.pages) + '. ' + __('Карты и схемы показывают то же, что написано в тексте.') + '</p>';
     paint(histShell('#/h/' + g, h, g));
   }
   function pageHistTest(g, n) {
@@ -1306,6 +1307,7 @@
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
     document.body.classList.toggle('subj-hist', a === 'h' && isStaff());
+    if (a === 'h' && I18N.lang === 'en' && isStaff()) { I18N.set('ru'); return; }
     if (a === 'h') return routeHist(parts);
     if (!a && isStaff()) { var sv = null; try { sv = localStorage.getItem('cheminy_subj'); } catch (e) {} if (sv === 'hist') return go('#/h'); }
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');

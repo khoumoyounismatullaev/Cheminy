@@ -14,11 +14,12 @@
     return out;
   }
   function T(x, y, s, o) {
-    o = o || {};
+    o = o || {}; if (o.c === 'wt') o.c = '';
     var lines = o.max ? wrap(s, o.max) : String(s).split('\n'), fs = o.s || 15, lh = fs * 1.25, y0 = y - (lines.length - 1) * lh / 2;
     return lines.map(function (ln, i) { return '<text x="' + F(x) + '" y="' + F(y0 + i * lh) + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + fs + '"' + (o.b ? ' font-weight="800"' : o.w ? ' font-weight="' + o.w + '"' : '') + (o.c ? ' class="' + o.c + '"' : '') + '>' + esc(ln) + '</text>'; }).join('');
   }
-  function box(x, y, w, h, cls, rx) { return '<rect x="' + F(x) + '" y="' + F(y) + '" width="' + F(w) + '" height="' + F(h) + '" rx="' + (rx == null ? 12 : rx) + '" class="' + cls + '"/>'; }
+  var LIGHT = { br: 'hl1', co: 'hl2', mu: 'hl3' };
+  function box(x, y, w, h, cls, rx) { cls = LIGHT[cls] || cls; return '<rect x="' + F(x) + '" y="' + F(y) + '" width="' + F(w) + '" height="' + F(h) + '" rx="' + (rx == null ? 12 : rx) + '" class="' + cls + '"/>'; }
   function arrow(x1, y1, x2, y2, cls) {
     var a = Math.atan2(y2 - y1, x2 - x1), s = 9, p = function (d) { return F(x2 - s * Math.cos(a - d)) + ',' + F(y2 - s * Math.sin(a - d)); };
     return '<line x1="' + F(x1) + '" y1="' + F(y1) + '" x2="' + F(x2 - 4 * Math.cos(a)) + '" y2="' + F(y2 - 4 * Math.sin(a)) + '" class="' + (cls || 'smu') + '" stroke-width="2.4"/><polygon points="' + F(x2) + ',' + F(y2) + ' ' + p(.45) + ' ' + p(-.45) + '" class="' + ((cls || 'smu') === 'sbr' ? 'br' : (cls || 'smu') === 'sco' ? 'co' : 'mu') + '"/>';
