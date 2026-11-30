@@ -54,7 +54,8 @@
     if (!lockedSt && (r !== 'parent' || D.exams.length)) nav += nvl('#/exams', __('Экзамены'), cur) + nvl('#/journal', __('Журнал'), cur);
     nav += (lockedSt ? '' : '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur)) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur) + nvl('#/contact', __('Связь с администратором'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[r];
-    return '<div class="shell"><aside class="side"><a class="site-logo" href="#/">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>') +
+    var logo = isStaff() ? subjBtn(C.logoMark(40), __('Химия')) : '<a class="site-logo" href="#/">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>');
+    return '<div class="shell"><aside class="side">' + logo +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + __('</span></span></a><button class="btn ghost sm logoutbtn" data-act="logout" title="Выйти">Выйти</button></div>') + langTop() + '</aside>' +
       '<main class="main">' + (banner || '') + main + '</main></div>' + ribbon();
   }
@@ -1188,6 +1189,66 @@
   }
 
   /* ---------- маршрутизация ---------- */
+  /* ---------- раздел «История» (для организаторов) ---------- */
+  var H = window.HISTORY, CHEV = '<svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function subjBtn(mark, name) { return '<button type="button" class="site-logo subjbtn" data-act="subjMenu" aria-haspopup="menu" title="' + __('Сменить предмет') + '">' + mark + '<span><b>' + name + '</b><small>Cheminy</small></span>' + CHEV + '</button>'; }
+  function subjMenuHtml() {
+    var cur = location.hash.indexOf('#/h') === 0 ? 'hist' : 'chem';
+    var item = function (s, mark, name, sub) {
+      var on = s === cur;
+      return '<button type="button" role="menuitem" class="subjitem' + (on ? ' on' : '') + '" data-act="subj" data-s="' + s + '">' + mark + '<span class="t"><b>' + name + '</b><span>' + (on ? __('вы здесь') : sub) + '</span></span>' +
+        (on ? '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') + '</button>';
+    };
+    return '<div class="subjov" data-act="subjClose"><div class="subjmenu" role="menu"><span class="label">' + __('Предмет') + '</span>' +
+      item('chem', C.logoMark(44), __('Химия'), __('конспекты и тесты')) + item('hist', C.histMark(44), __('История'), __('6–11 классы')) + '</div></div>';
+  }
+  function hParas(g) { return (H.paras[g] || []).slice().sort(function (a, b) { return a.n - b.n; }); }
+  function histShell(cur, main, g) {
+    var nav = '<div class="nav-h">' + __('История') + '</div>' + nvl('#/h', __('Классы'), cur).replace('class="nv', 'class="nv' + (g ? ' nv-grades' : ''));
+    if (g) nav += nvl('#/h/' + g, __('Темы'), cur) + nvl('#/h/' + g + '/tests', __('Тесты'), cur);
+    var role = { teacher: __('Учитель'), admin: __('Администратор') }[ME.role];
+    return '<div class="shell"><aside class="side">' + subjBtn(C.histMark(40), __('История')) +
+      '<nav class="nav">' + nav + '</nav>' +
+      '<div class="side-foot">' + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a></div>' + langTop() + '</aside>' +
+      '<main class="main">' + main + '</main></div>';
+  }
+  function pageHistGrades() {
+    var h = '<span class="label">' + __('Панель организатора') + '</span><h1>' + __('Выберите класс') + '</h1><div class="hgrid">' + H.grades.map(function (g) {
+      var n = hParas(g).length;
+      return '<a class="hgrade" href="#/h/' + g + '"><b>' + g + '</b><span class="k">' + __('класс') + '</span><span class="n">' + (n ? __('Тем:') + ' ' + n : __('Темы пока не добавлены')) + '</span></a>';
+    }).join('') + '</div>';
+    paint(histShell('#/h', h));
+  }
+  function hHead(g, title) { return '<div class="hhead"><span class="label">' + __('История') + '</span><a class="gradechip" href="#/h" title="' + __('Классы') + '">' + g + ' ' + __('класс') + CHEV + '</a></div><h1>' + title + '</h1>'; }
+  function pageHistTopics(g) {
+    var ps = hParas(g), h = hHead(g, __('Темы'));
+    h += ps.length ? '<div class="hlist">' + ps.map(function (p) {
+      return '<a class="hpara" href="#/h/' + g + '/p/' + p.n + '"><span class="top"><b class="no">§' + p.n + '</b>' + (p.ready ? '' : '<span class="chip">' + __('Материал готовится') + '</span>') + '</span><span class="tt">' + esc(__(p.title)) + '</span></a>';
+    }).join('') + '</div>' : '<div class="card"><p class="muted" style="margin:0">' + __('Для этого класса темы пока не добавлены. Они появятся, когда загрузим учебник.') + '</p></div>';
+    paint(histShell('#/h/' + g, h, g));
+  }
+  function pageHistTests(g) {
+    var ps = hParas(g), h = hHead(g, __('Тесты')) + '<p class="muted">' + __('Тесты по параграфам открываются после прочтения темы.') + '</p>';
+    h += ps.length ? '<div class="hlist">' + ps.map(function (p) {
+      return '<div class="hpara locked"><span class="top"><b class="no">' + __('Тест') + ' · §' + p.n + '</b><span class="chip">' + (p.ready ? __('Сначала прочитайте') + ' §' + p.n : __('Тест появится вместе с материалом')) + '</span></span><span class="tt">' + esc(__(p.title)) + '</span></div>';
+    }).join('') + '</div>' : '<div class="card"><p class="muted" style="margin:0">' + __('Для этого класса темы пока не добавлены. Они появятся, когда загрузим учебник.') + '</p></div>';
+    paint(histShell('#/h/' + g + '/tests', h, g));
+  }
+  function pageHistPara(g, n) {
+    var p = hParas(g).filter(function (x) { return x.n === n; })[0]; if (!p) return go('#/h/' + g);
+    var h = '<a class="link" href="#/h/' + g + '">' + __('← Все темы') + '</a><span class="label" style="margin-top:18px">' + __('История') + ' · ' + g + ' ' + __('класс') + ' · §' + p.n + '</span><h1>' + esc(__(p.title)) + '</h1>' +
+      '<div class="card" style="margin-top:22px"><p class="muted" style="margin:0">' + __('Текст параграфа, карты и иллюстрации появятся после загрузки учебника.') + '</p></div>';
+    paint(histShell('#/h/' + g, h, g));
+  }
+  function routeHist(parts) {
+    if (!isStaff()) return go('#/');
+    try { localStorage.setItem('cheminy_subj', 'hist'); } catch (e) {}
+    var g = parseInt(parts[1], 10);
+    if (!g || H.grades.indexOf(g) < 0) return pageHistGrades();
+    if (parts[2] === 'tests') return pageHistTests(g);
+    if (parts[2] === 'p') return pageHistPara(g, parseInt(parts[3], 10));
+    return pageHistTopics(g);
+  }
   function route() {
     quizGuard();
     if (exRun && ME && !/^#\/exam\/[^/]+\/run/.test(location.hash)) { PROCTOR.note('navigate_away', location.hash.slice(0, 60)); location.hash = '#/exam/' + exRun.id + '/run'; return; }
@@ -1205,6 +1266,9 @@
     }
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
+    document.body.classList.toggle('subj-hist', a === 'h' && isStaff());
+    if (a === 'h') return routeHist(parts);
+    if (!a && isStaff()) { var sv = null; try { sv = localStorage.getItem('cheminy_subj'); } catch (e) {} if (sv === 'hist') return go('#/h'); }
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
     if (a === 'profile') return pageProfile();
     if (a === 'result') return pageResult(parts[1]);
@@ -1261,6 +1325,14 @@
     go: function (el) { go(el.dataset.h); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
+    subjMenu: function () { var o = document.querySelector('.subjov'); if (o) return o.remove(); document.body.insertAdjacentHTML('beforeend', subjMenuHtml()); var f = document.querySelector('.subjitem'); if (f) f.focus(); },
+    subjClose: function (el, e) { if (e && e.target.closest('.subjmenu')) return; var o = document.querySelector('.subjov'); if (o) o.remove(); },
+    subj: function (el) {
+      var o = document.querySelector('.subjov'); if (o) o.remove();
+      var hist = el.dataset.s === 'hist';
+      try { localStorage.setItem('cheminy_subj', hist ? 'hist' : 'chem'); } catch (e) {}
+      go(hist ? '#/h' : '#/');
+    },
     demoLogin: function (el) { API.loginAs(el.dataset.id).then(function () { return init(true); }).then(function () { go('#/'); }); },
     demoReset: function () { if (confirm(__('Сбросить все данные на этом устройстве?'))) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
@@ -1378,11 +1450,12 @@
     }
   };
 
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = document.querySelector('.subjov'); if (o) o.remove(); } });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]'); if (!el || !acts[el.dataset.act]) return;
     if (el.tagName === 'A' && el.dataset.act !== 'demoLogin') e.preventDefault();
     if (el.dataset.act === 'demoLogin') e.preventDefault();
-    acts[el.dataset.act](el);
+    acts[el.dataset.act](el, e);
   });
   document.addEventListener('submit', function (e) {
     var f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
