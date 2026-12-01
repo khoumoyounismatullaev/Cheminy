@@ -40,7 +40,7 @@
         profiles: [
           P('adm', 'admin', __('Хумоюн'), __('И.'), 'humoyun@demo.cheminy', { last_seen: ago(0, 1) }),
           P('tch', 'teacher', __('Нодира'), __('Каримова'), 'teacher@demo.cheminy', { last_seen: ago(1) }),
-          P('s1', 'student', __('Айдана'), __('Каримова'), 'aidana@demo.cheminy', { group_id: g, parent_code: 'AID7K2', last_seen: ago(1) }),
+          P('s1', 'student', __('Айдана'), __('Каримова'), 'aidana@demo.cheminy', { group_id: g, parent_code: 'AID7K2', last_seen: ago(1), history_access: true }),
           P('s2', 'student', __('Рустам'), __('Каюмов'), 'rustam@demo.cheminy', { group_id: g, parent_code: 'RUS4M9', last_seen: ago(3) }),
           P('s3', 'student', __('Мария'), __('Ким'), 'maria@demo.cheminy', { group_id: g, parent_code: 'MAR8Q3', last_seen: ago(9) }),
           P('s4', 'student', __('Дилноза'), __('Расулова'), 'dilnoza@demo.cheminy', { parent_code: 'DIL5X6', last_seen: ago(0, 3) }),

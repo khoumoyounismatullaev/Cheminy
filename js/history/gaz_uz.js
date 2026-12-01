@@ -1,0 +1,53 @@
+/* История: узбекские названия для карт (города, государства, подписи легенды) — общие для всех тем. */
+HDICT([
+  ['Ташкент', 'Toshkent'], ['Чимкент', 'Chimkent'], ['Аулие-Ата', 'Avliyoota'], ['Туркестан', 'Turkiston'], ['Ак-Мечеть', 'Oqmachit'], ['Казалинск', 'Qazalinsk'],
+  ['Оренбург', 'Orenburg'], ['Раим', 'Raim'], ['Красноводск', 'Krasnovodsk'], ['Кашгар', "Qashg'ar"], ['Мешхед', 'Mashhad'], ['Герат', 'Hirot'], ['Балх', 'Balx'],
+  ['Кабул', 'Kobul'], ['Верный', 'Verniy'], ['Верный ', 'Verniy'], ['Катта-Курган', "Kattaqo'rg'on"], ['Пишпек', 'Pishpak'], ['Токмак', "To'qmoq"], ['Ош', "O'sh"],
+  ['Скобелев', 'Skobelev'], ['Нукус', 'Nukus'], ['Турткуль', "To'rtko'l"], ['Петро-Александровск', 'Petroaleksandrovsk'], ['Чарджуй', "Chorjo'y"], ['Керки', 'Karki'],
+  ['Кушка', 'Kushka'], ['Геок-Тепе', "Ko'ktepa"], ['Ашхабад', 'Ashxobod'], ['Кзыл-Арват', 'Qizilarvat'], ['Пенджикент', 'Panjikent'], ['Байсун', 'Boysun'],
+  ['Гузар', "G'uzor"], ['Денау', 'Denov'], ['Душанбе', 'Dushanbe'], ['Куляб', "Ko'lob"], ['Гарм', 'Garm'], ['Хорог', "Xorug'"], ['Пскент', 'Piskent'], ['Чиназ', 'Chinoz'],
+  ['Кермине', 'Karmana'], ['Нурата', 'Nurota'], ['Фергана', "Farg'ona"], ['Ургенч', 'Urganch'], ['Чимбай', 'Chimboy'], ['Чирчик', 'Chirchiq'], ['Ангрен', 'Angren'],
+  ['Алмалык', 'Olmaliq'], ['Бекабад', 'Bekobod'], ['Навои', 'Navoiy'], ['Газли', 'Gazli'], ['Зарафшан', 'Zarafshon'], ['Учкудук', 'Uchquduq'], ['Мубарек', 'Muborak'],
+  ['Муйнак', "Mo'ynoq"], ['Гулистан', 'Guliston'], ['Янгиер', 'Yangiyer'], ['Кызыл-Орда', "Qizil O'rda"], ['Перовск', 'Perovsk'], ['Мары', 'Mari'], ['Алма-Ата', 'Olmaota'],
+  ['Фрунзе', 'Frunze'], ['Сталинабад', 'Stalinobod'], ['Ленинабад', 'Leninobod'], ['Шахрисабз', 'Shahrisabz'], ['Китаб', 'Kitob'], ['Каракуль', "Qorako'l"],
+  ['Гиждуван', "G'ijduvon"], ['Зарабулак', 'Zirabuloq'], ['Дарваз', 'Darvoz'], ['Каратегин', 'Qorategin'], ['Хисар', 'Hisor'], ['Байрам-Али', 'Bayramali'],
+  ['Тахта-Базар', 'Taxtabozor'], ['Ходжаабад', "Xo'jaobod"], ['Кувасай', 'Quvasoy'], ['Асака', 'Asaka'], ['Каган', 'Kogon'], ['Уральск', 'Uralsk'], ['Актюбинск', "Aqto'be"],
+  ['Иргиз', "Irg'iz"], ['Тургай', "To'rg'ay"], ['Талас', 'Talas'], ['Джалал-Абад', 'Jalolobod'], ['Узген', "O'zgan"], ['Исфара', 'Isfara'], ['Канибадам', 'Konibodom'],
+  ['Ходжент', "Xo'jand"], ['Ура-Тюбе', "O'ratepa"], ['Джизак', 'Jizzax'], ['Карши', 'Qarshi'], ['Термез', 'Termiz'], ['Мерв', 'Marv'], ['Андижан', 'Andijon'],
+  ['Наманган', 'Namangan'], ['Маргилан', "Marg'ilon"], ['Коканд', "Qo'qon"], ['Бухара', 'Buxoro'], ['Самарканд', 'Samarqand'], ['Хива', 'Xiva'],
+  /* государства и подписи */
+  ['РСФСР', 'RSFSR'], ['РСФСР (Россия)', 'RSFSR (Rossiya)'], ['КАЗАХСКАЯ АССР\n(в составе РСФСР)', "QOZOG'ISTON ASSR\n(RSFSR tarkibida)"], ['КАЗАХСКАЯ ССР', "QOZOG'ISTON SSR"],
+  ['КИТАЙ', 'XITOY'], ['ТУРКМЕНСКАЯ\nССР', 'TURKMANISTON\nSSR'], ['УЗБЕКСКАЯ ССР', "O'ZBEKISTON SSR"], ['Кара-Киргизская\nавт. область', "Qora-Qirg'iz\navtonom viloyati"],
+  ['Киргизская\nАССР', "Qirg'iziston\nASSR"], ['КИРГИЗСКАЯ\nССР', "QIRG'IZISTON\nSSR"], ['Таджикская\nАССР', 'Tojikiston\nASSR'], ['ТАДЖИКСКАЯ\nССР', 'TOJIKISTON\nSSR'],
+  ['Кара-Калпакская\nавт. область', "Qoraqalpog'iston\navtonom viloyati"], ['Каракалпакская\nАССР', "Qoraqalpog'iston\nASSR"],
+  ['Узбекская ССР', "O'zbekiston SSR"], ['Казахская АССР', "Qozog'iston ASSR"], ['Казахская ССР', "Qozog'iston SSR"], ['Туркменская ССР', 'Turkmaniston SSR'],
+  ['Кара-Киргизская АО', "Qora-Qirg'iz AV"], ['Киргизская АССР', "Qirg'iziston ASSR"], ['Киргизская ССР', "Qirg'iziston SSR"], ['Таджикская АССР', 'Tojikiston ASSR'],
+  ['Таджикская ССР', 'Tojikiston SSR'], ['граница республик', 'respublikalar chegarasi'], ['Российская империя', 'Rossiya imperiyasi'], ['граница государства', 'davlat chegarasi'],
+  ['Кокандское ханство', "Qo'qon xonligi"], ['Бухарский эмират', 'Buxoro amirligi'], ['Хивинское ханство', 'Xiva xonligi'], ['земли, зависимые от Хивы', "Xivaga qaram yerlar"],
+  ['ТУРКЕСТАНСКОЕ\nГЕНЕРАЛ-ГУБЕРНАТОРСТВО', 'TURKISTON\nGENERAL-GUBERNATORLIGI'], ['Туркестанское генерал-губернаторство', 'Turkiston general-gubernatorligi'],
+  ['БУХАРСКИЙ ЭМИРАТ\n(вассал России)', 'BUXORO AMIRLIGI\n(Rossiya vassali)'], ['ХИВИНСКОЕ ХАНСТВО\n(вассал России)', 'XIVA XONLIGI\n(Rossiya vassali)'],
+  ['КОКАНДСКОЕ\nХАНСТВО', "QO'QON\nXONLIGI"], ['Кокандское\nханство', "Qo'qon\nxonligi"], ['высохшее дно Арала', 'Orolning qurigan tubi'], ['Аральское море', 'Orol dengizi'],
+  ['Сырдарьинская обл.', 'Sirdaryo vil.'], ['Ферганская обл.', "Farg'ona vil."], ['Самаркандская обл.', 'Samarqand vil.'], ['Семиреченская обл.', 'Yettisuv vil.'],
+  ['Закаспийская обл.', 'Kaspiyorti vil.'], ['Амударьинский отдел', "Amudaryo bo'limi"], ['Зарафшанский округ', 'Zarafshon okrugi'], ['Туркестанская обл.', 'Turkiston vil.'],
+  ['ТУРКЕСТАНСКАЯ АССР', 'TURKISTON ASSR'], ['Туркестанская АССР', 'Turkiston ASSR'], ['БУХАРСКАЯ НСР', 'BUXORO XSR'], ['ХОРЕЗМСКАЯ НСР', 'XORAZM XSR'], ['Бухарская НСР', 'Buxoro XSR'], ['Хорезмская НСР', 'Xorazm XSR'],
+  ['Каракалпакская АССР', "Qoraqalpog'iston ASSR"], ['Кара-Калпакская АО', "Qoraqalpog'iston AV"], ['Россия', 'Rossiya'], ['железная дорога', "temir yo'l"], ['Главное', 'Asosiy'],
+  ['Закаспийская железная дорога', "Kaspiyorti temir yo'li"], ['Оренбург–Ташкентская железная дорога', "Orenburg–Toshkent temir yo'li"], ['фронт', 'front'], ['восстание', "qo'zg'olon"]
+]);
+/* тексты интерфейса истории */
+HDICT([
+  ['Загружаем темы…', 'Mavzular yuklanmoqda…'], ['Профиль', 'Profil'], ['Выйти', 'Chiqish'], ['прочитано', "o'qilgan"], ['не прочитано', "o'qilmagan"], ['тест', 'test'],
+  ['тест не пройден', 'test topshirilmagan'], ['По одному тесту на каждую тему:', "Har bir mavzu bo'yicha bitta test:"], ['вопросов', 'savol'], ['минут', 'daqiqa'], ['мин', 'daq'],
+  ['Результат и подробный разбор сохраняются в вашем кабинете.', "Natija va batafsil tahlil kabinetingizda saqlanadi."], ['Тест откроется после чтения темы.', "Test mavzu o'qilgandan keyin ochiladi."],
+  ['Закрыто: сначала прочитайте тему', "Yopiq: avval mavzuni o'qing"], ['тест начат', 'test boshlangan'], ['попыток:', 'urinishlar:'], ['ещё не проходили', 'hali topshirilmagan'],
+  ['В тесте', 'Testda'], ['лёгких (по 1 баллу)', 'ta oson (1 balldan)'], ['средних (по 2 балла)', "ta o'rta (2 balldan)"], ['сложных (по 3 балла) и 5 вопросов с открытым ответом.', 'ta qiyin (3 balldan) va ochiq javobli 5 ta savol.'],
+  ['В открытых вопросах несколько пунктов, за каждый верный пункт 1 балл. Всего за тест', "Ochiq savollarda bir nechta band bor, har bir to'g'ri band uchun 1 ball. Test uchun jami"], ['баллов', 'ball'],
+  ['На весь тест даётся', 'Butun test uchun beriladi:'], ['Таймер идёт сверху и не останавливается, даже если вы закроете страницу.', "Taymer yuqorida ketadi va sahifani yopsangiz ham to'xtamaydi."],
+  ['Номера вопросов показаны квадратиками, по ним можно переходить, а ответы менять до завершения.', "Savol raqamlari kvadratchalarda ko'rsatilgan, ular orqali o'tish va javoblarni yakunlashdan oldin o'zgartirish mumkin."],
+  ['Когда время закончится, тест завершится сам и засчитается то, что вы успели ответить.', "Vaqt tugagach, test o'zi yakunlanadi va ulgurgan javoblaringiz hisoblanadi."],
+  ['В открытых вопросах пишите коротко: год, имя, город или термин. Регистр и кавычки не важны.', "Ochiq savollarda qisqa yozing: yil, ism, shahar yoki atama. Katta-kichik harf va qo'shtirnoq muhim emas."],
+  ['После завершения вы увидите результат и разбор: где верно, где ошибка, правильный ответ и объяснение.', "Yakunlangach natija va tahlilni ko'rasiz: qayer to'g'ri, qayer xato, to'g'ri javob va izoh."],
+  ['Впишите ответ в каждое поле. Пишите коротко: год, имя, город или термин.', "Har bir maydonga javob yozing. Qisqa yozing: yil, ism, shahar yoki atama."],
+  ['Два быстрых вопроса по теме', "Mavzu bo'yicha ikkita tezkor savol"], ['Ответьте верно на оба вопроса, это покажет, что вы прочитали тему.', "Ikkala savolga to'g'ri javob bering, bu mavzuni o'qiganingizni ko'rsatadi."],
+  ['Контроль', 'Nazorat'], ['Тема отмечена как прочитанная', "Mavzu o'qilgan deb belgilandi"], ['Дочитали до конца?', "Oxirigacha o'qidingizmi?"], ['Отметить прочитанной', "O'qilgan deb belgilash"],
+  ['Пройти тест', 'Testni topshirish'], ['Панель организатора', 'Tashkilotchi paneli'], ['История', 'Tarix']
+]);

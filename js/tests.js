@@ -11,9 +11,9 @@ window.TESTS = (function () {
 
   /* Собирает один вариант теста. В нём лежит всё, что нужно для разбора (тексты, ответы, пояснения). */
   X.build = function (tid) {
-    var b = window.BANKS[tid], items = [], n = 0;
+    var b = window.BANKS[tid], items = [], n = 0, per = b.per || 10;
     [1, 2, 3].forEach(function (lv) {
-      pick(b.closed.filter(function (q) { return q.level === lv; }), 10).forEach(function (q) {
+      pick(b.closed.filter(function (q) { return q.level === lv; }), per).forEach(function (q) {
         var v = Math.floor(Math.random() * q.variants.length);
         var base = [q.correct].concat(q.wrong), ord = shuffle(base.map(function (_, i) { return i; }));
         n++;
@@ -24,7 +24,7 @@ window.TESTS = (function () {
     var three = pick(b.open.filter(function (q) { return q.parts.length === 3; }), 3), four = pick(b.open.filter(function (q) { return q.parts.length === 4; }), 2);
     three.concat(four).forEach(function (q) {
       n++;
-      items.push({ n: n, kind: 'open', id: q.id, points: q.parts.length, text: q.text, unordered: !!q.unordered, parts: q.parts.map(function (p) { return { label: p.label, accept: p.accept }; }) });
+      items.push({ n: n, kind: 'open', id: q.id, points: q.parts.length, text: q.text, unordered: !!q.unordered, loose: !!b.loose, parts: q.parts.map(function (p) { return { label: p.label, accept: p.accept }; }) });
     });
     return items;
   };
@@ -32,8 +32,10 @@ window.TESTS = (function () {
   /* ---- нормализация открытых ответов ---- */
   var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   var SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
-  X.norm = function (s) {
+  X.norm = function (s, loose) {
     s = String(s == null ? '' : s).toLowerCase().replace(/ё/g, __('е'));
+    /* история: апострофы узбекской латиницы, дефисы, кавычки и слова «г.»/«год» не важны */
+    if (loose) s = s.replace(/[ʻʼ‘’`´'"«»„“”-]/g, '').replace(/(\d)\s*(-?yil(da|i)?|-?й|г\.?|года?|году)$/, '$1').replace(/^(в|в\s)\s*(?=\d)/, '');
     s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, function (m) { return '^' + m.split('').map(function (c) { return SUP[c]; }).join(''); });
     s = s.replace(/[₀-₉]/g, function (c) { return SUB[c]; });
     s = s.replace(/[−–—]/g, '-').replace(/[×·х]/g, '*').replace(/,/g, '.').replace(/\s+/g, '').replace(/[«»"'.;:]+$/g, '');
@@ -49,20 +51,20 @@ window.TESTS = (function () {
     var x = num(a), y = num(b);
     return x !== null && y !== null && Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
   }
-  X.matches = function (given, accept) {
-    var g = X.norm(given); if (!g) return false;
-    return accept.some(function (a) { return same(g, X.norm(a)); });
+  X.matches = function (given, accept, loose) {
+    var g = X.norm(given, loose); if (!g) return false;
+    return accept.some(function (a) { return same(g, X.norm(a, loose)); });
   };
 
   /* Возвращает массив true/false по пунктам открытого вопроса */
   X.gradeOpen = function (item, ans) {
     ans = ans || [];
-    if (!item.unordered) return item.parts.map(function (p, i) { return X.matches(ans[i], p.accept); });
+    if (!item.unordered) return item.parts.map(function (p, i) { return X.matches(ans[i], p.accept, item.loose); });
     var pool = []; item.parts.forEach(function (p) { p.accept.forEach(function (a) { if (pool.indexOf(a) < 0) pool.push(a); }); });
     var used = {};
     return item.parts.map(function (p, i) {
-      var g = X.norm(ans[i]); if (!g) return false;
-      for (var k = 0; k < pool.length; k++) { if (!used[k] && same(g, X.norm(pool[k]))) { used[k] = 1; return true; } }
+      var g = X.norm(ans[i], item.loose); if (!g) return false;
+      for (var k = 0; k < pool.length; k++) { if (!used[k] && same(g, X.norm(pool[k], item.loose))) { used[k] = 1; return true; } }
       return false;
     });
   };
@@ -107,7 +109,7 @@ window.TESTS = (function () {
         var base = [q.correct].concat(q.wrong);
         c.text = q.variants[it.vi] || q.variants[0]; c.opts = it.ord.map(function (i) { return base[i]; }); c.right = it.ord.indexOf(0); c.explain = q.explain;
       } else if (q.parts && it.parts && q.parts.length === it.parts.length) {
-        c.text = q.text; c.parts = q.parts.map(function (p) { return { label: p.label, accept: p.accept }; });
+        c.text = q.text; c.parts = q.parts.map(function (p) { return { label: p.label, accept: p.accept }; }); if (q.loose) c.loose = true;
       }
       return c;
     });

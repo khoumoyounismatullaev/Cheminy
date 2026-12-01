@@ -43,6 +43,10 @@ window.HISTORY = {
 };
 /* Готовые темы: файлы js/history/gNN/tN.js добавляют сюда объект темы. */
 window.HTOPICS = [];
+/* Файлы с темами и тестами класса: загружаются, только когда открывают этот класс (химия от них не тяжелеет).
+   ready — сколько тем уже готово (показывается на странице выбора класса). */
+window.HISTORY.files = { 10: ['g10/t1_uz.js', 'g10/t1_uz_text.js', 'g10/t1.js', 'g10/b1.js'] };
+window.HISTORY.ready = { 10: 1 };
 
 /* Узбекские подписи страниц тем истории */
 (function () { var d = {"Готово тем:": "Tayyor mavzular:", "Двигайте карту пальцем": "Xaritani barmoq bilan suring", "Для информации": "Maʼlumot uchun", "Знаете ли вы?": "Bilasizmi?", "Карты": "Xaritalar", "Карты и схемы показывают то же, что написано в тексте.": "Xarita va sxemalar matnda yozilganini koʻrsatadi.", "Нажмите, чтобы увеличить": "Kattalashtirish uchun bosing", "Обдумайте": "Oʻylab koʻring", "Сейчас готов конспект темы. Вопросы теста добавим следующим шагом.": "Hozir mavzu konspekti tayyor. Test savollari keyingi bosqichda qoʻshiladi.", "Текст темы по учебнику": "Mavzu matni darslik asosida", "Текст учебника по абзацам (местами сокращён), к каждому — карта, схема или иллюстрация.": "Darslik matni xatboshilar boʻyicha (baʼzi joylari qisqartirilgan), har biriga — xarita, sxema yoki rasm.", "Темы и тексты берём из учебника": "Mavzular va matnlar darslikdan olingan", "Тест появится позже": "Test keyinroq paydo boʻladi", "Тесты по темам появятся позже.": "Mavzular boʻyicha testlar keyinroq paydo boʻladi.", "появятся здесь по мере готовности.": "tayyor boʻlishi bilan shu yerda paydo boʻladi.", "ТЕМА": "MAVZU", "ТЕСТ": "TEST", "из": "dan", "теста нет": "test yoʻq", "Банк вопросов готовится": "Savollar banki tayyorlanmoqda", "Список тем": "Mavzular roʻyxati", "История Узбекистана, 10 класс (2022)": "Oʻzbekiston tarixi, 10-sinf (2022)"}; I18N.add('uz', Object.keys(d), Object.keys(d).map(function (k) { return d[k]; })); })();
