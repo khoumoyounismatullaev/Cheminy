@@ -195,15 +195,27 @@
     };
     startT = setTimeout(look, 500);
   }
+  /* Невидимый плеер лежит ровно под кнопкой ▶, и видна (то есть нажимается) только его середина —
+     кнопка «играть» YouTube. Название ролика и логотип YouTube (это ссылки) под палец не попадают. */
+  var SPOT_W = 320, SPOT_H = 180;
+  function tapSpot() {
+    var yt = bar && bar.querySelector('.mb-yt'); if (!yt) return;
+    if (!bar.classList.contains('needtap')) { yt.removeAttribute('style'); return; }
+    var b = bar.querySelector('[data-m="pp"]'), rb = bar.getBoundingClientRect(), r = b.getBoundingClientRect();
+    yt.style.left = (r.left - rb.left) + 'px'; yt.style.top = (r.top - rb.top) + 'px'; yt.style.width = r.width + 'px'; yt.style.height = r.height + 'px';
+    var f = yt.querySelector('iframe') || yt.firstElementChild;
+    if (f) { f.style.left = ((r.width - SPOT_W) / 2) + 'px'; f.style.top = ((r.height - SPOT_H) / 2) + 'px'; }
+  }
   function grabTitle() { try { var t = player.getVideoData().title; if (t) title = t; } catch (x) {} }
   function sync() {
     if (!bar) return; bar.hidden = !cur; bar.classList.toggle('locked', locked); bar.classList.toggle('playing', playing);
     bar.classList.toggle('needtap', needTap && !!cur && !locked);
+    tapSpot();
     var l = document.getElementById('mblock'); if (l) l.hidden = !locked;
     bar.querySelectorAll('[data-m="pp"],[data-m="next"],[data-m="mute"],.mb-vol').forEach(function (x) { x.disabled = locked; });
     var pp = bar.querySelector('[data-m="pp"]'); if (pp) pp.innerHTML = playing ? IC.pause : IC.play;
     var t = document.getElementById('mbtitle'); if (t) t.textContent = needTap && cur && !locked ? __('Нажмите ▶, чтобы включить') : (title || __('Музыка'));
-    showVol(); if (!bar.hidden) place();
+    showVol(); if (!bar.hidden) { place(); tapSpot(); }
     if (M.onchange) M.onchange();
   }
   M.error = function (m) { if (M.onerror) M.onerror(m); };
@@ -213,7 +225,8 @@
     var p = M.parse(url); if (!p) { M.error(__('Это не похоже на ссылку YouTube. Вставьте ссылку на видео или плейлист.')); return false; }
     ensureBar(); if (!cur) { pos.bx = 1; pos.min = false; } cur = p; title = __('Загрузка…'); sync();
     loadApi(function () {
-      var vars = { autoplay: 1, playsinline: 1, rel: 0 };
+      /* без ссылок и кнопок YouTube внутри плеера: чтобы нажатие не уводило в приложение YouTube */
+      var vars = { autoplay: 1, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0, origin: location.origin };
       var onState = function (e) {
         playing = e.data === 1; if (playing) { clearTimeout(startT); needTap = false; }
         if (e.data === 1 || e.data === 2 || title === __('Загрузка…')) grabTitle();

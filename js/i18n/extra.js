@@ -93,6 +93,11 @@
     'Следить за ответами': ['Javoblarni kuzatish', 'Watch answers'],
     'ответы видны в реальном времени': ['javoblar real vaqtda koʻrinadi', 'answers are visible in real time'],
     'Нажмите ▶, чтобы включить': ['Yoqish uchun ▶ ni bosing', 'Tap ▶ to start'],
+    'Тема оформления': ['Mavzu (koʻrinish)', 'Theme'],
+    'Светлая': ['Yorugʻ', 'Light'],
+    'Тёмная': ['Qorongʻi', 'Dark'],
+    'Как на устройстве': ['Qurilmadagidek', 'As on device'],
+    '«Как на устройстве» — тема меняется вместе с настройкой телефона или компьютера. Выбор сохраняется на этом устройстве.': ['«Qurilmadagidek» — mavzu telefon yoki kompyuter sozlamasi bilan birga oʻzgaradi. Tanlov shu qurilmada saqlanadi.', '“As on device” follows your phone or computer setting. The choice is saved on this device.'],
     'Всего за тест': ['Test boʻyicha jami', 'The test is worth'],
     '80 баллов': ['80 ball', '80 points'],
     '35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (31-й 3 балла, 32-й 3, 33-й 4, 34-й 5, 35-й 5). Всего 80 баллов.': [

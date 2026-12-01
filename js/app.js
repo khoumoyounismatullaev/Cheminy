@@ -202,6 +202,30 @@
     return h;
   }
   /* Профиль: каждый раздел — отдельная карточка, раскрывается на месте по нажатию. Открытые помним, чтобы после сохранения они не закрывались. */
+  /* ---------- тема: светлая, тёмная или как на устройстве (хранится на этом устройстве) ---------- */
+  var THEME = (function () {
+    var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+    function get() { try { return localStorage.getItem('cheminy_theme') || 'auto'; } catch (e) { return 'auto'; } }
+    function apply() {
+      var t = get(), dark = t === 'dark' || (t === 'auto' && !!(mq && mq.matches));
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    }
+    if (mq) { var on = function () { if (get() === 'auto') apply(); }; if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on); }
+    apply();
+    return { get: get, apply: apply, set: function (v) { try { localStorage.setItem('cheminy_theme', v); } catch (e) {} apply(); } };
+  })();
+  var THEME_IC = {
+    light: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
+    dark: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>',
+    auto: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 6.5a5.5 5.5 0 000 11z" fill="currentColor"/></svg>'
+  };
+  function themeName(v) { return { light: __('Светлая'), dark: __('Тёмная'), auto: __('Как на устройстве') }[v]; }
+  function themeInner() {
+    var cur = THEME.get();
+    return '<div class="thpick" role="radiogroup" aria-label="' + __('Тема оформления') + '">' + ['light', 'dark', 'auto'].map(function (v) {
+      return '<button type="button" class="thopt' + (v === cur ? ' on' : '') + '" role="radio" aria-checked="' + (v === cur) + '" data-act="setTheme" data-v="' + v + '">' + THEME_IC[v] + '<span>' + themeName(v) + '</span></button>';
+    }).join('') + '</div><p class="muted small" style="margin:10px 0 0">' + __('«Как на устройстве» — тема меняется вместе с настройкой телефона или компьютера. Выбор сохраняется на этом устройстве.') + '</p>';
+  }
   var profOpen = {};
   function pageProfile(focus) {
     if (focus) profOpen[focus] = true;
@@ -230,6 +254,7 @@
       hasPhone ? { k: 'phone', ic: PS_IC.phone, t: __('Телефон'), st: ps === 'ok' ? phoneFmt(ME.phone) + ' · ' + __('подтверждён') : ps === 'manual' ? __('ждём подтверждения') : __('не добавлен'), inner: cardInner(phoneCard()) } : null,
       { k: 'pass', ic: PS_IC.pass, t: __('Пароль'), st: '••••••••', inner: cardInner(passCard) },
       { k: 'online', ic: PS_IC.online, t: __('Статус «Онлайн»'), st: ME.hide_online ? __('скрыт') : __('показывается'), inner: cardInner(onlineCard) },
+      { k: 'theme', ic: THEME_IC[THEME.get()].replace('width="22" height="22"', 'width="20" height="20"'), t: __('Тема оформления'), st: themeName(THEME.get()), inner: themeInner() },
       { k: 'music', ic: PS_IC.music, t: __('Музыка'), st: musicState(), inner: cardInner(musicCard()), id: 'musiccard' },
       { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
     ].filter(Boolean);
@@ -1660,6 +1685,7 @@
       var n = QUOTES.length; quoteIdx = ((quoteIdx || 0) + parseInt(el.dataset.d, 10) + n) % n;
       var c = document.getElementById('quotecard'); if (c) c.innerHTML = quoteCard();
     },
+    setTheme: function (el) { THEME.set(el.dataset.v); profOpen.theme = true; route(); },
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast(__('Аватар изменён')); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
