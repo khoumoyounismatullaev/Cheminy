@@ -80,10 +80,10 @@
    ['Сталинабад', 68.78, 38.56], ['Ленинабад', 69.63, 40.28], ['Шахрисабз', 66.83, 39.06], ['Китаб', 66.87, 39.12], ['Каракуль', 63.85, 39.5], ['Гиждуван', 64.68, 40.1], ['Зарабулак', 66.4, 39.85],
    ['Дарваз', 70.95, 38.45], ['Каратегин', 70.3, 39.0], ['Хисар', 68.55, 38.52], ['Байрам-Али', 62.17, 37.6], ['Тахта-Базар', 62.9, 35.95], ['Кунградская', 58.9, 43.07], ['Ходжаабад', 72.45, 40.67],
    ['Кувасай', 71.98, 40.3], ['Асака', 72.24, 40.64], ['Бухара (Каган)', 64.55, 39.72], ['Каган', 64.55, 39.72], ['Самарканд ', 66.96, 39.65], ['Ура-Тюбе ', 69.0, 39.92], ['Уральск', 51.37, 51.23], ['Актюбинск', 57.2, 50.28],
-   ['Иргиз', 61.27, 48.62], ['Тургай', 63.5, 49.63], ['Верный ', 76.9, 43.25], ['Талас', 72.24, 42.52], ['Джалал-Абад', 73.0, 40.93], ['Узген', 73.3, 40.77], ['Исфара', 70.63, 40.13], ['Канибадам', 70.43, 40.29]
+   ['Иргиз', 61.27, 48.62], ['Семипалатинск', 80.25, 50.41], ['Ниязбек', 69.5, 41.47], ['Сергиополь', 80.6, 47.6], ['Копал', 79.06, 45.1], ['Тургай', 63.5, 49.63], ['Верный ', 76.9, 43.25], ['Талас', 72.24, 42.52], ['Джалал-Абад', 73.0, 40.93], ['Узген', 73.3, 40.77], ['Исфара', 70.63, 40.13], ['Канибадам', 70.43, 40.29]
   ].forEach(function (c) { if (!CITY[c[0]]) CITY[c[0]] = [c[1], c[2]]; });
   /* земли, которые меняли хозяина (для карт после 1865 года) */
-  var T = {
+  var TER = {
     kokandRest: [[70.1, 40.1], [70.2, 41.0], [70.9, 41.6], [71.8, 41.9], [72.9, 41.9], [73.8, 41.6], [74.5, 41.0], [74.2, 40.2], [73.4, 39.5], [72.6, 39.2], [71.6, 39.4], [70.8, 39.5], [70.2, 39.7]],
     bukLost66: [[67.0, 41.1], [67.6, 41.4], [68.2, 40.5], [68.5, 39.8], [69.4, 39.5], [69.9, 39.5], [69.7, 39.2], [68.6, 39.4], [67.9, 39.75], [67.3, 40.05], [66.9, 40.6]],
     bukLost68: [[65.9, 40.25], [66.6, 40.35], [67.4, 40.35], [68.0, 39.95], [68.4, 39.55], [67.6, 39.3], [66.8, 39.3], [66.0, 39.55], [65.75, 39.9]],
@@ -105,6 +105,7 @@
   var SCOL = { uz: '#ffe17a', tm: '#ffcdb8', kg: '#cfe9d6', tj: '#dcc1ef', kz: '#e9efc4', kk: '#ffc98a' };
   /* какие земли закрашиваются цветом России в каждом году */
   var ERA = {
+    e1865: { ru: ['kokand'], kok: true },
     e1866: { ru: ['kokand', 'bukLost66'], kok: true },
     e1868: { ru: ['kokand', 'bukLost66', 'bukLost68'], kok: true },
     e1873: { ru: ['kokand', 'bukLost66', 'bukLost68', 'khivaR'], kok: true },
@@ -202,8 +203,8 @@
     else if (!(o.hide && o.hide.contested)) s += '<path d="' + poly(fr, G.contested, true, step, amp, 41) + '" fill="url(#' + id + 'hc)" stroke="' + COL.red + '" stroke-width="' + F(2 * sq) + '" stroke-dasharray="5 4"/>';
     if (era) {
       /* завоёванные земли — цветом Российской империи */
-      era.ru.forEach(function (k, i) { var pts = G[k] || T[k]; paths['ru_' + k] = poly(fr, pts, true, step, amp, k === 'kokand' ? 29 : k === 'khivaDep' ? 19 : 121 + i); s += '<path d="' + paths['ru_' + k] + '" fill="' + COL.russia + '"' + bline() + '/>'; });
-      if (era.kok) { paths.kokand = poly(fr, T.kokandRest, true, step, amp, 131); s += '<path d="' + paths.kokand + '" fill="' + COL.kokand + '"' + bline() + '/>'; }
+      era.ru.forEach(function (k, i) { var pts = G[k] || TER[k]; paths['ru_' + k] = poly(fr, pts, true, step, amp, k === 'kokand' ? 29 : k === 'khivaDep' ? 19 : 121 + i); s += '<path d="' + paths['ru_' + k] + '" fill="' + COL.russia + '"' + bline() + '/>'; });
+      if (era.kok) { paths.kokand = poly(fr, TER.kokandRest, true, step, amp, 131); s += '<path d="' + paths.kokand + '" fill="' + COL.kokand + '"' + bline() + '/>'; }
     }
     }
     Object.keys(G.deserts).forEach(function (k, i) { s += '<path d="' + poly(fr, G.deserts[k], true, step * 2, amp, 51 + i) + '" fill="url(#' + id + 'ds)" opacity=".8"/>'; });
@@ -332,5 +333,5 @@
     }
     return '<div class="svgfig hmap"><svg viewBox="0 0 ' + W + ' ' + F(H + PH) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(tr(o.title || 'Карта').replace(/\n/g, ' ')) + '">' + s + '</svg></div>';
   }
-  window.HMAP = { map: map, COL: COL, CITY: CITY, G: G, T: T, S: S, SCOL: SCOL, poly: poly, txt: txt, frame: frame };
+  window.HMAP = { map: map, COL: COL, CITY: CITY, G: G, T: TER, S: S, SCOL: SCOL, poly: poly, txt: txt, frame: frame };
 })();

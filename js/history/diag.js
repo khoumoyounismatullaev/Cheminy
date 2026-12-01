@@ -65,11 +65,11 @@
   }
   /* Шкала времени по годам */
   function timeline(ev, o) {
-    o = o || {}; var W = 360, s = '', y = 16, x0 = 76;
-    var total = 0; ev.forEach(function (e) { total += 30 + wrap(e[1], 26).length * 20; });
+    o = o || {}; var W = 360, s = '', y = 16, x0 = Math.max(76, 14 + Math.max.apply(null, ev.map(function (e) { return tr(e[0]).length; })) * 10.6);
+    var cw = Math.max(14, Math.floor((W - x0 - 22) / 8.6)); var total = 0; ev.forEach(function (e) { total += 30 + wrap(e[1], cw).length * 20; });
     s += '<line x1="' + x0 + '" y1="10" x2="' + x0 + '" y2="' + (total + 10) + '" class="sbr" stroke-width="3"/>';
     ev.forEach(function (e) {
-      var ls = wrap(e[1], 26), h = 30 + ls.length * 20;
+      var ls = wrap(e[1], cw), h = 30 + ls.length * 20;
       s += '<circle cx="' + x0 + '" cy="' + (y + 12) + '" r="8" class="' + (e[2] ? 'co' : 'br') + '" stroke="var(--surface)" stroke-width="3"/>';
       s += T(x0 - 14, y + 18, e[0], { s: 18, b: 1, a: 'end', c: e[2] ? 'cod' : 'brd' });
       s += ls.map(function (l, q) { return T(x0 + 18, y + 18 + q * 20, l, { s: 16, a: 'start', w: q === 0 ? 700 : 500 }); }).join('');
