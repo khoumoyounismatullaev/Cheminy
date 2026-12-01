@@ -742,3 +742,117 @@ body:has(.musicbar:not([hidden]):not(.min)) .main{padding-bottom:130px}
 .monstats.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:480px){.monstats.w3 .card{padding:10px}.monstats.w3 .big{font-size:21px}}
 .monstats>.card{margin:0}
+
+/* ---------- смена предмета: кнопка-логотип и меню ---------- */
+button.site-logo{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:6px;margin:-6px;border-radius:16px;text-align:left}
+button.site-logo:hover{background:var(--surface2)}
+.subjbtn .chev{color:var(--muted);flex:none;margin-left:auto}
+.subjov{position:fixed;inset:0;z-index:60;background:rgba(16,40,42,.28);animation:fadein .15s ease both}
+.subjmenu{position:absolute;left:18px;top:78px;width:300px;max-width:calc(100vw - 24px);background:var(--surface);border-radius:20px;box-shadow:0 12px 40px rgba(16,40,42,.25);padding:10px;display:flex;flex-direction:column;gap:6px}
+.subjmenu .label{margin:8px 10px 2px}
+.subjitem{display:flex;align-items:center;gap:12px;border:0;background:var(--surface);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.subjitem:hover{background:var(--surface2)}
+.subjitem.on{background:var(--mint);color:var(--brand)}
+.subjitem .t{display:flex;flex-direction:column;flex:1;min-width:0}
+.subjitem .t b{font-size:18px;color:var(--ink)}
+.subjitem .t span{font-size:13px;color:var(--muted)}
+.subjitem svg,.subjitem .histmark{flex:none}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.histmark{display:inline-block;flex:none}
+.histmark .hm-d{display:none}
+@media (prefers-color-scheme:dark){.histmark .hm-l{display:none}.histmark .hm-d{display:block}}
+
+/* ---------- раздел «История»: палитра «Гранатовый сад» ---------- */
+body.subj-hist{
+  --bg:#faf5f2; --surface:#ffffff; --surface2:#f6ebe6; --ink:#2a1410; --muted:#7a5a52; --line:#eedcd3;
+  --brand:#b5172b; --brand-ink:#ffffff; --brand-dark:#6b0f1a; --mint:#fdeee0; --coral:#e8590c; --gold:#fab005;
+  --mol1:#ffffff; --mol2:#f3dfd6; --mol-line:#ead2c7;
+  --shadow:0 1px 2px rgba(42,20,16,.05),0 10px 30px rgba(42,20,16,.07);
+}
+@media (prefers-color-scheme:dark){
+  body.subj-hist{
+    --bg:#170d0c; --surface:#231412; --surface2:#2e1a17; --ink:#f7e9e4; --muted:#c9a49b; --line:#47271f;
+    --brand:#e5383b; --brand-ink:#ffffff; --brand-dark:#ffb070; --mint:#3a1c17; --coral:#f08a3c; --gold:#fab005;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+  }
+}
+body.subj-hist .subjov{background:rgba(42,20,16,.3)}
+.gradepill{display:none}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:22px}
+.hgrade{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 20px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+.hgrade:hover{transform:translateY(-2px);border-color:var(--brand)}
+.hgrade b{font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--brand)}
+.hgrade .k{font-weight:700;color:var(--ink)}
+.hgrade .n{font-size:13px;color:var(--muted);margin-top:8px}
+.hlist{display:flex;flex-direction:column;gap:12px;margin-top:22px;max-width:760px}
+.hpara{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);transition:border-color .15s}
+a.hpara:hover{border-color:var(--brand)}
+.hpara .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hpara .no{font-weight:800;color:var(--brand-dark)}
+.hpara .tt{font-weight:700;font-size:17px;line-height:1.35}
+.hpara.locked{opacity:.85}
+@media (max-width:900px){
+  .subjmenu{left:10px;top:60px}
+  button.site-logo{margin:0;padding:3px}
+  .gradepill{display:inline-flex;flex:none;font-weight:800;font-size:14px;color:var(--brand-dark);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+  .hgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media (max-width:900px){.site-logo span.histmark{display:inline-block}}
+@media (max-width:900px){
+  a.gradepill{text-decoration:none;align-items:center;gap:2px;padding:7px 6px 7px 10px}
+  a.gradepill .chev{color:var(--muted)}
+}
+.hhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.hhead .label{margin:0}
+.gradechip{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:14px;color:var(--brand-dark);background:var(--mint);border-radius:999px;padding:5px 8px 5px 12px;text-decoration:none}
+.gradechip .chev{color:var(--brand-dark)}
+.gradechip:hover{background:var(--surface2)}
+
+/* ---------- темы истории ---------- */
+.svgfig .brd{fill:var(--brand-dark)} .svgfig .cod{fill:var(--coral)}
+.hkind{margin-bottom:6px}
+.hnote{background:var(--mint);border-radius:14px;padding:12px 16px;font-weight:600;margin-top:10px}
+img.hphoto{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:16px;background:#fff}
+figure.bf img.hphoto{max-height:420px;width:auto}
+.hgallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center}
+.hgallery.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hgallery img.hphoto{max-height:220px;width:100%;object-fit:contain}
+.hphotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.hphotos figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px}
+.hphotos img.hphoto{width:100%;height:200px;object-fit:contain;border-radius:12px}
+.hmap{padding:0!important;overflow:hidden!important;cursor:zoom-in;border-radius:16px}
+.hmap svg{display:block;width:100%;height:auto}
+.hzoom{display:inline-block;font-weight:700;color:var(--brand)}
+.mapzoom{position:fixed;inset:0;z-index:80;background:rgba(20,12,10,.92);display:flex;flex-direction:column}
+.mapzoom .mz-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff;font-weight:700}
+.mapzoom .mz-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.mapzoom .mz-in{width:max(1200px,180vw);padding:10px}
+.mapzoom .mz-in .hmap{cursor:default}
+@media (min-width:1300px){.mapzoom .mz-in{width:min(1600px,96vw);margin:0 auto}}
+@media (max-width:900px){.hgallery{grid-template-columns:repeat(2,minmax(0,1fr))}.hphotos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hphotos img.hphoto{height:140px}}
+.step .stepfigs{grid-column:1/-1;min-width:0}
+.step .stepfigs figure.bf:first-child{margin-top:4px}
+@media (max-width:900px){figure.bf .svgfig:not(.hmap){padding:8px}}
+
+/* светлые плашки схем истории: тёмный текст на светлом фоне (читается на любом экране) */
+.svgfig .hl1{fill:#ffe3e1;stroke:#e5383b;stroke-width:2}
+.svgfig .hl2{fill:#ffecd2;stroke:#f08a24;stroke-width:2}
+.svgfig .hl3{fill:#e8eaee;stroke:#8a909a;stroke-width:2}
+@media (prefers-color-scheme:dark){
+  .svgfig .hl1{fill:#4a2023;stroke:#ff6b6b}
+  .svgfig .hl2{fill:#4a3016;stroke:#ffa24c}
+  .svgfig .hl3{fill:#2f3238;stroke:#9aa0aa}
+}
+/* раздел «История»: меньше тёмно-красного */
+body.subj-hist{--brand:#d62839;--brand-dark:#b3261e}
+@media (prefers-color-scheme:dark){body.subj-hist{--brand:#ff5a5f;--brand-ink:#1a0b0b;--brand-dark:#ffb3a8}}
+body.subj-hist .summary{background:var(--mint);color:var(--ink);border:2px solid var(--brand)}
+body.subj-hist .summary h2{color:var(--brand-dark)}
+/* в разделе «История» пока только узбекский и русский */
+body.subj-hist .langbar [data-lang=en]{display:none}
+
+/* кнопка смены предмета в верхней панели телефона */
+.mbar .mb-logo.subjbtn{border:0;background:none;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 6px;margin:-4px 0;border-radius:12px}
+.mbar .mb-logo.subjbtn .chev{color:var(--muted)}
+@media (max-width:900px){.subjmenu{top:64px;left:10px}}
+.mbar .subjbtn .chev{margin-left:0}

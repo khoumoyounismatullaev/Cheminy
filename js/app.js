@@ -55,10 +55,13 @@
     nav += (lockedSt ? '' : '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur)) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[r];
     var back = !isHome() ? '<button type="button" class="backbtn" data-act="back" aria-label="' + __('Назад') + '">' + BACK_IC + '<span>' + __('Назад') + '</span></button>' : '';
+    /* у учителя и администратора логотип открывает выбор предмета (Химия / История) */
+    var logoSide = isStaff() ? subjBtn(C.logoMark(40), __('Химия')) : '<a class="site-logo" href="' + homeHash() + '">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>');
+    var logoTop = isStaff() ? subjBtnTop(C.logoMark(32), __('Химия')) : '<a class="mb-logo" href="' + homeHash() + '">' + C.logoMark(32) + '<b>' + __('Химия') + '</b></a>';
     /* телефон и планшет: верхняя панель (назад, логотип, языки, меню); разделы открываются кнопкой меню */
-    var mbar = '<header class="mbar">' + back + '<a class="mb-logo" href="' + homeHash() + '">' + C.logoMark(32) + '<b>' + __('Химия') + '</b></a>' + langTop() +
+    var mbar = '<header class="mbar">' + back + logoTop + langTop() +
       '<button type="button" class="mb-menu" data-act="menu" aria-label="' + __('Меню') + '" aria-expanded="false">' + MENU_IC + '<span class="cnt" id="menubadge" style="display:none"></span></button></header>';
-    return '<div class="shell">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top"><a class="site-logo" href="' + homeHash() + '">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>') +
+    return '<div class="shell">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top">' + logoSide +
       '<button type="button" class="side-x" data-act="menuClose" aria-label="' + __('Закрыть') + '">×</button></div>' +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>' + langTop() + '</div></aside>' +
       '<main class="main">' + (back ? '<div class="backrow">' + back + '</div>' : '') + (banner || '') + main + '</main></div>' + ribbon();
@@ -88,6 +91,7 @@
     if (p[0] === 'admin' && p[1]) return '#/admin';
     if (p[0] === 'profile' && p[1]) return '#/profile';
     if (p[0] === 'child') return '#/';
+    if (p[0] === 'h') return p[2] ? '#/h/' + p[1] : '#/h';
     return homeHash();
   }
   function goBack() {
@@ -1463,6 +1467,117 @@
   }
 
   /* ---------- маршрутизация ---------- */
+  /* ---------- раздел «История» (для организаторов) ---------- */
+  var H = window.HISTORY, CHEV = '<svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  /* цвет верхней строки браузера на телефоне — под предмет */
+  function themeColor(hist) {
+    var c = hist ? '#b5172b' : '#0b7a69';
+    var m = document.querySelector('meta[name="theme-color"]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+    if (m.content !== c) m.content = c;
+  }
+  function subjBtn(mark, name) { return '<button type="button" class="site-logo subjbtn" data-act="subjMenu" aria-haspopup="menu" title="' + __('Сменить предмет') + '">' + mark + '<span><b>' + name + '</b><small>Cheminy</small></span>' + CHEV + '</button>'; }
+  function subjBtnTop(mark, name) { return '<button type="button" class="mb-logo subjbtn" data-act="subjMenu" aria-haspopup="menu" title="' + __('Сменить предмет') + '">' + mark + '<b>' + name + '</b>' + CHEV + '</button>'; }
+  function subjMenuHtml() {
+    var cur = location.hash.indexOf('#/h') === 0 ? 'hist' : 'chem';
+    var item = function (s, mark, name, sub) {
+      var on = s === cur;
+      return '<button type="button" role="menuitem" class="subjitem' + (on ? ' on' : '') + '" data-act="subj" data-s="' + s + '">' + mark + '<span class="t"><b>' + name + '</b><span>' + (on ? __('вы здесь') : sub) + '</span></span>' +
+        (on ? '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') + '</button>';
+    };
+    return '<div class="subjov" data-act="subjClose"><div class="subjmenu" role="menu"><span class="label">' + __('Предмет') + '</span>' +
+      item('chem', C.logoMark(44), __('Химия'), __('конспекты и тесты')) + item('hist', C.histMark(44), __('История'), __('6–11 классы')) + '</div></div>';
+  }
+  function hTopics(g) { return (window.HTOPICS || []).filter(function (t) { return t.grade === g; }).sort(function (a, b) { return a.n - b.n; }); }
+  function hTopic(g, n) { return hTopics(g).filter(function (t) { return t.n === n; })[0]; }
+  function hTotal(g) { return (H.contents[g] || []).length; }
+  function langTopHist() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
+  function histShell(cur, main, g) {
+    var nav = '<div class="nav-h">' + __('История') + '</div>' + nvl('#/h', __('Классы'), cur).replace('class="nv', 'class="nv' + (g ? ' nv-grades' : ''));
+    if (g) nav += nvl('#/h/' + g, __('Темы'), cur) + nvl('#/h/' + g + '/tests', __('Тесты'), cur);
+    var role = { teacher: __('Учитель'), admin: __('Администратор') }[ME.role];
+    var back = location.hash.replace(/\/$/, '') !== '#/h' ? '<button type="button" class="backbtn" data-act="back" aria-label="' + __('Назад') + '">' + BACK_IC + '<span>' + __('Назад') + '</span></button>' : '';
+    var mbar = '<header class="mbar">' + back + subjBtnTop(C.histMark(32), __('История')) + langTopHist() +
+      '<button type="button" class="mb-menu" data-act="menu" aria-label="' + __('Меню') + '" aria-expanded="false">' + MENU_IC + '</button></header>';
+    return '<div class="shell">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top">' + subjBtn(C.histMark(40), __('История')) +
+      '<button type="button" class="side-x" data-act="menuClose" aria-label="' + __('Закрыть') + '">×</button></div>' +
+      '<nav class="nav">' + nav + '</nav>' +
+      '<div class="side-foot">' + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>' + langTopHist() + '</div></aside>' +
+      '<main class="main">' + (back ? '<div class="backrow">' + back + '</div>' : '') + main + '</main></div>';
+  }
+  function pageHistGrades() {
+    var h = '<span class="label">' + __('Панель организатора') + '</span><h1>' + __('Выберите класс') + '</h1><div class="hgrid">' + H.grades.map(function (g) {
+      var n = hTopics(g).length;
+      return '<a class="hgrade" href="#/h/' + g + '"><b>' + g + '</b><span class="k">' + __('класс') + '</span><span class="n">' + (n ? __('Тем:') + ' ' + n : __('Темы пока не добавлены')) + '</span></a>';
+    }).join('') + '</div>';
+    paint(histShell('#/h', h));
+  }
+  function hHead(g, title) { return '<div class="hhead"><span class="label">' + __('История') + '</span><a class="gradechip" href="#/h" title="' + __('Классы') + '">' + g + ' ' + __('класс') + CHEV + '</a></div><h1>' + title + '</h1>'; }
+  function hEmpty() { return '<div class="card flat" style="border-style:dashed;margin-top:22px">' + __('Для этого класса темы пока не добавлены. Они появятся, когда загрузим учебник.') + '</div>'; }
+  /* Список тем — как у химии */
+  function pageHistTopics(g) {
+    var ts = hTopics(g), tot = hTotal(g), h = hHead(g, __('Список тем'));
+    if (!ts.length) return paint(histShell('#/h/' + g, h + hEmpty(), g));
+    h += '<p class="muted" style="max-width:640px;margin:10px 0 24px">' + __('Темы и тексты берём из учебника') + ' «' + esc(__(H.book[g] || '')) + '». ' + __('Готово тем:') + ' ' + ts.length + ' / ' + tot + '.</p>';
+    h += '<div class="tgrid">' + ts.map(function (t) {
+      return '<a class="tcard" href="#/h/' + g + '/t/' + t.n + '"><span class="num">' + __('ТЕМА') + ' ' + t.n + '</span><h3>' + esc(__(t.title)) + '</h3><p>' + esc(__(t.subtitle)) + '</p><div class="chips"><span class="chip">' + __('теста нет') + '</span></div></a>';
+    }).join('') + '</div>';
+    if (tot > ts.length) h += '<div class="card flat" style="border-style:dashed;margin-bottom:20px">' + __('Темы') + ' ' + (ts.length + 1) + '–' + tot + ' ' + __('появятся здесь по мере готовности.') + '</div>';
+    paint(histShell('#/h/' + g, h, g));
+  }
+  /* Тесты — как у химии; банков вопросов пока нет */
+  function pageHistTests(g) {
+    var ts = hTopics(g), h = hHead(g, __('Тесты')) + '<p class="muted" style="margin:10px 0 24px">' + __('Тесты по темам появятся позже.') + '</p>';
+    if (!ts.length) return paint(histShell('#/h/' + g + '/tests', h + hEmpty(), g));
+    h += '<div class="tgrid">' + ts.map(function (t) {
+      return '<a class="tcard" href="#/h/' + g + '/t/' + t.n + '/test"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + esc(__(t.title)) + '</h3><p>' + __('Банк вопросов готовится') + '</p></a>';
+    }).join('') + '</div>';
+    paint(histShell('#/h/' + g + '/tests', h, g));
+  }
+  var HSECS = [['defs', __('Определения')], ['expl', __('Объяснение')], ['maps', __('Карты')], ['img', __('Изображения')], ['sum', __('Вывод')], ['more', __('Дополнительно')]];
+  function hTabs(g, n, cur) { var b = '#/h/' + g + '/t/' + n; return '<div class="tabs"><a class="' + (cur === 'read' ? 'on' : '') + '" href="' + b + '">' + __('Конспект') + '</a><a class="' + (cur === 'test' ? 'on' : '') + '" href="' + b + '/test">' + __('Тест') + '</a></div>'; }
+  function hFig(f) { return '<figure class="bf' + (f.map ? ' hmapfig' : '') + '">' + f.s + '<figcaption>' + esc(__(f.cap)) + (f.map ? ' <span class="hzoom">' + __('Нажмите, чтобы увеличить') + '</span>' : '') + '</figcaption></figure>'; }
+  function hTopHead(g, t, cur) {
+    return '<a class="crumb link" href="#/h/' + g + '">' + __('← Все темы') + '</a><span class="label">' + __('Тема') + ' ' + t.n + ' · ' + g + ' ' + __('класс') + '</span><h1>' + esc(__(t.title)) + '</h1><p class="muted" style="margin-top:8px">' + esc(__(t.subtitle)) + '</p>' + hTabs(g, t.n, cur);
+  }
+  /* Страница темы — та же разметка, что у химии (pageTopic) */
+  function pageHistTopic(g, n) {
+    var t = hTopic(g, n); if (!t) return go('#/h/' + g);
+    var KIND = { note: __('Для информации'), know: __('Знаете ли вы?'), think: __('Обдумайте') };
+    var h = hTopHead(g, t, 'read') + '<div class="secnav">' + HSECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
+    h += '<section class="sec" id="s-defs"><span class="label">1</span><h2>' + __('Определения') + '</h2><div class="defs">' + t.defs.map(function (d) { return '<div class="def"><span class="dk">' + __('Разберём') + '</span><b>' + __(d.t) + '</b><p>' + __(d.d) + '</p></div>'; }).join('') + '</div></section>';
+    h += '<section class="sec" id="s-expl"><span class="label">2</span><h2>' + __('Объяснение') + '</h2><p class="muted small" style="margin:-4px 0 18px">' + __('Текст учебника по абзацам (местами сокращён), к каждому — карта, схема или иллюстрация.') + ' ' + esc(__(t.pages)) + '</p>' + t.steps.map(function (s, i) {
+      var kind = s.note ? 'note' : s.know ? 'know' : s.think ? 'think' : '';
+      return '<div class="step"><span class="no">' + (i + 1) + '</span><div>' + (kind ? '<span class="chip brand hkind">' + KIND[kind] + '</span>' : '') + '<h3>' + __(s.h) + '</h3><p>' + __(s.p) + '</p>' + (s.note2 ? '<p class="hnote">' + __(s.note2) + '</p>' : '') + '</div><div class="stepfigs">' + (s.figs || []).map(hFig).join('') + '</div></div>';
+    }).join('') + '</section>';
+    h += '<section class="sec" id="s-maps"><span class="label">3</span><h2>' + __('Карты') + '</h2>' + t.maps.map(function (m) { return hFig({ s: m.s, cap: m.cap, map: 1 }); }).join('') + '</section>';
+    h += '<section class="sec" id="s-img"><span class="label">4</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + esc(__(f.cap)) + '</figcaption></figure>'; }).join('') + '</div></section>';
+    h += '<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>' + __('Вывод') + '</h2><ul>' + t.summary.map(function (x) { return '<li>' + __(x) + '</li>'; }).join('') + '</ul></div></section>';
+    h += '<section class="sec" id="s-more"><span class="label">6</span><h2>' + __('Дополнительно') + '</h2>' + t.extra.map(function (x) { var tag = x.ol ? 'ol' : 'ul'; return '<details class="extra"><summary>' + __(x.h) + '</summary><' + tag + ' class="plain">' + x.list.map(function (q) { return '<li>' + __(q) + '</li>'; }).join('') + '</' + tag + '></details>'; }).join('') + '</section>';
+    h += '<div class="done-bar"><div><span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span></div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap"><a class="btn ghost" href="#/h/' + g + '/t/' + n + '/test">' + __('Пройти тест') + '</a></div></div>';
+    h += '<p class="foot-note">' + __('Текст темы по учебнику') + ' «' + esc(__(H.book[g] || '')) + '», ' + esc(__(t.pages)) + '. ' + __('Карты и схемы показывают то же, что написано в тексте.') + '</p>';
+    paint(histShell('#/h/' + g, h, g));
+  }
+  function pageHistTest(g, n) {
+    var t = hTopic(g, n); if (!t) return go('#/h/' + g + '/tests');
+    paint(histShell('#/h/' + g + '/tests', hTopHead(g, t, 'test') + '<div class="card" style="margin-top:6px"><h3>' + __('Тест появится позже') + '</h3><p class="muted" style="margin:6px 0 0">' + __('Сейчас готов конспект темы. Вопросы теста добавим следующим шагом.') + '</p></div>', g));
+  }
+  /* Карта крупно: открывается по нажатию */
+  function mapZoom(svgHtml) {
+    var o = document.createElement('div'); o.className = 'mapzoom';
+    o.innerHTML = '<div class="mz-bar"><span>' + __('Двигайте карту пальцем') + '</span><button type="button" class="btn sm" data-mz="x">' + __('Закрыть') + '</button></div><div class="mz-scroll"><div class="mz-in">' + svgHtml + '</div></div>';
+    o.addEventListener('click', function (e) { if (e.target.closest('[data-mz=x]')) o.remove(); });
+    document.body.appendChild(o);
+  }
+  document.addEventListener('click', function (e) { var m = e.target.closest('.hmapfig .hmap'); if (m) mapZoom(m.outerHTML); });
+  function routeHist(parts) {
+    if (!isStaff()) return go('#/');
+    try { localStorage.setItem('cheminy_subj', 'hist'); } catch (e) {}
+    var g = parseInt(parts[1], 10);
+    if (!g || H.grades.indexOf(g) < 0) return pageHistGrades();
+    if (parts[2] === 'tests') return pageHistTests(g);
+    if (parts[2] === 't' || parts[2] === 'p') { var n = parseInt(parts[3], 10); return parts[4] === 'test' ? pageHistTest(g, n) : pageHistTopic(g, n); }
+    return pageHistTopics(g);
+  }
   function route() {
     quizGuard(); trackNav();
     if (exRun && ME && !/^#\/exam\/[^/]+\/run/.test(location.hash)) { PROCTOR.note('navigate_away', location.hash.slice(0, 60)); location.hash = '#/exam/' + exRun.id + '/run'; return; }
@@ -1480,6 +1595,11 @@
     }
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     var r = ME.role;
+    document.body.classList.toggle('subj-hist', a === 'h' && isStaff());
+    themeColor(a === 'h' && isStaff());
+    if (a === 'h' && I18N.lang === 'en' && isStaff()) { I18N.set('ru'); return; }
+    if (a === 'h') return routeHist(parts);
+    if (!a && isStaff()) { var sv = null; try { sv = localStorage.getItem('cheminy_subj'); } catch (e) {} if (sv === 'hist') return go('#/h'); }
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
     if (a === 'profile') return pageProfile(parts[1] || null);
     if (a === 'child' && r === 'parent') return pageChild(parts[1]);
@@ -1544,6 +1664,14 @@
     go: function (el) { go(el.dataset.h); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
+    subjMenu: function () { menuClose(); var o = document.querySelector('.subjov'); if (o) return o.remove(); document.body.insertAdjacentHTML('beforeend', subjMenuHtml()); var f = document.querySelector('.subjitem'); if (f) f.focus(); },
+    subjClose: function (el, e) { if (e && e.target.closest('.subjmenu')) return; var o = document.querySelector('.subjov'); if (o) o.remove(); },
+    subj: function (el) {
+      var o = document.querySelector('.subjov'); if (o) o.remove();
+      var hist = el.dataset.s === 'hist';
+      try { localStorage.setItem('cheminy_subj', hist ? 'hist' : 'chem'); } catch (e) {}
+      go(hist ? '#/h' : '#/');
+    },
     demoLogin: function (el) { API.loginAs(el.dataset.id).then(function () { return init(true); }).then(function () { go('#/'); }); },
     demoReset: function () { if (confirm(__('Сбросить все данные на этом устройстве?'))) API.resetDemo().then(function () { ME = null; return init(true); }).then(function () { go('#/demo'); }); },
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
@@ -1680,11 +1808,12 @@
     }
   };
 
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { ['.subjov', '.mapzoom'].forEach(function (q) { var o = document.querySelector(q); if (o) o.remove(); }); } });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]'); if (!el || !acts[el.dataset.act]) return;
     if (el.tagName === 'A' && el.dataset.act !== 'demoLogin') e.preventDefault();
     if (el.dataset.act === 'demoLogin') e.preventDefault();
-    acts[el.dataset.act](el);
+    acts[el.dataset.act](el, e);
   });
   document.addEventListener('submit', function (e) {
     var f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
