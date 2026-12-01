@@ -92,7 +92,7 @@
     'Последнее изменение ответов:': ['Javoblar oxirgi marta oʻzgargan:', 'Answers last changed:'],
     'Следить за ответами': ['Javoblarni kuzatish', 'Watch answers'],
     'ответы видны в реальном времени': ['javoblar real vaqtda koʻrinadi', 'answers are visible in real time'],
-    'Нажмите на видео, чтобы включить': ['Yoqish uchun videoni bosing', 'Tap the video to start'],
+    'Нажмите ▶, чтобы включить': ['Yoqish uchun ▶ ni bosing', 'Tap ▶ to start'],
     'Всего за тест': ['Test boʻyicha jami', 'The test is worth'],
     '80 баллов': ['80 ball', '80 points'],
     '35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (31-й 3 балла, 32-й 3, 33-й 4, 34-й 5, 35-й 5). Всего 80 баллов.': [

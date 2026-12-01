@@ -138,7 +138,7 @@
   function ensureBar() {
     if (bar) return bar;
     bar = document.createElement('div'); bar.id = 'musicbar'; bar.className = 'musicbar'; bar.hidden = true;
-    bar.innerHTML = '<div class="mb-yt"><div class="mb-tap"></div><div id="mbplayer"></div></div>' +
+    bar.innerHTML = '<div class="mb-yt"><div id="mbplayer"></div></div>' +
       '<div class="mb-full"><div class="mb-top"><span class="mb-grip" data-drag aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' + EQ +
       '<div class="mb-name" data-drag><small class="mb-lbl"></small><span class="mb-title" id="mbtitle"></span></div><button type="button" class="mb-b mb-hide" data-m="min"></button></div>' +
       '<div class="mb-ctl"><button type="button" class="mb-b mb-pp" data-m="pp"></button><button type="button" class="mb-b" data-m="next">' + IC.next + '</button>' +
@@ -174,7 +174,7 @@
     if (mb) mb.innerHTML = eff === 0 ? IC.mute : IC.vol;
   }
   /* Телефонные браузеры (особенно встроенный браузер Telegram и iPhone) не дают сайту включить звук сам:
-     нужно нажать на само видео YouTube. Если музыка не началась — показываем маленькое видео над панелью. */
+     нужно нажать на само видео YouTube. Если музыка не началась — кладём невидимый плеер поверх кнопки ▶ (видео не показывается). */
   var needTap = false, startT = null;
   function setNeedTap(v) {
     if (needTap === !!v) return; needTap = !!v;
@@ -193,11 +193,10 @@
   function sync() {
     if (!bar) return; bar.hidden = !cur; bar.classList.toggle('locked', locked); bar.classList.toggle('playing', playing);
     bar.classList.toggle('needtap', needTap && !!cur && !locked);
-    var hint = bar.querySelector('.mb-tap'); if (hint) hint.textContent = __('Нажмите на видео, чтобы включить');
     var l = document.getElementById('mblock'); if (l) l.hidden = !locked;
     bar.querySelectorAll('[data-m="pp"],[data-m="next"],[data-m="mute"],.mb-vol').forEach(function (x) { x.disabled = locked; });
     var pp = bar.querySelector('[data-m="pp"]'); if (pp) pp.innerHTML = playing ? IC.pause : IC.play;
-    var t = document.getElementById('mbtitle'); if (t) t.textContent = title || __('Музыка');
+    var t = document.getElementById('mbtitle'); if (t) t.textContent = needTap && cur && !locked ? __('Нажмите ▶, чтобы включить') : (title || __('Музыка'));
     showVol(); if (!bar.hidden) place();
     if (M.onchange) M.onchange();
   }
@@ -216,7 +215,7 @@
         sync();
       };
       var onErr = function () { clearTimeout(startT); needTap = false; M.stop(); M.error(__('Эту ссылку нельзя воспроизвести, попробуйте другую.')); };
-      if (player && player.destroy) { try { player.destroy(); } catch (x) {} ensureBar().querySelector('.mb-yt').innerHTML = '<div class="mb-tap"></div><div id="mbplayer"></div>'; }
+      if (player && player.destroy) { try { player.destroy(); } catch (x) {} ensureBar().querySelector('.mb-yt').innerHTML = '<div id="mbplayer"></div>'; }
       var cfg = { height: '200', width: '356', playerVars: vars, events: { onReady: function (e) {
         e.target.setVolume(vol); if (muted || vol === 0) e.target.mute(); else e.target.unMute();
         grabTitle(); if (title === __('Загрузка…')) title = __('Музыка'); sync();
@@ -227,7 +226,7 @@
     });
     return true;
   };
-  M.stop = function () { clearTimeout(startT); needTap = false; cur = null; playing = false; title = ''; if (player && player.destroy) { try { player.destroy(); } catch (x) {} player = null; } if (bar) bar.querySelector('.mb-yt').innerHTML = '<div class="mb-tap"></div><div id="mbplayer"></div>'; sync(); };
+  M.stop = function () { clearTimeout(startT); needTap = false; cur = null; playing = false; title = ''; if (player && player.destroy) { try { player.destroy(); } catch (x) {} player = null; } if (bar) bar.querySelector('.mb-yt').innerHTML = '<div id="mbplayer"></div>'; sync(); };
   M.lock = function (on) { if (locked !== !!on) { locked = !!on; sync(); } };
   M.isLocked = function () { return locked; };
   M.title = function () { return title; };
