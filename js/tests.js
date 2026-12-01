@@ -35,7 +35,7 @@ window.TESTS = (function () {
   X.norm = function (s, loose) {
     s = String(s == null ? '' : s).toLowerCase().replace(/ё/g, __('е'));
     /* история: апострофы узбекской латиницы, дефисы, кавычки и слова «г.»/«год» не важны */
-    if (loose) s = s.replace(/[ʻʼ‘’`´'"«»„“”-]/g, '').replace(/(\d)\s*(-?yil(da|i)?|-?й|г\.?|года?|году)$/, '$1').replace(/^(в|в\s)\s*(?=\d)/, '');
+    if (loose) s = s.replace(/[ʻʼ‘’`´'"«»„“”−–—-]/g, '').replace(/(\d)\s*(-?yil(da|i)?|-?й|г\.?|года?|году)$/, '$1').replace(/^(в|в\s)\s*(?=\d)/, '');
     s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, function (m) { return '^' + m.split('').map(function (c) { return SUP[c]; }).join(''); });
     s = s.replace(/[₀-₉]/g, function (c) { return SUB[c]; });
     s = s.replace(/[−–—]/g, '-').replace(/[×·х]/g, '*').replace(/,/g, '.').replace(/\s+/g, '').replace(/[«»"'.;:]+$/g, '');
