@@ -680,19 +680,6 @@ body:has(.musicbar:not([hidden]):not(.min)) .main{padding-bottom:130px}
 .gfaq>summary:after{margin-left:auto}
 .gfaq .gnum{width:28px;height:28px;font-size:13px}
 .faq.gfaq>div{max-width:none;color:inherit;line-height:1.5}
-/* цитаты: Коран и Руми */
-.quotecard{margin-top:0;background:linear-gradient(160deg,color-mix(in srgb,var(--mint) 70%,var(--surface)),var(--surface) 70%)}
-.qc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.qc-top .label{margin:0}
-.qc-nav{display:flex;align-items:center;gap:6px;flex:none}.qc-nav .btn{min-width:36px;padding:6px 10px;font-size:18px;line-height:1}
-.qc-ar{font-family:'Amiri','Noto Naskh Arabic','Scheherazade New','Traditional Arabic',serif;font-size:clamp(24px,4.2vw,32px);line-height:1.9;text-align:center;margin:10px 0 6px;color:var(--brand-dark)}
-.qc-tr{margin:0 0 4px;font-size:16px}
-.qc-ref{margin:0 0 12px;color:var(--muted);font-size:13px;font-weight:700}
-.qc-rumi{border-top:1px dashed var(--line);padding-top:12px;margin-top:4px}
-.qc-fa{font-family:'Amiri','Noto Naskh Arabic',serif;font-size:clamp(19px,3.2vw,23px);line-height:1.9;margin-bottom:8px}
-.qc-bayt{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;text-align:center}
-@media (max-width:560px){.qc-bayt{grid-template-columns:1fr;gap:0;margin-bottom:6px}}
-.qc-lesson{margin:6px 0 0;padding:10px 14px;border-radius:12px;background:var(--surface2);font-weight:600;font-size:15px}
-.qc-note{margin:8px 0 0;color:var(--muted);font-size:12px}
 /* профиль: каждый раздел — отдельная карточка, раскрывается на месте */
 .pcard{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .prof-head+.pcard{margin-top:20px}
@@ -712,7 +699,6 @@ body:has(.musicbar:not([hidden]):not(.min)) .main{padding-bottom:130px}
 .pc-body .card{box-shadow:none;background:var(--bg);margin-top:12px}
 .pc-body .avpick{margin-top:0}
 .pc-body .avopt{padding:4px 16px 4px 4px;font-size:14px;min-height:50px}
-.pcard[data-k="quote"]{background:linear-gradient(160deg,color-mix(in srgb,var(--mint) 60%,var(--surface)),var(--surface) 60%)}
 @media (max-width:560px){.pcard>summary{padding:10px 12px;gap:12px}.ps-ic{width:36px;height:36px}.pc-body{padding:12px 14px 16px}}
 /* родитель: карточка ребёнка на главной */
 .kidcard{display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit;margin-bottom:14px;transition:border-color .15s,transform .15s}

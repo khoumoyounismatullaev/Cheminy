@@ -247,7 +247,6 @@
     var passCard = __('<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>');
     var onlineCard = __('<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"') + (ME.hide_online ? '' : ' checked') + __('> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>');
     var ps = phoneState(ME), hasPhone = ME.role === 'student' || ME.role === 'teacher' || ME.role === 'parent';
-    var q = window.QUOTES && QUOTES.length ? QUOTES[quoteToday()] : null;
     var secs = [
       { k: 'avatar', ic: PS_IC.avatar, t: __('Аватар'), st: curAv ? curAv.label : '', inner: avInner },
       { k: 'data', ic: PS_IC.data, t: __('Мои данные'), st: pend ? __('запрос отправлен') : nm(ME), inner: cardInner(dataCard) },
@@ -258,8 +257,7 @@
       { k: 'music', ic: PS_IC.music, t: __('Музыка'), st: musicState(), inner: cardInner(musicCard()), id: 'musiccard' },
       { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
     ].filter(Boolean);
-    var qsec = q ? { k: 'quote', ic: PS_IC.quote, t: __('Мысль дня об учёбе: Коран и Руми'), st: q.tr.replace(/[«»“”"]/g, ''), inner: quoteCard(), id: 'quotecard' } : null;
-    h += (qsec ? [qsec] : []).concat(secs).map(pcard).join('');
+    h += secs.map(pcard).join('');
     h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
     paint(shell('#/profile', h));
     if (focus) { var fc = document.querySelector('.pcard[data-k="' + focus + '"]'); if (fc) fc.scrollIntoView({ block: 'start' }); }
@@ -275,7 +273,7 @@
     return { avatar: i('<circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/>'), data: i('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.5 1.6-2.2 2.7-2.2s2.1.7 2.7 2.2M14 10h4M14 14h3"/>'),
       phone: i('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'), pass: i('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>'),
       online: i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'), music: i('<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'),
-      contact: i('<path d="M4 6.5h16v10H9l-5 4z"/>'), quote: i('<path d="M5 5.5h14v11h-5l-3 3v-3H5z"/><path d="M9 9.5h6M9 12.5h4"/>') };
+      contact: i('<path d="M4 6.5h16v10H9l-5 4z"/>') };
   })();
   var PS_ARR = '<svg class="ps-arr" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   /* из готовой карточки берём содержимое без рамки и заголовка: заголовок уже есть в строке раздела */
@@ -286,21 +284,6 @@
   }
   function musicState() { return MUSIC.isPlaying() ? __('играет') : MUSIC.isOn() ? __('на паузе') : ME.music_url ? __('ссылка сохранена') : __('выключена'); }
 
-  /* цитаты: аят на арабском, строки Руми на персидском, перевод на языке сайта (js/quotes.js) */
-  var quoteIdx = null;
-  function quoteToday() { return Math.floor(Date.now() / 864e5) % QUOTES.length; }   /* каждый день новая */
-  function quoteCard() {
-    if (!window.QUOTES || !QUOTES.length) return '';
-    if (quoteIdx == null) quoteIdx = quoteToday();
-    var x = QUOTES[quoteIdx], n = QUOTES.length;
-    return '<div class="qc-top"><span class="label">' + __('Аят и толкование Руми') + '</span><span class="qc-nav">' +
-      '<button type="button" class="btn sm ghost" data-act="quoteGo" data-d="-1" aria-label="' + __('Назад') + '">‹</button><span class="muted small">' + (quoteIdx + 1) + ' / ' + n + '</span>' +
-      '<button type="button" class="btn sm ghost" data-act="quoteGo" data-d="1" aria-label="' + __('Дальше →') + '">›</button></span></div>' +
-      '<p class="qc-ar" lang="ar" dir="rtl">' + esc(x.ar) + '</p><p class="qc-tr">' + esc(x.tr) + '</p><p class="qc-ref">' + esc(x.ref) + '</p>' +
-      '<div class="qc-rumi"><div class="qc-fa" lang="fa" dir="rtl">' + x.fa.reduce(function (acc, line, i) { return acc + (i % 2 ? '<span>' + esc(line) + '</span></div>' : '<div class="qc-bayt"><span>' + esc(line) + '</span>'); }, '') + '</div>' +
-      '<p class="qc-tr">' + esc(x.rumi) + '</p><p class="qc-ref">' + esc(x.rumiRef) + '</p></div>' +
-      '<p class="qc-lesson">' + esc(x.lesson) + '</p><p class="qc-note">' + __('Переводы смысловые. Персидский текст сверен с изданием «Маснави» на ganjoor.net.') + '</p>';
-  }
   function phoneCard() {
     var ps = phoneState(ME);
     return '<div class="card" style="margin-top:18px"><h3>' + __('Телефон') + '</h3>' +
@@ -1681,10 +1664,6 @@
     back: goBack,
     menu: function () { if (document.body.classList.contains('menu-open')) menuClose(); else menuOpen(); },
     menuClose: menuClose,
-    quoteGo: function (el) {
-      var n = QUOTES.length; quoteIdx = ((quoteIdx || 0) + parseInt(el.dataset.d, 10) + n) % n;
-      var c = document.getElementById('quotecard'); if (c) c.innerHTML = quoteCard();
-    },
     setTheme: function (el) { THEME.set(el.dataset.v); profOpen.theme = true; route(); },
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast(__('Аватар изменён')); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },

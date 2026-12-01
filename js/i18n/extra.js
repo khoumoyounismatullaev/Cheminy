@@ -45,8 +45,6 @@
       'Farzandingizning mavzulari, testlari, imtihonlari va kalendarini koʻrish uchun uning kartasini bosing. Quyida — farzandingizga oʻqishda qanday yordam berish haqida.',
       'Tap your child’s card to see their topics, tests, exams and calendar. Below — how to help your child learn.'],
     /* разделы профиля */
-    'Аят и толкование Руми': ['Oyat va Rumiy talqini', 'The verse and Rumi’s reading'],
-    'Мысль дня об учёбе: Коран и Руми': ['Kun fikri: Qurʼon va Rumiy ilm haqida', 'Thought of the day: the Qur’an and Rumi on learning'],
     'запрос отправлен': ['soʻrov yuborildi', 'request sent'],
     'ждём подтверждения': ['tasdiqlash kutilmoqda', 'waiting for confirmation'],
     'не добавлен': ['qoʻshilmagan', 'not added'],
@@ -62,10 +60,6 @@
     'Инструкция по сайту: что есть в каждом разделе и как им пользоваться. Нажмите на вопрос, чтобы увидеть ответ.': [
       'Sayt boʻyicha qoʻllanma: har bir boʻlimda nima bor va undan qanday foydalanish. Javobni koʻrish uchun savolni bosing.',
       'A guide to the site: what each section has and how to use it. Tap a question to see the answer.'],
-    'Знание и учёба: Коран и Руми': ['Ilm va oʻqish: Qurʼon va Rumiy', 'Knowledge and learning: the Qur’an and Rumi'],
-    'Переводы смысловые. Персидский текст сверен с изданием «Маснави» на ganjoor.net.': [
-      'Tarjimalar maʼnoviy. Forscha matn ganjoor.net saytidagi «Masnaviy» nashri bilan solishtirilgan.',
-      'Translations give the meaning. The Persian text was checked against the Masnavi edition on ganjoor.net.'],
     /* музыкальный плеер */
     'Показать плеер': ['Pleyerni koʻrsatish', 'Show the player'],
     'Открытые вопросы стоят по-разному: 31-й 3 балла, 32-й 3 балла, 33-й 4 балла, 34-й 5 баллов, 35-й 5 баллов. В них несколько пунктов: полный балл за все верные пункты, за часть пунктов часть балла.': [
