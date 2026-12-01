@@ -138,7 +138,7 @@
   function ensureBar() {
     if (bar) return bar;
     bar = document.createElement('div'); bar.id = 'musicbar'; bar.className = 'musicbar'; bar.hidden = true;
-    bar.innerHTML = '<div class="mb-yt"><div id="mbplayer"></div></div>' +
+    bar.innerHTML = '<div class="mb-yt"><div class="mb-tap"></div><div id="mbplayer"></div></div>' +
       '<div class="mb-full"><div class="mb-top"><span class="mb-grip" data-drag aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' + EQ +
       '<div class="mb-name" data-drag><small class="mb-lbl"></small><span class="mb-title" id="mbtitle"></span></div><button type="button" class="mb-b mb-hide" data-m="min"></button></div>' +
       '<div class="mb-ctl"><button type="button" class="mb-b mb-pp" data-m="pp"></button><button type="button" class="mb-b" data-m="next">' + IC.next + '</button>' +
@@ -152,7 +152,7 @@
       if (k === 'min') { pos.min = true; store(); place(); return; }
       if (k === 'open') { pos.min = false; store(); place(); return; }
       if (locked || !player) return;
-      if (k === 'pp') { playing ? player.pauseVideo() : player.playVideo(); }
+      if (k === 'pp') { if (playing) player.pauseVideo(); else { player.playVideo(); checkStart(1600); } }
       if (k === 'next') { try { player.nextVideo(); } catch (x) {} }
       if (k === 'mute') { setVol(muted || vol === 0 ? Math.max(vol, 30) : vol, !(muted || vol === 0)); }
     });
@@ -173,8 +173,27 @@
     if (pc) pc.textContent = eff + '%';
     if (mb) mb.innerHTML = eff === 0 ? IC.mute : IC.vol;
   }
+  /* Телефонные браузеры (особенно встроенный браузер Telegram и iPhone) не дают сайту включить звук сам:
+     нужно нажать на само видео YouTube. Если музыка не началась — показываем маленькое видео над панелью. */
+  var needTap = false, startT = null;
+  function setNeedTap(v) {
+    if (needTap === !!v) return; needTap = !!v;
+    if (needTap && pos.min) { pos.min = false; store(); }
+    sync();
+  }
+  function checkStart(ms) {
+    clearTimeout(startT);
+    startT = setTimeout(function () {
+      if (!player || !cur || locked) return;
+      var st = -1; try { st = player.getPlayerState(); } catch (x) {}
+      if (st !== 1 && st !== 3) setNeedTap(true);
+    }, ms);
+  }
+  function grabTitle() { try { var t = player.getVideoData().title; if (t) title = t; } catch (x) {} }
   function sync() {
     if (!bar) return; bar.hidden = !cur; bar.classList.toggle('locked', locked); bar.classList.toggle('playing', playing);
+    bar.classList.toggle('needtap', needTap && !!cur && !locked);
+    var hint = bar.querySelector('.mb-tap'); if (hint) hint.textContent = __('Нажмите на видео, чтобы включить');
     var l = document.getElementById('mblock'); if (l) l.hidden = !locked;
     bar.querySelectorAll('[data-m="pp"],[data-m="next"],[data-m="mute"],.mb-vol').forEach(function (x) { x.disabled = locked; });
     var pp = bar.querySelector('[data-m="pp"]'); if (pp) pp.innerHTML = playing ? IC.pause : IC.play;
@@ -190,16 +209,25 @@
     ensureBar(); if (!cur) { pos.bx = 1; pos.min = false; } cur = p; title = __('Загрузка…'); sync();
     loadApi(function () {
       var vars = { autoplay: 1, playsinline: 1, rel: 0 };
-      var onState = function (e) { playing = e.data === 1; if (e.data === 1 || e.data === 2) { try { title = player.getVideoData().title || __('Музыка'); } catch (x) {} } sync(); };
-      var onErr = function () { M.stop(); M.error(__('Эту ссылку нельзя воспроизвести, попробуйте другую.')); };
-      if (player && player.destroy) { try { player.destroy(); } catch (x) {} ensureBar().querySelector('.mb-yt').innerHTML = '<div id="mbplayer"></div>'; }
-      var cfg = { height: '90', width: '160', playerVars: vars, events: { onReady: function (e) { e.target.setVolume(vol); if (muted || vol === 0) e.target.mute(); else e.target.unMute(); e.target.playVideo(); }, onStateChange: onState, onError: onErr } };
+      var onState = function (e) {
+        playing = e.data === 1; if (playing) { clearTimeout(startT); needTap = false; }
+        if (e.data === 1 || e.data === 2 || title === __('Загрузка…')) grabTitle();
+        if (e.data === 1 || e.data === 2) title = title === __('Загрузка…') ? __('Музыка') : title;
+        sync();
+      };
+      var onErr = function () { clearTimeout(startT); needTap = false; M.stop(); M.error(__('Эту ссылку нельзя воспроизвести, попробуйте другую.')); };
+      if (player && player.destroy) { try { player.destroy(); } catch (x) {} ensureBar().querySelector('.mb-yt').innerHTML = '<div class="mb-tap"></div><div id="mbplayer"></div>'; }
+      var cfg = { height: '200', width: '356', playerVars: vars, events: { onReady: function (e) {
+        e.target.setVolume(vol); if (muted || vol === 0) e.target.mute(); else e.target.unMute();
+        grabTitle(); if (title === __('Загрузка…')) title = __('Музыка'); sync();
+        e.target.playVideo(); checkStart(2500);
+      }, onStateChange: onState, onError: onErr } };
       if (p.list) { vars.listType = 'playlist'; vars.list = p.list; if (p.id) cfg.videoId = p.id; } else { cfg.videoId = p.id; vars.loop = 1; vars.playlist = p.id; }
       player = new YT.Player('mbplayer', cfg);
     });
     return true;
   };
-  M.stop = function () { cur = null; playing = false; title = ''; if (player && player.destroy) { try { player.destroy(); } catch (x) {} player = null; } if (bar) bar.querySelector('.mb-yt').innerHTML = '<div id="mbplayer"></div>'; sync(); };
+  M.stop = function () { clearTimeout(startT); needTap = false; cur = null; playing = false; title = ''; if (player && player.destroy) { try { player.destroy(); } catch (x) {} player = null; } if (bar) bar.querySelector('.mb-yt').innerHTML = '<div class="mb-tap"></div><div id="mbplayer"></div>'; sync(); };
   M.lock = function (on) { if (locked !== !!on) { locked = !!on; sync(); } };
   M.isLocked = function () { return locked; };
   M.title = function () { return title; };

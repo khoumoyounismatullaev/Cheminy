@@ -285,7 +285,7 @@ html{touch-action:manipulation}
   .nv{padding:12px 14px;font-size:16px}
   .main{padding:18px 16px 96px;max-width:none}
   .cols{grid-template-columns:1fr}
-  .calwrap{grid-template-columns:1fr}
+  .calwrap{grid-template-columns:minmax(0,1fr)}
   .demo-ribbon{left:12px;right:12px;justify-content:space-between}
   input,select,textarea{font-size:16px}
   .sec,.rq{scroll-margin-top:76px}
@@ -428,7 +428,7 @@ textarea{resize:vertical;line-height:1.5}
 .calwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:18px;align-items:start}
 .calleft{display:grid;gap:18px;min-width:0}.calleft>.card+.card{margin-top:0}
 .dayside{position:sticky;top:12px}
-@media (max-width:1000px){.calwrap{grid-template-columns:1fr}.dayside{position:static}}
+@media (max-width:1000px){.calwrap{grid-template-columns:minmax(0,1fr)}.dayside{position:static}}
 /* часы */
 .clockcard{text-align:center;background:linear-gradient(120deg,#0a6f5f 0%,#118a74 55%,#4fb99a 100%);color:#fff;border:0}
 .clk{font-family:var(--mono);font-weight:500;font-size:clamp(44px,9vw,72px);line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums}
@@ -461,7 +461,9 @@ textarea{resize:vertical;line-height:1.5}
 .mini{padding:12px}.mini .mname{display:block;margin-bottom:6px}.mini.curm{border:2px solid var(--brand)}
 .mini .calgrid{gap:3px}.mini .cd-day{min-height:0;border-radius:8px;font-size:12px;border-width:1px}.mini .dow{font-size:10px}.mini .cd-day .dot{width:5px;height:5px;margin-left:-2.5px;bottom:2px}
 .calhead{display:flex;align-items:center;gap:8px;margin-bottom:12px}.calhead b{flex:1;text-align:center}
-.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calgrid>*{min-width:0}
+.calwrap>*,.calleft>*{min-width:0}
 .dow{text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:4px 0}
 .cd-day{position:relative;aspect-ratio:1;min-height:40px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-weight:700;cursor:pointer;color:var(--ink)}
 .cd-day.today{border-color:var(--brand);color:var(--brand-dark)}
@@ -490,7 +492,14 @@ textarea{resize:vertical;line-height:1.5}
 .musicbar:not(.min) .mb-grip,.musicbar:not(.min) .mb-name{cursor:grab}
 @media (max-width:599px){.musicbar:not(.min) .mb-grip{display:none}.musicbar:not(.min) .mb-name{cursor:default}}
 @media (prefers-color-scheme:dark){.musicbar{--mb1:#11594e;--mb2:#1b7a68;--mbt:#eafaf5}}
-.mb-yt{position:absolute;width:160px;height:90px;left:-9999px;top:0;overflow:hidden}
+.mb-yt{position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden}
+.mb-yt iframe{display:block;width:100%!important;height:100%!important;border:0}
+.mb-tap{display:none}
+/* браузер не дал включить звук: видео видно над панелью, по нему нужно нажать один раз */
+.musicbar.needtap .mb-yt{position:absolute;left:12px;right:auto;bottom:calc(100% + 10px);width:min(300px,calc(100vw - 48px));height:auto;opacity:1;pointer-events:auto;z-index:3;
+  background:#000;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.musicbar.needtap .mb-yt #mbplayer,.musicbar.needtap .mb-yt iframe{width:100%!important;height:auto!important;aspect-ratio:16/9}
+.musicbar.needtap .mb-tap{display:block;background:var(--brand);color:var(--brand-ink);font-size:13px;font-weight:700;padding:7px 12px;text-align:center}
 .mb-full{background:linear-gradient(135deg,var(--mb1),var(--mb2));border-radius:16px;padding:7px 10px 8px;box-shadow:0 8px 22px rgba(7,60,52,.3)}
 .mb-top{display:flex;align-items:center;gap:8px}
 .mb-grip{flex:none;display:grid;grid-template-columns:repeat(2,3px);gap:3px;padding:6px 3px;cursor:grab}
@@ -856,3 +865,15 @@ body.subj-hist .langbar [data-lang=en]{display:none}
 .mbar .mb-logo.subjbtn .chev{color:var(--muted)}
 @media (max-width:900px){.subjmenu{top:64px;left:10px}}
 .mbar .subjbtn .chev{margin-left:0}
+
+/* календарь на узком телефоне: всё помещается по ширине и стоит по центру */
+@media (max-width:420px){
+  .calmonth,.clockcard{padding:14px}
+  .calmonth .calhead{gap:4px}
+  .calarr{min-width:36px;width:36px;padding:0}
+  .caltoday{padding:6px 7px;font-size:13px}
+  .mpick{font-size:15px;padding:8px 4px}
+  .mpick span{font-size:11px}
+  .calgrid{gap:4px}
+  .calmonth .cd-day{min-height:42px;font-size:15px;border-radius:10px}
+}
