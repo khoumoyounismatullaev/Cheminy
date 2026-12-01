@@ -45,7 +45,7 @@
         for (var k = i; k < Math.min(i + cols, items.length); k++) {
           var x = 12 + (k - i) * (cw + gap), it = items[k], ls = it[1] ? wrap(it[1], 34) : [];
           s += box(x, y, cw, hmax, 'sf2', 12) + '<rect x="' + F(x) + '" y="' + F(y) + '" width="6" height="' + hmax + '" rx="3" class="br"/>';
-          s += (cols > 1 ? T(x + cw / 2 + 3, y + 25, it[0], { s: 17, b: 1, c: 'brd' }) : T(x + 16, y + 25, it[0], { s: 17.5, b: 1, a: 'start', c: 'brd' })) + ls.map(function (l, q) { return T(x + 16, y + 46 + q * 19, l, { s: 15, a: 'start' }); }).join('');
+          s += (cols > 1 ? T(x + cw / 2 + 3, y + 25, it[0], { s: Math.min(17, (cw - 14) / (tr(it[0]).length * .6)), b: 1, c: 'brd' }) : T(x + 16, y + 25, it[0], { s: 17.5, b: 1, a: 'start', c: 'brd' })) + ls.map(function (l, q) { return T(x + 16, y + 46 + q * 19, l, { s: 15, a: 'start' }); }).join('');
         }
         y += hmax + 10;
       }
