@@ -76,7 +76,7 @@ input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0
 select{width:auto;min-height:40px;padding:8px 12px}
 .row{display:flex;gap:14px;flex-wrap:wrap}.row>*{flex:1 1 200px}
 .notice{border-radius:14px;padding:12px 16px;margin-bottom:16px;font-weight:600;font-size:15px}
-.notice.err{background:var(--bad-bg);color:var(--bad)}.notice.ok{background:var(--good-bg);color:var(--good)}.notice.info{background:var(--mint);color:var(--brand-dark)}
+.notice.err{background:var(--bad-bg);color:var(--bad)}.notice.warn{background:#fbf0c9;color:#6b4e00}.notice.ok{background:var(--good-bg);color:var(--good)}.notice.info{background:var(--mint);color:var(--brand-dark)}
 
 /* auth */
 .auth-wrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
@@ -380,6 +380,15 @@ a.me:hover{background:var(--surface2)}
 .sq.done{background:var(--mint);border-color:var(--brand);color:var(--brand-dark)}
 .sq.cur{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .sq.sep{margin-left:12px}
+/* сетка номеров в разборе: 10 колонок на любом экране, квадраты сжимаются на узком телефоне */
+.resqs{display:flex;flex-direction:column;gap:12px;margin-bottom:12px;max-width:470px}
+.sqg{display:flex;flex-direction:column;gap:6px}
+.sqgl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sqgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.sqgrid .sq{width:auto;height:auto;aspect-ratio:1;min-width:0;padding:0;font-size:15px}
+.lgi{white-space:nowrap;margin-right:10px}
+@media (max-width:480px){.rsh{flex-direction:column;align-items:stretch;gap:10px}.rsh .tabs{display:flex}.rsh .tabs a{flex:1;text-align:center;white-space:nowrap}
+.resqs{max-width:none}.sqgrid{gap:5px}.sqgrid .sq{border-radius:8px;font-size:13px}}
 .quiz{max-width:760px}
 .opt{display:flex;gap:12px;align-items:flex-start}
 .opt .ol,.ro .ol{flex:none;width:26px;height:26px;border-radius:8px;background:var(--surface2);display:grid;place-items:center;font-size:13px;font-weight:800}
@@ -656,6 +665,11 @@ body:has(.musicbar:not([hidden]):not(.min)) .main{padding-bottom:130px}
 /* «Информация»: разделы инструкции */
 .helpsec h2{font-size:20px;margin-bottom:4px}
 .helpsec+.helpsec{margin-top:14px}
+/* «Как правильно учиться» в «Информации» */
+.gfaq>summary{display:flex;align-items:center;gap:12px}
+.gfaq>summary:after{margin-left:auto}
+.gfaq .gnum{width:28px;height:28px;font-size:13px}
+.faq.gfaq>div{max-width:none;color:inherit;line-height:1.5}
 /* цитаты: Коран и Руми */
 .quotecard{margin-top:0;background:linear-gradient(160deg,color-mix(in srgb,var(--mint) 70%,var(--surface)),var(--surface) 70%)}
 .qc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.qc-top .label{margin:0}
@@ -696,3 +710,35 @@ body:has(.musicbar:not([hidden]):not(.min)) .main{padding-bottom:130px}
 .kc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.kc-main b{font-size:19px}
 .kidcard .btn{flex:none}
 @media (max-width:560px){.kidcard{flex-wrap:wrap}.kidcard .btn{width:100%}}
+
+/* ---------- онлайн-наблюдение за ответами на экзамене ---------- */
+@keyframes ansflash{0%{box-shadow:0 0 0 3px var(--brand);transform:scale(1.06)}100%{box-shadow:0 0 0 0 transparent;transform:none}}
+.flash{animation:ansflash 1.6s ease-out}
+.watwho{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
+.watwho img,.watwho .av{border-radius:50%}
+.wgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+.wcell{border:1.5px solid var(--line);border-radius:12px;background:var(--surface);text-align:center;padding:6px 0 8px;min-width:0}
+.wcell span{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+.wcell b{display:block;font-size:22px;line-height:1.1;margin-top:2px}
+.wcell.emp b{color:var(--muted);font-weight:500}
+.wcell.has{background:var(--mint);border-color:var(--brand);color:var(--brand-dark)}
+.wcell.ok,.wopen.ok{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+.wcell.no,.wopen.no{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.wopen{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px;background:var(--surface)}
+.wopen>div{font-size:17px;font-weight:600;margin-top:2px;word-break:break-word}
+.wopen.has{border-color:var(--brand)}
+.amx{width:auto;min-width:0}
+.amx th,.amx td{text-align:center;padding:6px 4px;white-space:nowrap}
+.amx td.nm{padding-right:18px}
+.amx th:first-child,.amx td.nm{text-align:left;padding-left:10px;position:sticky;left:0;background:var(--surface);z-index:1}
+.amx td.c{width:30px;font-weight:800}
+.amx td.o{max-width:150px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.amx td.ok{background:var(--good-bg);color:var(--good)}
+.amx td.no{background:var(--bad-bg);color:var(--bad)}
+.amx td.emp{color:var(--muted)}
+.livekid{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+@media (max-width:640px){.wgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.livekid{flex-direction:column;align-items:stretch}.livekid .btn{text-align:center}}
+@media (prefers-color-scheme:dark){.notice.warn{background:#3d3416;color:#f0cf6a}}
+.monstats.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:480px){.monstats.w3 .card{padding:10px}.monstats.w3 .big{font-size:21px}}
+.monstats>.card{margin:0}

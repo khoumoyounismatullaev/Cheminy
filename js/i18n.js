@@ -48,6 +48,9 @@
   I.data = function (fn, key) { if (key) { lazy[key] = { fn: fn, lang: lang }; fn(); return; } builders.push(fn); fn(); };
   I.need = function (key) { var x = lazy[key]; if (x && x.lang !== lang) { x.lang = lang; try { x.fn(); } catch (e) { if (window.console) console.error(e); } } };
   I.on = function (fn) { listeners.push(fn); };
+  /* выполнить fn так, будто выбран язык l (язык сайта не меняется): нужно, чтобы узнать, на каком языке сохранён старый тест */
+  I.inLang = function (l, fn) { var pl = lang, pc = cache; lang = l; cache = caches[l] || (caches[l] = {}); try { return fn(); } finally { lang = pl; cache = pc; } };
+  I.lazyFn = function (key) { return lazy[key] ? lazy[key].fn : null; };
   function marks() {
     document.documentElement.lang = lang;
     document.title = __('Химия') + ' · Cheminy';

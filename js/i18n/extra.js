@@ -68,6 +68,35 @@
       'Translations give the meaning. The Persian text was checked against the Masnavi edition on ganjoor.net.'],
     /* музыкальный плеер */
     'Показать плеер': ['Pleyerni koʻrsatish', 'Show the player'],
+    'Открытые вопросы стоят по-разному: 31-й 3 балла, 32-й 3 балла, 33-й 4 балла, 34-й 5 баллов, 35-й 5 баллов. В них несколько пунктов: полный балл за все верные пункты, за часть пунктов часть балла.': [
+      'Ochiq savollar har xil baholanadi: 31-savol 3 ball, 32-savol 3 ball, 33-savol 4 ball, 34-savol 5 ball, 35-savol 5 ball. Ularda bir nechta band bor: hamma band toʻgʻri boʻlsa toʻliq ball, bir qismi toʻgʻri boʻlsa ballning bir qismi beriladi.',
+      'Open questions are worth different points: question 31 gives 3 points, 32 gives 3, 33 gives 4, 34 gives 5 and 35 gives 5. Each has several parts: all parts correct give the full points, some parts give part of them.'],
+    'Вопросы, на которые вы не ответили, не показываются в разборе:': ['Siz javob bermagan savollar tahlilda koʻrsatilmaydi:', 'Questions you did not answer are not shown in the review:'],
+    'Вопросы, на которые ученик не ответил, не показываются в разборе:': ['Oʻquvchi javob bermagan savollar tahlilda koʻrsatilmaydi:', 'Questions the student did not answer are not shown in the review:'],
+    /* онлайн-наблюдение за ответами на экзамене */
+    'Ответы сохраняются на этом устройстве. По окончании времени экзамен сдаётся сам. Выходить из полного экрана и переключаться нельзя. Учитель, администратор и ваши родители видят ваши ответы в реальном времени.': [
+      'Javoblar shu qurilmada saqlanadi. Vaqt tugagach, imtihon oʻzi topshiriladi. Toʻliq ekrandan chiqish va boshqa oynaga oʻtish mumkin emas. Oʻqituvchi, administrator va ota-onangiz javoblaringizni real vaqtda koʻradi.',
+      'Answers are saved on this device. When time runs out, the exam is submitted automatically. Leaving full screen or switching away is not allowed. The teacher, the administrator and your parents see your answers in real time.'],
+    'Ответы учеников в реальном времени': ['Oʻquvchilar javoblari real vaqtda', 'Students’ answers in real time'],
+    'Зелёный — верно, красный — неверно по ключу. Нажмите на имя, чтобы открыть ответы ученика.': ['Yashil — kalit boʻyicha toʻgʻri, qizil — notoʻgʻri. Oʻquvchi javoblarini ochish uchun ismini bosing.', 'Green is correct, red is wrong according to the key. Click a name to open that student’s answers.'],
+    'Сдал(а) экзамен': ['Imtihonni topshirdi', 'Submitted the exam'],
+    'Работа завершена учителем': ['Ish oʻqituvchi tomonidan yakunlandi', 'Ended by the teacher'],
+    'Пишет сейчас': ['Hozir yozmoqda', 'Writing now'],
+    'Не в сети': ['Tarmoqda emas', 'Offline'],
+    'Наблюдение за экзаменом': ['Imtihonni kuzatish', 'Watching the exam'],
+    'Ответы на экзамене': ['Imtihondagi javoblar', 'Exam answers'],
+    'Вы видите ответы ребёнка в реальном времени: страница обновляется сама. Верные ответы и баллы будут видны после того, как учитель опубликует результаты.': [
+      'Farzandingiz javoblarini real vaqtda koʻryapsiz: sahifa oʻzi yangilanadi. Toʻgʻri javoblar va ballar oʻqituvchi natijalarni eʼlon qilgandan keyin koʻrinadi.',
+      'You see your child’s answers in real time: the page updates by itself. Correct answers and points will be visible after the teacher publishes the results.'],
+    'пока нет ответа': ['hozircha javob yoʻq', 'no answer yet'],
+    'Последнее изменение ответов:': ['Javoblar oxirgi marta oʻzgargan:', 'Answers last changed:'],
+    'Следить за ответами': ['Javoblarni kuzatish', 'Watch answers'],
+    'ответы видны в реальном времени': ['javoblar real vaqtda koʻrinadi', 'answers are visible in real time'],
+    'Всего за тест': ['Test boʻyicha jami', 'The test is worth'],
+    '80 баллов': ['80 ball', '80 points'],
+    '35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (31-й 3 балла, 32-й 3, 33-й 4, 34-й 5, 35-й 5). Всего 80 баллов.': [
+      '35 savol: 10 oson (1 balldan), 10 oʻrtacha (2 balldan), 10 qiyin (3 balldan) va 5 ochiq (31-savol 3 ball, 32-savol 3, 33-savol 4, 34-savol 5, 35-savol 5). Jami 80 ball.',
+      '35 questions: 10 easy (1 point each), 10 medium (2 each), 10 hard (3 each) and 5 open (question 31 gives 3 points, 32 gives 3, 33 gives 4, 34 gives 5, 35 gives 5). 80 points in total.'],
     'Без звука': ['Ovozsiz', 'Mute'],
     'Перетащите, чтобы передвинуть': ['Surish uchun torting', 'Drag to move'],
     'На iPhone и iPad громкость меняется кнопками устройства.': ['iPhone va iPad’da ovoz qurilma tugmalari bilan oʻzgartiriladi.', 'On iPhone and iPad, use the device buttons to change the volume.']

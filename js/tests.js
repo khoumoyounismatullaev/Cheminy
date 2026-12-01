@@ -1,8 +1,10 @@
 /* Движок тестов: сборка варианта, проверка ответов, подсчёт баллов.
    Вариант: 10 лёгких (по 1 баллу) + 10 средних (по 2) + 10 сложных (по 3) = 60 баллов,
-   плюс 5 открытых вопросов из 3, 3, 3, 4 и 4 пунктов (по 1 баллу за пункт) = 17 баллов. Всего 77. */
+   плюс 5 открытых вопросов: 31-й стоит 3 балла, 32-й 3, 33-й 4, 34-й 5, 35-й 5 = 20 баллов. Всего 80.
+   В открытом вопросе 3 или 4 пункта; балл даётся пропорционально верным пунктам и округляется вниз
+   (все пункты верны = полный балл). В старых попытках у вопроса points = числу пунктов, поэтому они считаются как раньше. */
 window.TESTS = (function () {
-  var X = { DEFAULT_MINUTES: 70, MAX: 77, CLOSED_MAX: 60, OPEN_MAX: 17 };
+  var X = { DEFAULT_MINUTES: 70, MAX: 80, CLOSED_MAX: 60, OPEN_MAX: 20, OPEN_POINTS: [3, 3, 4, 5, 5] };
 
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function pick(a, n) { return shuffle(a).slice(0, n); }
@@ -23,9 +25,9 @@ window.TESTS = (function () {
       });
     });
     var three = pick(b.open.filter(function (q) { return q.parts.length === 3; }), 3), four = pick(b.open.filter(function (q) { return q.parts.length === 4; }), 2);
-    three.concat(four).forEach(function (q) {
+    three.concat(four).forEach(function (q, k) {
       n++;
-      items.push({ n: n, kind: 'open', id: q.id, points: q.parts.length, text: q.text, unordered: !!q.unordered, parts: q.parts.map(function (p) { return { label: p.label, accept: p.accept }; }) });
+      items.push({ n: n, kind: 'open', id: q.id, points: X.OPEN_POINTS[k], text: q.text, unordered: !!q.unordered, parts: q.parts.map(function (p) { return { label: p.label, accept: p.accept }; }) });
     });
     return items;
   };
@@ -71,7 +73,7 @@ window.TESTS = (function () {
   /* Подсчёт: answers = { '1': 2, ..., '31': ['17','17','18'] }, overrides = { '31.0': true/false } */
   X.grade = function (items, answers, overrides) {
     overrides = overrides || {};
-    var out = { score: 0, closed: 0, open: 0, byLevel: { 1: { got: 0, max: 0 }, 2: { got: 0, max: 0 }, 3: { got: 0, max: 0 } }, rows: [] };
+    var out = { score: 0, closed: 0, open: 0, openMax: 0, byLevel: { 1: { got: 0, max: 0 }, 2: { got: 0, max: 0 }, 3: { got: 0, max: 0 } }, rows: [] };
     items.forEach(function (it) {
       var a = answers[it.n], row = { n: it.n, kind: it.kind };
       if (it.kind === 'closed') {
@@ -81,8 +83,10 @@ window.TESTS = (function () {
       } else {
         var auto = X.gradeOpen(it, a), parts = auto.map(function (v, i) { var k = it.n + '.' + i; return overrides.hasOwnProperty(k) ? !!overrides[k] : v; });
         row.auto = auto; row.parts = parts; row.answered = (a || []).some(function (x) { return String(x || '').trim(); });
-        row.got = parts.filter(Boolean).length; row.max = it.points; row.ok = row.got === row.max;
-        out.open += row.got;
+        var right = parts.filter(Boolean).length;
+        row.right = right; row.max = it.points; row.ok = right === parts.length;
+        row.got = row.ok ? it.points : Math.floor(it.points * right / parts.length + 1e-9);
+        out.open += row.got; out.openMax += it.points;
       }
       out.score += row.got; out.rows.push(row);
     });
@@ -99,13 +103,36 @@ window.TESTS = (function () {
     for (var t in (window.BANKS || {})) { var b = window.BANKS[t], all = (b.closed || []).concat(b.open || []); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; }
     return null;
   }
+  /* банк темы t на языке l (копия, текущий банк не трогаем) */
+  var bankCache = {};
+  function bankIn(t, l) {
+    var k = t + ':' + l; if (bankCache[k]) return bankCache[k];
+    var fn = window.I18N && I18N.lazyFn && I18N.lazyFn('bank:' + t); if (!fn) return null;
+    var cur = window.BANKS[t]; I18N.inLang(l, fn); var res = window.BANKS[t]; window.BANKS[t] = cur;
+    return (bankCache[k] = res);
+  }
+  /* Старые попытки (до 21.11) не хранят номер варианта (vi) и порядок ответов (ord), только готовые тексты на языке ученика.
+     Восстанавливаем их, сравнивая сохранённые тексты с банком на всех трёх языках. */
+  function recover(it) {
+    var m = /^t(\d+)/.exec(String(it.id)); if (!m || !it.opts) return null;
+    var vi = -1, ord = null;
+    ['ru', 'uz', 'en'].forEach(function (l) {
+      var b = bankIn(m[1], l), q = b && (b.closed || []).filter(function (x) { return x.id === it.id; })[0]; if (!q) return;
+      if (vi < 0) vi = q.variants.indexOf(it.text);
+      if (!ord) {
+        var base = [q.correct].concat(q.wrong), o = it.opts.map(function (s) { return base.indexOf(s); });
+        if (o.length === base.length && o.every(function (i, k) { return i >= 0 && o.indexOf(i) === k; })) ord = o;
+      }
+    });
+    return ord ? { vi: Math.max(0, vi), ord: ord } : null;
+  }
   X.localize = function (items) {
     if (!items) return items;
     return items.map(function (it) {
       var q = it && it.id ? findQ(it.id) : null; if (!q) return it;
       var c = Object.assign({}, it);
       if (it.kind === 'closed') {
-        if (!it.ord || it.vi == null) return it;
+        if (!it.ord || it.vi == null) { var r = recover(it); if (!r) return it; it = Object.assign({}, it, r); c.vi = r.vi; c.ord = r.ord; }
         var base = [q.correct].concat(q.wrong);
         c.text = q.variants[it.vi] || q.variants[0]; c.opts = it.ord.map(function (i) { return base[i]; }); c.right = it.ord.indexOf(0); c.explain = q.explain;
       } else if (q.parts && it.parts && q.parts.length === it.parts.length) {

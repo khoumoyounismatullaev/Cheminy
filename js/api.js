@@ -95,10 +95,10 @@
         ],
         votes: [{ idea_id: 'f1', user_id: 's1', v: 1 }, { idea_id: 'f1', user_id: 's3', v: 1 }],
         results: [
-          { id: 'r1', user_id: 's1', topic_id: 1, score: 54, total: 77, started_at: ago(12, 1), finished_at: ago(12), duration_sec: 3410, limit_min: 70, detail: null, created_at: ago(12) },
-          { id: 'r2', user_id: 's1', topic_id: 1, score: 67, total: 77, started_at: ago(11, 1), finished_at: ago(11), duration_sec: 3860, limit_min: 70, detail: null, created_at: ago(11) },
-          { id: 'r3', user_id: 's1', topic_id: 2, score: 49, total: 77, started_at: ago(8, 1), finished_at: ago(8), duration_sec: 4020, limit_min: 70, detail: null, created_at: ago(8) },
-          { id: 'r4', user_id: 's2', topic_id: 1, score: 21, total: 77, started_at: ago(6, 1), finished_at: ago(6), duration_sec: 2500, limit_min: 70, detail: null, created_at: ago(6) }
+          { id: 'r1', user_id: 's1', topic_id: 1, score: 54, total: 80, started_at: ago(12, 1), finished_at: ago(12), duration_sec: 3410, limit_min: 70, detail: null, created_at: ago(12) },
+          { id: 'r2', user_id: 's1', topic_id: 1, score: 67, total: 80, started_at: ago(11, 1), finished_at: ago(11), duration_sec: 3860, limit_min: 70, detail: null, created_at: ago(11) },
+          { id: 'r3', user_id: 's1', topic_id: 2, score: 49, total: 80, started_at: ago(8, 1), finished_at: ago(8), duration_sec: 4020, limit_min: 70, detail: null, created_at: ago(8) },
+          { id: 'r4', user_id: 's2', topic_id: 1, score: 21, total: 80, started_at: ago(6, 1), finished_at: ago(6), duration_sec: 2500, limit_min: 70, detail: null, created_at: ago(6) }
         ]
       };
       return db;
@@ -308,8 +308,32 @@
     A.examPing = function (id, o) {
       var db = load(), m = me(db), e = exOf(db, id); if (!m || !e) return fail(__('Нет доступа.')); exTick(db);
       var k = id + ':' + m.id, r = db.exam_live[k] || (db.exam_live[k] = { user_id: m.id });
-      if (m.role === 'student' && e.group_id === m.group_id) { r.last_seen = new Date().toISOString(); r.answered = (o && o.answered) | 0; r.strikes = (o && o.strikes) | 0; r.state = (o && o.state) || 'writing'; r.fs = !!(o && o.fs); save(); }
+      if (m.role === 'student' && e.group_id === m.group_id) {
+        r.last_seen = new Date().toISOString(); r.answered = (o && o.answered) | 0; r.strikes = (o && o.strikes) | 0; r.state = (o && o.state) || 'writing'; r.fs = !!(o && o.fs);
+        if (o && o.answers && e.status === 'live') { r.answers = cleanAns(e, o.answers); r.answers_at = r.last_seen; }
+        save();
+      }
       return ok({ status: e.status, ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString(), terminated: !!r.terminated, absent: (e.absent || []).indexOf(m.id) >= 0 });
+    };
+    /* текущие ответы ученика в безопасном виде: буквы A–E и текст до 200 символов */
+    function cleanAns(e, a) {
+      var c = [], o = [], i;
+      for (i = 0; i < e.n_closed; i++) { var L = String((a.c || [])[i] || '').toUpperCase(); c.push(/^[A-E]$/.test(L) ? L : ''); }
+      for (i = 0; i < e.n_open; i++) o.push(String((a.o || [])[i] || '').slice(0, 200));
+      return { c: c, o: o };
+    }
+    function attOf(db, id, uid) { return db.exam_attempts.filter(function (a) { return a.exam_id === id && a.user_id === uid; })[0]; }
+    /* наблюдение за одним учеником: учитель группы, администратор или подтверждённый родитель; без ключа ответов */
+    A.examWatch = function (id, sid) {
+      var db = load(), m = me(db), e = exOf(db, id), s = db.profiles.filter(function (p) { return p.id === sid; })[0]; if (e) exTick(db);
+      var parent = m && m.role === 'parent' && db.links.some(function (l) { return l.parent_id === m.id && l.student_id === sid && l.status === 'approved'; });
+      if (!e || !s || s.role !== 'student' || s.group_id !== e.group_id || e.status === 'draft' || !(exStaff(db, m, e) || parent)) return fail(__('Нет доступа.'));
+      var l = db.exam_live[id + ':' + sid] || {}, t = attOf(db, id, sid);
+      return ok(JSON.parse(JSON.stringify({
+        exam: { id: e.id, title: e.title, status: e.status, n_closed: e.n_closed, n_open: e.n_open, minutes: e.minutes, extra_min: e.extra_min || 0, lang: e.lang, exam_date: e.exam_date, started_at: e.started_at || null, ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString() },
+        student: { id: s.id, name: nmOf(s), avatar: s.avatar || null }, absent: (e.absent || []).indexOf(sid) >= 0, done: !!t,
+        online: !!l.last_seen && Date.now() - new Date(l.last_seen).getTime() < 15000, seen: l.last_seen || null, answered: l.answered || 0, strikes: l.strikes || 0, terminated: !!l.terminated,
+        answers: (t && t.answers) || l.answers || {}, answers_at: l.answers_at || null })));
     };
     A.examEvent = function (id, kind, detail, strike) {
       var db = load(), m = me(db), e = exOf(db, id); if (!m || !e || m.role !== 'student') return ok();
@@ -321,10 +345,11 @@
       var names = {}, rows = db.profiles.filter(function (p) { return p.role === 'student' && p.group_id === e.group_id; }).map(function (p) {
         names[p.id] = nmOf(p); var l = db.exam_live[id + ':' + p.id] || {}, done = db.exam_attempts.some(function (a) { return a.exam_id === id && a.user_id === p.id; });
         var evs = db.exam_events.filter(function (x) { return x.exam_id === id && x.user_id === p.id; });
-        return { user_id: p.id, name: nmOf(p), avatar: p.avatar || null, absent: (e.absent || []).indexOf(p.id) >= 0, done: done, online: !!l.last_seen && Date.now() - new Date(l.last_seen).getTime() < 15000, seen: l.last_seen || null, answered: l.answered || 0, strikes: l.strikes || 0, fs: !!l.fs, terminated: !!l.terminated, state: l.state || '', events: evs.length };
+        return { user_id: p.id, name: nmOf(p), avatar: p.avatar || null, absent: (e.absent || []).indexOf(p.id) >= 0, done: done, online: !!l.last_seen && Date.now() - new Date(l.last_seen).getTime() < 15000, seen: l.last_seen || null, answered: l.answered || 0, strikes: l.strikes || 0, fs: !!l.fs, terminated: !!l.terminated, state: l.state || '', events: evs.length,
+          answers: (attOf(db, id, p.id) || {}).answers || l.answers || {}, answers_at: l.answers_at || null };
       });
       var evs = db.exam_events.filter(function (x) { return x.exam_id === id; }).slice(-300).reverse().map(function (x) { return Object.assign({ name: names[x.user_id] || '—' }, x); });
-      return ok(JSON.parse(JSON.stringify({ exam: Object.assign({}, e, { ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString() }), rows: rows, events: evs })));
+      return ok(JSON.parse(JSON.stringify({ exam: Object.assign({}, e, { ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString() }), key: db.exam_keys[id] || null, rows: rows, events: evs })));
     };
     A.examEvents = function (id) {
       var db = load(), m = me(db), e = exOf(db, id); if (!exStaff(db, m, e)) return fail(__('Нет доступа.'));
@@ -736,7 +761,13 @@
     A.endExam = function (id) { return rpc('end_exam', { p_exam: id }).then(function () {}); };
     A.extendExam = function (id, min) { return rpc('extend_exam', { p_exam: id, p_min: parseInt(min, 10) || 0 }).then(function () {}); };
     A.terminateStudent = function (id, uid) { return rpc('terminate_student', { p_exam: id, p_user: uid }).then(function () {}); };
-    A.examPing = function (id, o) { o = o || {}; return rpc('exam_ping', { p_exam: id, p_answered: o.answered | 0, p_strikes: o.strikes | 0, p_state: o.state || 'writing', p_fs: !!o.fs }); };
+    A.examPing = function (id, o) {
+      o = o || {}; var a = { p_exam: id, p_answered: o.answered | 0, p_strikes: o.strikes | 0, p_state: o.state || 'writing', p_fs: !!o.fs };
+      if (o.answers) a.p_answers = o.answers;
+      /* если на сервере ещё старая функция без ответов (не запущен exam_watch.sql) — отправляем как раньше */
+      return rpc('exam_ping', a).catch(function (er) { if (!a.p_answers) throw er; delete a.p_answers; return rpc('exam_ping', a); });
+    };
+    A.examWatch = function (id, sid) { return rpc('exam_watch', { p_exam: id, p_user: sid }); };
     A.examEvent = function (id, kind, detail, strike) { return rpc('exam_event', { p_exam: id, p_kind: String(kind), p_detail: String(detail || ''), p_strike: !!strike }).then(function () {}, function () {}); };
     A.examLive = function (id) { return rpc('exam_live_state', { p_exam: id }); };
     A.examEvents = function (id) { return sb.from('exam_events').select('*').eq('exam_id', id).order('at', { ascending: true }).limit(2000).then(function (r) { return chk(r); }); };

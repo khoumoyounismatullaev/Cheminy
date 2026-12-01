@@ -305,14 +305,26 @@
     document.body.appendChild(o);
     o.addEventListener('click', function (e) { var g = e.target.dataset && e.target.dataset.g; if (!g) return; if (g === 'off') MUSIC.stop(); o.remove(); next(); });
   }
-  /* общий раздел: пирамида обучения, Блум, Менделеев, буквы элементов (js/general.js) */
-  function generalHtml(forParent) {
-    return '<div class="general"><div class="sec-h"><h2>' + esc(forParent ? GENERAL.titleParent : GENERAL.title) + '</h2></div><p class="muted" style="max-width:720px">' + esc(forParent ? GENERAL.introParent : GENERAL.intro) + '</p>' +
+  /* общий раздел: круг учёбы, пирамида обучения, Блум, Менделеев, буквы элементов (js/general.js).
+     who: 's' — ученику (обращение на «вы»), 'p' — родителю (советы о ребёнке) */
+  function gsecBody(sc, who) {
+    var P = who === 'p', intro = P && sc.introP ? sc.introP : sc.intro;
+    return (sc.fig ? '<figure class="gfig"><div class="svgfig">' + sc.fig + '</div>' + (sc.cap ? '<figcaption>' + esc(sc.cap) + '</figcaption>' : '') + '</figure>' : '') +
+      (intro ? '<p class="gintro">' + esc(intro) + '</p>' : '') +
+      '<div class="gcards">' + sc.cards.filter(function (c) { return !c.only || c.only === who; }).map(function (c) {
+        return '<div class="def"><b>' + esc(P && c.hP ? c.hP : c.h) + '</b><p>' + esc(P && c.pP ? c.pP : c.p) + '</p></div>'; }).join('') + '</div>';
+  }
+  function generalHtml(who, title, intro) {
+    return '<div class="general"><div class="sec-h"><h2>' + esc(title) + '</h2></div><p class="muted" style="max-width:720px">' + esc(intro) + '</p>' +
       GENERAL.sections.map(function (sc, i) {
-        return '<section class="gsec"><h3 class="gh"><span class="gnum">' + (i + 1) + '</span>' + esc(sc.h) + '</h3>' +
-          (sc.fig ? '<figure class="gfig"><div class="svgfig">' + sc.fig + '</div>' + (sc.cap ? '<figcaption>' + esc(sc.cap) + '</figcaption>' : '') + '</figure>' : '') +
-          (sc.intro ? '<p class="gintro">' + esc(sc.intro) + '</p>' : '') +
-          '<div class="gcards">' + sc.cards.map(function (c) { return '<div class="def"><b>' + esc(c.h) + '</b><p>' + esc(c.p) + '</p></div>'; }).join('') + '</div></section>';
+        return '<section class="gsec"><h3 class="gh"><span class="gnum">' + (i + 1) + '</span>' + esc(sc.h) + '</h3>' + gsecBody(sc, who) + '</section>';
+      }).join('') + '</div>';
+  }
+  /* то же для ученика в «Информации»: каждый раздел раскрывается по нажатию */
+  function generalFaq() {
+    return '<div class="card helpsec gfaqs"><h2>' + esc(GENERAL.titleInfo) + '</h2><p class="muted small" style="margin:4px 0 6px;max-width:680px">' + esc(GENERAL.introInfo) + '</p>' +
+      GENERAL.sections.map(function (sc, i) {
+        return '<details class="faq gfaq"' + (i ? '' : ' open') + '><summary><span class="gnum">' + (i + 1) + '</span>' + esc(sc.h) + '</summary><div>' + gsecBody(sc, 's') + '</div></details>';
       }).join('') + '</div>';
   }
   function pageStudentHome() {
@@ -322,7 +334,7 @@
   function pendingStudent() {
     var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + __('!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>');
     h += stepper(ME);
-    h += '<div class="cols"><div>' + generalHtml() + '</div>' +
+    h += '<div class="cols"><div>' + generalHtml('s', GENERAL.title, GENERAL.intro) + '</div>' +
       __('<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">') + esc(ME.parent_code || '') + '</div></div></aside></div>';
     return h;
   }
@@ -398,18 +410,30 @@
     if (own) h += __('<div class="card"><h3>Добавить ребёнка по коду</h3><form data-form="child" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0"><span>Код ребёнка</span><input name="code" required maxlength="12" style="text-transform:uppercase" autocomplete="off"></label><button class="btn" style="flex:0 0 auto">Отправить запрос</button></form><div id="msg" style="margin-top:12px"></div></div>');
     return h;
   }
+  /* родитель: идёт экзамен у ребёнка — кнопка наблюдения */
+  function liveKidNotice(only) {
+    var h = '';
+    D.links.filter(function (l) { return l.parent_id === ME.id && l.status === 'approved' && (!only || l.student_id === only); }).forEach(function (l) {
+      var s = pById(l.student_id); if (!s) return;
+      D.exams.filter(function (e) { return e.status === 'live' && e.group_id === s.group_id && (e.absent || []).indexOf(s.id) < 0 && !exDone(e.id, s.id); }).forEach(function (e) {
+        h += '<div class="notice warn livekid"><div><b>' + __('Сейчас идёт экзамен: ') + esc(e.title) + '</b><div class="small">' + esc(nm(s)) + ' · ' + __('ответы видны в реальном времени') + '</div></div>' +
+          '<a class="btn sm" href="#/exam/' + e.id + '/watch/' + s.id + '">' + __('Следить за ответами') + '</a></div>';
+      });
+    });
+    return h;
+  }
   function pageParentHome() {
     var ok = D.links.some(function (l) { return l.status === 'approved'; });
     var h = __('<section class="hero"><span class="label">Кабинет родителя</span><h1>') + (ok ? __('Успехи ребёнка') : __('Ждём подтверждения')) + '</h1><p>' +
       (ok ? __('Нажмите на карточку ребёнка, чтобы увидеть его темы, тесты, экзамены и календарь. Ниже — о том, как помочь ребёнку учиться.') : __('Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.')) + '</p></section>';
     if (!ok) h += __('<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия» — конспекты и тесты по общей химии для учеников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>');
-    paint(shell('#/', h + childrenBlock(ME.id, true, null, true) + '<div style="margin-top:26px">' + generalHtml(ok) + '</div>'));
+    paint(shell('#/', h + liveKidNotice() + childrenBlock(ME.id, true, null, true) + '<div style="margin-top:26px">' + generalHtml('p', ok ? GENERAL.titleParent : GENERAL.titleParentWait, ok ? GENERAL.introParent : GENERAL.introParentWait) + '</div>'));
   }
   /* страница ребёнка у родителя: вся информация об успехах */
   function pageChild(sid) {
     var l = D.links.filter(function (x) { return x.parent_id === ME.id && x.student_id === sid && x.status === 'approved'; })[0], s = pById(sid);
     if (!l || !s) return go('#/');
-    paint(shell('#/', '<span class="label">' + __('Кабинет родителя') + '</span><h1 style="margin-bottom:18px">' + __('Успехи ребёнка') + '</h1>' + childrenBlock(ME.id, false, sid)));
+    paint(shell('#/', '<span class="label">' + __('Кабинет родителя') + '</span><h1 style="margin-bottom:18px">' + __('Успехи ребёнка') + '</h1>' + liveKidNotice(sid) + childrenBlock(ME.id, false, sid)));
   }
 
   /* ---------- темы ---------- */
@@ -532,7 +556,8 @@
     if (going && leftSec(going) <= 0) { run = going; finishRun(true); return; }
     h += __('<div class="card testrules"><h3>Прочитайте правила перед началом</h3><ul class="rules">') +
       __('<li>В тесте <b>35 вопросов</b>: 10 лёгких (по 1 баллу), 10 средних (по 2 балла), 10 сложных (по 3 балла) и 5 вопросов с открытым ответом.</li>') +
-      __('<li>В открытых вопросах несколько пунктов, за каждый верный пункт 1 балл. Всего за тест <b>77 баллов</b>.</li>') +
+      __('<li>Открытые вопросы стоят по-разному: 31-й 3 балла, 32-й 3 балла, 33-й 4 балла, 34-й 5 баллов, 35-й 5 баллов. В них несколько пунктов: полный балл за все верные пункты, за часть пунктов часть балла.</li>') +
+      __('<li>Всего за тест <b>80 баллов</b>.</li>') +
       __('<li>На весь тест даётся <b>') + mins + __(' минут</b>. Таймер идёт сверху и не останавливается, даже если вы закроете страницу.</li>') +
       '<li>' + __('Вопросы идут по одному, с 1-го до 35-го. Кнопками «Назад» и «Дальше» можно вернуться к любому вопросу и изменить ответ до завершения.') + '</li>' +
       __('<li>Когда время закончится, тест завершится сам и засчитается то, что вы успели ответить.</li>') +
@@ -611,7 +636,7 @@
     if (!r) return go('#/');
     var own = r.user_id === ME.id, s = pById(r.user_id), t = topicOf(r.topic_id), d = r.detail, canEdit = isStaff() && !own;
     if (d && d.items) d = Object.assign({}, d, { items: TS.localize(d.items) });
-    var hideUn = ME.role === 'student' || ME.role === 'parent';   /* неотвеченные вопросы ученику и родителю не показываем */
+    var hideUn = true;   /* в разборе только вопросы, на которые ученик ответил (для всех ролей) */
     var back = own ? '#/topic/' + r.topic_id + '/test' : (ME.role === 'parent' ? '#/' : '#/view/student/' + r.user_id);
     var banner = own ? '' : __('<div class="banner"><span>Разбор теста ученика: ') + esc(nm(s)) + '. ' + (canEdit ? __('Открытые ответы можно пересмотреть.') : __('Только чтение.')) + '</span><a class="btn sm" href="' + back + __('">Назад</a></div>');
     var h = (own ? '<a class="crumb link" href="' + back + __('">← К тесту</a>') : '') + __('<span class="label">Результат теста · тема ') + r.topic_id + '</span><h1>' + esc(t ? t.title : '') + '</h1>';
@@ -624,21 +649,27 @@
     if (g) {
       var lv = [[__('Лёгкие'), 1], [__('Средние'), 2], [__('Сложные'), 3]];
       h += '<div class="stats" style="margin-top:18px">' + lv.map(function (x) { return '<div class="stat"><div class="n">' + g.byLevel[x[1]].got + __(' <small>из ') + g.byLevel[x[1]].max + '</small></div><div class="t">' + x[0] + __(' (закрытые)</div></div>'); }).join('') +
-        '<div class="stat"><div class="n">' + g.open + __(' <small>из ') + TS.OPEN_MAX + __('</small></div><div class="t">Открытые вопросы</div></div></div>');
+        '<div class="stat"><div class="n">' + g.open + __(' <small>из ') + (g.openMax || TS.OPEN_MAX) + __('</small></div><div class="t">Открытые вопросы</div></div></div>');
     } else h += __('<div class="notice info" style="margin-top:14px">Для этой попытки подробного разбора нет.</div>');
     h += '</div>';
     if (g) {
       var shownRows = g.rows.filter(function (x) { return !hideUn || x.answered; }), wrongN = shownRows.filter(function (x) { return !x.ok; }).length, hiddenN = g.rows.length - shownRows.length;
-      h += '<div class="sqs resqs">' + g.rows.map(function (row) {
-        var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip'));
-        if (hideUn && !row.answered) return '<button class="sq skip' + (row.n === 31 ? ' sep' : '') + '" disabled aria-label="' + __('Вопрос ') + row.n + ': ' + __('нет ответа') + '">' + row.n + '</button>';
-        return '<button class="sq ' + st + (row.n === 31 ? ' sep' : '') + '" data-act="scroll" data-id="rq' + row.n + __('" aria-label="Вопрос ') + row.n + ': ' + ({ ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') })[st] + '">' + row.n + '</button>';
-      }).join('') + __('</div><p class="muted small" style="margin:-6px 0 14px"><span class="lg ok"></span> верно <span class="lg part"></span> частично <span class="lg no"></span> неверно <span class="lg skip"></span> нет ответа</p>');
-      h += __('<div class="sec-h"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="') + (resFilter === 'all' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="all">Все (') + shownRows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (') + wrongN + ')</a></div></div>';
-      if (hiddenN > 0) h += '<div class="notice info" style="margin-bottom:14px">' + __('Вопросы, на которые вы не ответили, не показываются в разборе: ') + hiddenN + '.</div>';
+      /* квадратики: закрытые 1–30 ровной сеткой по 10 в ряд, открытые 31–35 отдельным рядом точно под ними */
+      var sqBtn = function (row) {
+        var st = row.ok ? 'ok' : (row.kind === 'open' && (row.right || row.got) > 0 ? 'part' : (row.answered ? 'no' : 'skip'));
+        if (hideUn && !row.answered) return '<button class="sq skip" disabled aria-label="' + __('Вопрос ') + row.n + ': ' + __('нет ответа') + '">' + row.n + '</button>';
+        return '<button class="sq ' + st + '" data-act="scroll" data-id="rq' + row.n + __('" aria-label="Вопрос ') + row.n + ': ' + ({ ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') })[st] + '">' + row.n + '</button>';
+      };
+      var cRows = g.rows.filter(function (x) { return x.kind === 'closed'; }), oRows = g.rows.filter(function (x) { return x.kind === 'open'; });
+      h += '<div class="resqs">' +
+        (cRows.length ? '<div class="sqg"><div class="sqgl">' + __('Закрытые вопросы') + ' · ' + cRows[0].n + '–' + cRows[cRows.length - 1].n + '</div><div class="sqgrid">' + cRows.map(sqBtn).join('') + '</div></div>' : '') +
+        (oRows.length ? '<div class="sqg"><div class="sqgl">' + __('Открытые вопросы') + ' · ' + oRows[0].n + '–' + oRows[oRows.length - 1].n + '</div><div class="sqgrid">' + oRows.map(sqBtn).join('') + '</div></div>' : '') +
+      '</div>' + __('<p class="muted small" style="margin:0 0 14px"><span class="lgi"><span class="lg ok"></span> верно</span> <span class="lgi"><span class="lg part"></span> частично</span> <span class="lgi"><span class="lg no"></span> неверно</span> <span class="lgi"><span class="lg skip"></span> нет ответа</span></p>');
+      h += __('<div class="sec-h rsh"><h2>Разбор по вопросам</h2><div class="tabs" style="margin:0"><a class="') + (resFilter === 'all' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="all">Все (') + shownRows.length + ')</a><a class="' + (resFilter === 'bad' ? 'on' : '') + __('" href="javascript:void 0" data-act="resFilter" data-v="bad">Только ошибки (') + wrongN + ')</a></div></div>';
+      if (hiddenN > 0) h += '<div class="notice info" style="margin-bottom:14px">' + (own ? __('Вопросы, на которые вы не ответили, не показываются в разборе: ') : __('Вопросы, на которые ученик не ответил, не показываются в разборе: ')) + hiddenN + '.</div>';
       d.items.forEach(function (it, i) {
         var row = g.rows[i]; if (hideUn && !row.answered) return; if (resFilter === 'bad' && row.ok) return;
-        var st = row.ok ? 'ok' : (row.kind === 'open' && row.got > 0 ? 'part' : (row.answered ? 'no' : 'skip')), a = d.answers[it.n];
+        var st = row.ok ? 'ok' : (row.kind === 'open' && (row.right || row.got) > 0 ? 'part' : (row.answered ? 'no' : 'skip')), a = d.answers[it.n];
         var stTxt = { ok: __('верно'), part: __('частично'), no: __('неверно'), skip: __('нет ответа') }[st];
         h += '<div class="card rq nocopy ' + st + '" id="rq' + it.n + '"><div class="rqh"><span class="rqn">' + it.n + '</span><span class="chip ' + (st === 'ok' ? 'ok' : st === 'no' ? 'bad' : st === 'part' ? 'pc-y' : '') + '">' + stTxt + ' · ' + row.got + __(' из ') + row.max + '</span><span class="muted small">' + (it.kind === 'open' ? __('открытый вопрос') : ({ 1: __('лёгкий'), 2: __('средний'), 3: __('сложный') })[it.level]) + '</span></div><div class="rqt">' + esc(it.text) + '</div>';
         if (it.kind === 'closed') {
@@ -931,7 +962,7 @@
         else if (away) body = __('<span class="chip warn">Вы отмечены как отсутствующий</span>');
         else if (uid && exDone(e.id, uid)) body = __('<span class="chip warn">Сдан, результат ещё не опубликован</span>');
         else if (e.status === 'scheduled') { body = __('<span class="chip brand">Скоро</span> ') + lg + __('<span class="muted small">Экзамен ещё не начался. Страница обновится сама.</span>'); if (ME.role === 'student') acts = '<a class="btn sm ghost" href="#/exam/' + e.id + __('/wait">Открыть</a>'); }
-        else if (e.status === 'live') { body = __('<span class="chip ok">Идёт сейчас</span> ') + lg; if (ME.role === 'student') acts = '<a class="btn sm" href="#/exam/' + e.id + __('/wait">Войти в экзамен</a>'); }
+        else if (e.status === 'live') { body = __('<span class="chip ok">Идёт сейчас</span> ') + lg; if (ME.role === 'student') acts = '<a class="btn sm" href="#/exam/' + e.id + __('/wait">Войти в экзамен</a>'); else if (uid) acts = '<a class="btn sm" href="#/exam/' + e.id + '/watch/' + uid + '">' + __('Следить за ответами') + '</a>'; }
         else body = __('<span class="chip">Закрыт</span>');
       }
       h += '<div class="card" style="margin-top:12px"><div class="listrow" style="padding:0;border:0"><div class="nm"><b>' + esc(e.title) + '</b><div class="muted small">' + exWhen(e) + ' · ' + e.minutes + __(' мин · ') + e.n_closed + __(' закрытых, ') + e.n_open + __(' открытых</div></div><div class="acts">') + acts + '</div></div><div style="margin-top:8px">' + body + '</div></div>';
@@ -1013,9 +1044,14 @@
   function exLeft() { return Math.max(0, (exRun.endsAt - exNow()) / 1000); }
   function exAnswered() { var n = 0, i; for (i = 0; i < exRun.c.length; i++) if (exRun.c[i]) n++; for (i = 0; i < exRun.o.length; i++) if (String(exRun.o[i] || '').trim()) n++; return n; }
   function exSave() { try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} }
+  /* ответ изменился: учитель, администратор и родитель увидят его почти сразу */
+  var exPingT = null;
+  function exPingSoon() { clearTimeout(exPingT); exPingT = setTimeout(exPing, 800); }
   function exPing() {
     if (!exRun) return; var id = exRun.id;
-    API.examPing(id, { answered: exAnswered(), strikes: PROCTOR.strikes(), state: 'writing', fs: PROCTOR.inFS() }).then(function (st) {
+    var e = exById(id), ans = { c: [], o: [] }, i;
+    if (e) { for (i = 0; i < e.n_closed; i++) ans.c.push(exRun.c[i] || ''); for (i = 0; i < e.n_open; i++) ans.o.push(String(exRun.o[i] || '').slice(0, 200)); }
+    API.examPing(id, { answered: exAnswered(), strikes: PROCTOR.strikes(), state: 'writing', fs: PROCTOR.inFS(), answers: ans }).then(function (st) {
       if (!exRun || exRun.id !== id) return; srvOff = Date.parse(st.now) - Date.now() || 0; if (st.ends_at) exRun.endsAt = Date.parse(st.ends_at);
       if (st.terminated) exFinish(id, true, 'teacher'); else if (st.status !== 'live') exFinish(id, false, 'time');
     }).catch(function () {});
@@ -1036,7 +1072,7 @@
   }
   function drawExamRun(e) {
     var id = e.id, h = '<div class="exshell"><div class="exbar"><div><span class="label" style="margin:0">' + __('Экзамен') + '</span><b class="rt">' + esc(e.title) + '</b></div><div class="runstat"><span class="muted small">' + __('Нарушения') + ' <span id="exstr" class="chip ' + (exRun.strikes ? 'bad' : 'ok') + '">' + (exRun.strikes || 0) + ' / ' + EXIT_LIMIT + '</span></span><span class="timer" id="extl"></span></div></div>' +
-      __('<div class="notice info" style="margin:12px 0">Ответы сохраняются на этом устройстве. По окончании времени экзамен сдаётся сам. Выходить из полного экрана и переключаться нельзя: учитель видит всё в реальном времени.</div>') +
+      __('<div class="notice info" style="margin:12px 0">Ответы сохраняются на этом устройстве. По окончании времени экзамен сдаётся сам. Выходить из полного экрана и переключаться нельзя. Учитель, администратор и ваши родители видят ваши ответы в реальном времени.</div>') +
       (e.pdf_url ? '<p><a class="btn ghost" target="_blank" rel="noopener" href="' + esc(e.pdf_url) + __('" data-pdf="1">Открыть PDF с вопросами</a></p>') : __('<p class="muted">Вопросы выдаёт учитель.</p>')) + '<form data-form="exsubmit" data-id="' + id + '" class="card" style="margin-top:14px" autocomplete="off">';
     if (e.n_closed) { h += __('<h3>Закрытые вопросы</h3><div class="exgrid">'); for (var i = 0; i < e.n_closed; i++) h += '<label class="exq"><b>' + (i + 1) + '</b><select data-exc="' + i + '"><option value="">—</option>' + 'ABCDE'.split('').map(function (L) { return '<option' + (exRun.c[i] === L ? ' selected' : '') + '>' + L + '</option>'; }).join('') + '</select></label>'; h += '</div>'; }
     if (e.n_open) { h += __('<h3 style="margin-top:18px">Открытые вопросы</h3>'); for (var j = 0; j < e.n_open; j++) h += __('<label class="field"><span>Вопрос ') + (e.n_closed + j + 1) + '</span><input data-exo="' + j + '" value="' + esc(exRun.o[j] || '') + '" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'; }
@@ -1075,7 +1111,7 @@
   var HIGH = { left_page: 1, away_long: 1, repeated_attempts: 1, second_tab: 1, devtools: 1, fullscreen_exit: 1 };
   function pageExamLive(id) {
     if (!isStaff()) return go('#/'); var e0 = exById(id); if (!e0 || e0.status === 'draft') return go('#/exams');
-    mon.id = id; mon.seen = null; mon.data = null; clearInterval(mon.timer);
+    mon.id = id; mon.seen = null; mon.data = null; mon.prevAns = null; clearInterval(mon.timer);
     paint(shell('#/exams', '<div id="monbox"><p class="muted">' + __('Загрузка…') + '</p></div>'));
     var tick = function () {
       if (!/^#\/exam\/[^/]+\/live/.test(location.hash) || mon.id !== id) { clearInterval(mon.timer); return; }
@@ -1097,7 +1133,91 @@
         return '<tr' + (r.strikes ? ' class="vio"' : '') + '><td>' + esc(r.name) + '</td><td>' + stChip(r, e) + '</td><td>' + (r.absent ? '—' : r.answered + ' / ' + total) + '</td><td>' + (r.strikes ? '<span class="chip bad">' + r.strikes + ' / ' + EXIT_LIMIT + '</span> ' : '') + (r.events ? '<span class="muted small">' + r.events + __(' событий') + '</span>' : '<span class="muted">—</span>') + '</td><td>' + (r.absent || r.done || !r.seen ? '—' : (r.fs ? '<span class="chip ok">' + __('да') + '</span>' : '<span class="chip warn">' + __('нет') + '</span>')) + '</td><td>' + (live && !r.absent && !r.done && !r.terminated ? '<button class="btn sm ghost" data-act="exKick" data-id="' + e.id + '" data-u="' + r.user_id + '">' + __('Завершить работу') + '</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div></div>' +
       '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">' + __('Журнал событий') + '</h3>' + (d.events.length ? d.events.slice(0, 120).map(function (x) { return '<div class="evl' + (x.strike ? ' hi' : '') + '"><span class="muted small">' + evTime(x.at) + '</span> <b>' + esc(x.name) + '</b> ' + esc(evLabel(x.kind)) + (x.detail ? ' <span class="muted small">' + esc(evDetail(x)) + '</span>' : '') + '</div>'; }).join('') : '<p class="muted" style="margin:0">' + __('Событий пока нет.') + '</p>') + '</div>';
+    h += ansMatrix(d);
     box.innerHTML = h;
+  }
+  /* все ответы группы: строка — ученик, столбец — вопрос; верно/неверно по ключу; только что изменённое подсвечивается */
+  function ansMatrix(d) {
+    var e = d.exam, key = d.key || {}, rows = d.rows.filter(function (r) { return !r.absent; }), prev = mon.prevAns, cur = {};
+    if (!e.n_closed && !e.n_open) return '';
+    var head = '<th>' + __('Ученик') + '</th>', i;
+    for (i = 0; i < e.n_closed; i++) head += '<th class="c">' + (i + 1) + '</th>';
+    for (i = 0; i < e.n_open; i++) head += '<th class="o">' + (e.n_closed + i + 1) + '</th>';
+    var body = rows.map(function (r) {
+      var a = r.answers || {}, c = a.c || [], o = a.o || [], tds = '<td class="nm"><a href="#/exam/' + e.id + '/watch/' + r.user_id + '">' + esc(r.name) + '</a></td>';
+      for (var i = 0; i < e.n_closed; i++) {
+        var v = String(c[i] || ''), k = r.user_id + ':c' + i, kk = String((key.closed || [])[i] || '').toUpperCase();
+        cur[k] = v; var st = !v ? 'emp' : kk ? (v === kk ? 'ok' : 'no') : '';
+        tds += '<td class="c ' + st + (prev && prev[k] !== v && v ? ' flash' : '') + '">' + (v ? esc(v) : '·') + '</td>';
+      }
+      for (var j = 0; j < e.n_open; j++) {
+        var t = String(o[j] || '').trim(), ko = r.user_id + ':o' + j, acc = ((key.open || [])[j] || []).map(exNorm);
+        cur[ko] = t; var so = !t ? 'emp' : acc.length ? (acc.indexOf(exNorm(t)) >= 0 ? 'ok' : 'no') : '';
+        tds += '<td class="o ' + so + (prev && prev[ko] !== t && t ? ' flash' : '') + '" title="' + esc(t) + '">' + (t ? esc(t) : '·') + '</td>';
+      }
+      return '<tr>' + tds + '</tr>';
+    }).join('');
+    mon.prevAns = cur;
+    return '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Ответы учеников в реальном времени') + '</h3>' +
+      '<span class="muted small">' + __('Зелёный — верно, красный — неверно по ключу. Нажмите на имя, чтобы открыть ответы ученика.') + '</span></div>' +
+      '<div class="tblwrap"><table class="tbl amx"><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td class="muted">—</td></tr>') + '</tbody></table></div></div>';
+  }
+  function exNorm(x) { return String(x || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.,;]+$/, '').trim(); }
+
+  /* ---------- наблюдение за ответами одного ученика: учитель, администратор, родитель ---------- */
+  var wat = { id: null, uid: null, timer: null, prev: null, key: null };
+  function canWatch(uid) { return isStaff() || (ME.role === 'parent' && D.links.some(function (l) { return l.parent_id === ME.id && l.student_id === uid && l.status === 'approved'; })); }
+  function pageExamWatch(id, uid) {
+    if (!uid || !canWatch(uid)) return go('#/exams');
+    clearInterval(wat.timer);
+    wat = { id: id, uid: uid, timer: null, prev: null, key: null };
+    paint(shell('#/exams', '<div id="watbox"><p class="muted">' + __('Загрузка…') + '</p></div>'));
+    if (isStaff() && API.getExamKey) API.getExamKey(id).then(function (k) { wat.key = k; }).catch(function () {});
+    var here = '#/exam/' + id + '/watch/' + uid;
+    var tick = function () {
+      if (location.hash.indexOf(here) !== 0 || wat.id !== id) { clearInterval(wat.timer); return; }
+      API.examWatch(id, uid).then(function (d) { srvOff = Date.parse(d.exam.now) - Date.now() || 0; drawWatch(d); })
+        .catch(function (er) { var b = document.getElementById('watbox'); if (b && !b.dataset.ok) b.innerHTML = '<div class="notice err">' + esc(API.niceError(er)) + '</div>'; });
+    };
+    wat.timer = setInterval(tick, 2000); tick();
+  }
+  function drawWatch(d) {
+    var box = document.getElementById('watbox'); if (!box) return; box.dataset.ok = '1';
+    var e = d.exam, a = d.answers || {}, c = a.c || [], o = a.o || [], live = e.status === 'live', staff = isStaff(), key = staff ? wat.key : null;
+    var total = e.n_closed + e.n_open, answered = 0, i, prev = wat.prev, cur = {};
+    for (i = 0; i < e.n_closed; i++) if (c[i]) answered++;
+    for (i = 0; i < e.n_open; i++) if (String(o[i] || '').trim()) answered++;
+    var left = e.ends_at ? (Date.parse(e.ends_at) - exNow()) / 1000 : 0;
+    var st = d.absent ? '<span class="chip bad">' + __('Отсутствует') + '</span>' : d.done ? '<span class="chip ok">' + __('Сдал(а) экзамен') + '</span>' : d.terminated ? '<span class="chip bad">' + __('Работа завершена учителем') + '</span>' :
+      !live ? '<span class="chip">' + (e.status === 'scheduled' ? __('Экзамен ещё не начался') : __('Экзамен завершён')) + '</span>' :
+      d.online ? '<span class="chip ok">● ' + __('Пишет сейчас') + '</span>' : '<span class="chip warn">' + __('Не в сети') + (d.seen ? ' · ' + C.ago(d.seen).text : '') + '</span>';
+    var h = '<a class="crumb link" href="' + (staff ? '#/exam/' + e.id + '/live' : '#/exams') + '">← ' + (staff ? __('Онлайн-монитор') : __('Экзамены')) + '</a>' +
+      '<span class="label">' + (live ? __('Наблюдение за экзаменом') : __('Ответы на экзамене')) + '</span><h1>' + esc(e.title) + '</h1>' +
+      '<div class="watwho">' + AVATARS.img({ avatar: d.student.avatar, first_name: d.student.name }, 44) + '<div><b>' + esc(d.student.name) + '</b><div style="margin-top:4px">' + st + '</div></div></div>' +
+      '<div class="monstats w3"><div class="card flat"><span class="muted small">' + __('Осталось') + '</span><b class="big' + (live && left <= 300 ? ' low' : '') + '">' + (live ? clk(left) : '—') + '</b></div>' +
+      '<div class="card flat"><span class="muted small">' + __('Отвечено') + '</span><b class="big">' + answered + ' / ' + total + '</b></div>' +
+      '<div class="card flat"><span class="muted small">' + __('Нарушения') + '</span><b class="big' + (d.strikes ? ' low' : '') + '">' + d.strikes + ' / ' + EXIT_LIMIT + '</b></div></div>' +
+      (staff ? '' : '<div class="notice info" style="margin:14px 0">' + __('Вы видите ответы ребёнка в реальном времени: страница обновляется сама. Верные ответы и баллы будут видны после того, как учитель опубликует результаты.') + '</div>');
+    if (e.n_closed) {
+      h += '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">' + __('Закрытые вопросы') + '</h3><div class="wgrid">';
+      for (i = 0; i < e.n_closed; i++) {
+        var v = String(c[i] || ''), kk = key && key.closed ? String(key.closed[i] || '').toUpperCase() : '', s2 = !v ? 'emp' : kk ? (v === kk ? 'ok' : 'no') : 'has';
+        cur['c' + i] = v;
+        h += '<div class="wcell ' + s2 + (prev && prev['c' + i] !== v && v ? ' flash' : '') + '"><span>' + (i + 1) + '</span><b>' + (v ? esc(v) : '—') + '</b></div>';
+      }
+      h += '</div></div>';
+    }
+    if (e.n_open) {
+      h += '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">' + __('Открытые вопросы') + '</h3>';
+      for (i = 0; i < e.n_open; i++) {
+        var t = String(o[i] || '').trim(), acc = key && key.open ? (key.open[i] || []).map(exNorm) : [], so = !t ? 'emp' : acc.length ? (acc.indexOf(exNorm(t)) >= 0 ? 'ok' : 'no') : 'has';
+        cur['o' + i] = t;
+        h += '<div class="wopen ' + so + (prev && prev['o' + i] !== t && t ? ' flash' : '') + '"><span class="muted small">' + __('Вопрос ') + (e.n_closed + i + 1) + '</span><div>' + (t ? esc(t) : '<span class="muted">' + __('пока нет ответа') + '</span>') + '</div></div>';
+      }
+      h += '</div>';
+    }
+    if (d.answers_at && live) h += '<p class="muted small" style="margin-top:10px">' + __('Последнее изменение ответов: ') + new Date(d.answers_at).toLocaleTimeString(I18N.loc) + '</p>';
+    wat.prev = cur; box.innerHTML = h;
   }
   function pageExamReview(id, uid) {
     var e = exById(id), a = e && exAtt(id, uid), s = pById(uid) || {}; if (!e || !a || !a.detail) return go('#/exams');
@@ -1257,7 +1377,7 @@
     /* инструкция по разделам для своей роли (js/help.js) */
     var guide = HELP(r).map(function (sc) { return '<div class="card helpsec"><h2>' + esc(sc.h) + '</h2>' + sc.items.map(function (x) { return dt(esc(x[0]), esc(x[1])); }).join('') + '</div>'; }).join('');
     var h = __('<span class="label">Справка</span><h1>Информация</h1>') + '<p class="muted" style="margin:10px 0 22px;max-width:640px">' + __('Инструкция по сайту: что есть в каждом разделе и как им пользоваться. Нажмите на вопрос, чтобы увидеть ответ.') + '</p>' +
-      '<div class="card helpsec"><h2>' + __('О сайте') + '</h2>' + about + '</div>' + guide;
+      (r === 'student' ? generalFaq() : '') + '<div class="card helpsec"><h2>' + __('О сайте') + '</h2>' + about + '</div>' + guide;
     paint(shell('#/info', h));
   }
   function contactHtml() {
@@ -1293,7 +1413,7 @@
   function pageAdminSettings() {
     var h = __('<span class="label">Панель администратора</span><h1>Настройки тестов</h1><div class="card" style="margin-top:18px;max-width:560px"><h3>Время на тест</h3><p class="muted small" style="margin:6px 0 14px">Сколько минут даётся на один тест. Новое время действует для тестов, которые начнутся после сохранения. Менять его может только администратор.</p>') +
       __('<div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Минут</span><input id="mins" type="number" min="5" max="240" value="') + testMinutes() + __('" style="width:120px"></label><button class="btn" data-act="saveMinutes">Сохранить</button></div></div>') +
-      __('<div class="card" style="max-width:560px"><h3>Состав теста</h3><p class="muted small" style="margin:6px 0 0">35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (3, 3, 3, 4 и 4 пункта по 1 баллу). Всего 77 баллов.</p></div>');
+      __('<div class="card" style="max-width:560px"><h3>Состав теста</h3><p class="muted small" style="margin:6px 0 0">35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (31-й 3 балла, 32-й 3, 33-й 4, 34-й 5, 35-й 5). Всего 80 баллов.</p></div>');
     paint(shell('#/admin/settings', h));
   }
   function pageAdminGroups() {
@@ -1371,7 +1491,7 @@
     if (a === 'messages') return pageMessages(parts[1] || null);
     if (a === 'exams') return pageExams();
     if (a === 'journal') return pageJournal();
-    if (a === 'exam') { if (parts[1] === 'new') return pageExamEdit(null); if (parts[2] === 'edit') return pageExamEdit(parts[1]); if (parts[2] === 'run') return pageExamRun(parts[1]); if (parts[2] === 'wait') return pageExamWait(parts[1]); if (parts[2] === 'attendance') return pageExamAttendance(parts[1]); if (parts[2] === 'live') return pageExamLive(parts[1]); if (parts[2] === 'results') return pageExamResults(parts[1]); if (parts[2] === 'review') return pageExamReview(parts[1], parts[3]); return go('#/exams'); }
+    if (a === 'exam') { if (parts[1] === 'new') return pageExamEdit(null); if (parts[2] === 'edit') return pageExamEdit(parts[1]); if (parts[2] === 'run') return pageExamRun(parts[1]); if (parts[2] === 'wait') return pageExamWait(parts[1]); if (parts[2] === 'attendance') return pageExamAttendance(parts[1]); if (parts[2] === 'live') return pageExamLive(parts[1]); if (parts[2] === 'watch') return pageExamWatch(parts[1], parts[3]); if (parts[2] === 'results') return pageExamResults(parts[1]); if (parts[2] === 'review') return pageExamReview(parts[1], parts[3]); return go('#/exams'); }
     if (a === 'topics' || a === 'topic' || a === 'tests') {
       if (!canStudy(ME)) return go('#/');
       if (a === 'topics') return pageTopics();
@@ -1572,7 +1692,7 @@
   });
   document.addEventListener('input', function (e) {
     if (e.target.dataset && e.target.dataset.attc) { var ai = att.absent.indexOf(e.target.dataset.attc); if (e.target.checked && ai >= 0) att.absent.splice(ai, 1); if (!e.target.checked && ai < 0) att.absent.push(e.target.dataset.attc); var cn = document.getElementById('attcnt'), tot = document.querySelectorAll('[data-attc]').length; if (cn) cn.textContent = __('Будет писать: ') + (tot - att.absent.length) + __(' · отсутствуют: ') + att.absent.length; }
-    if (e.target.dataset && e.target.dataset.exo != null && exRun) { exRun.o[+e.target.dataset.exo] = e.target.value; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} return; }
+    if (e.target.dataset && e.target.dataset.exo != null && exRun) { exRun.o[+e.target.dataset.exo] = e.target.value; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} exPingSoon(); return; }
     if (e.target.dataset && e.target.dataset.oq !== undefined && run) {
       var it = run.items[run.cur - 1], arr = run.answers[it.n] || [], k = parseInt(e.target.dataset.oq, 10);
       for (var z = 0; z < it.parts.length; z++) if (arr[z] === undefined) arr[z] = '';
@@ -1591,7 +1711,7 @@
     if (e.target.id === 'chatok') { var cg = document.getElementById('chatgo'); if (cg) cg.disabled = !e.target.checked; return; }
     if (e.target.id === 'hideon') { API.setHideOnline(!e.target.checked).then(refresh).catch(fail); return; }
     if (e.target.id === 'jgsel') { jgroup = e.target.value; pageJournal(); return; }
-    if (e.target.dataset && e.target.dataset.exc != null && exRun) { exRun.c[+e.target.dataset.exc] = e.target.value; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} return; }
+    if (e.target.dataset && e.target.dataset.exc != null && exRun) { exRun.c[+e.target.dataset.exc] = e.target.value; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} exPingSoon(); return; }
     if (e.target.id === 'calchild') { cal.child = e.target.value; pageCalendar(); return; }
     if (e.target.id === 'rulesok') { var sb = document.getElementById('startbtn'); if (sb) sb.disabled = !e.target.checked; }
     if (e.target.id === 'fg') { filt.g = e.target.value; var b = document.getElementById('stb'); if (b) b.innerHTML = stBody(); }
@@ -1635,6 +1755,13 @@
     }).catch(function () {});
   }, 5000);
   setInterval(function () { if (ME && API.session) API.session().catch(function () {}); }, 60000);
+  /* родитель: главная, страница ребёнка и экзамены сами показывают, что экзамен начался или закончился */
+  setInterval(function () {
+    if (!ME || ME.role !== 'parent' || document.hidden || !/^#\/(exams|child\/[^/]+)?\/?$/.test(location.hash || '#/')) return;
+    var sig = function (x) { return x.exams.filter(function (e) { return e.status === 'live'; }).map(function (e) { return e.id; }).join(',') + '|' + (x.examDone || []).length; };
+    var before = sig(D);
+    API.loadAll().then(function (n) { D = n; ME = n.me; if (sig(n) !== before) route(); }).catch(function () {});
+  }, 15000);
   var ready = false;
   window.addEventListener('hashchange', function () { if (ready && !splashOn) route(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) menuClose(); });
