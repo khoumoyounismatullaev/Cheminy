@@ -152,7 +152,7 @@
       if (k === 'min') { pos.min = true; store(); place(); return; }
       if (k === 'open') { pos.min = false; store(); place(); return; }
       if (locked || !player) return;
-      if (k === 'pp') { if (playing) player.pauseVideo(); else { player.playVideo(); checkStart(1600); } }
+      if (k === 'pp') { if (playing) player.pauseVideo(); else { player.playVideo(); checkStart(2500); } }
       if (k === 'next') { try { player.nextVideo(); } catch (x) {} }
       if (k === 'mute') { setVol(muted || vol === 0 ? Math.max(vol, 30) : vol, !(muted || vol === 0)); }
     });
@@ -181,13 +181,19 @@
     if (needTap && pos.min) { pos.min = false; store(); }
     sync();
   }
+  /* следим за запуском: если за отведённое время музыка не заиграла (браузер молча не дал включить звук) — режим нажатия на ▶ */
   function checkStart(ms) {
     clearTimeout(startT);
-    startT = setTimeout(function () {
+    var t0 = Date.now(), firstLook = Math.min(ms, 1500);
+    var look = function () {
       if (!player || !cur || locked) return;
       var st = -1; try { st = player.getPlayerState(); } catch (x) {}
-      if (st !== 1 && st !== 3) setNeedTap(true);
-    }, ms);
+      if (st === 1) { if (needTap) setNeedTap(false); return; }
+      /* -1 не начато, 2 пауза, 5 готово к запуску: сам уже не начнёт; 3 загрузка: ждём, но не дольше ms */
+      if ((st !== 3 && Date.now() - t0 >= firstLook) || Date.now() - t0 >= ms) { setNeedTap(true); return; }
+      startT = setTimeout(look, 500);
+    };
+    startT = setTimeout(look, 500);
   }
   function grabTitle() { try { var t = player.getVideoData().title; if (t) title = t; } catch (x) {} }
   function sync() {
@@ -219,7 +225,7 @@
       var cfg = { height: '200', width: '356', playerVars: vars, events: { onReady: function (e) {
         e.target.setVolume(vol); if (muted || vol === 0) e.target.mute(); else e.target.unMute();
         grabTitle(); if (title === __('Загрузка…')) title = __('Музыка'); sync();
-        e.target.playVideo(); checkStart(2500);
+        e.target.playVideo(); checkStart(4000);
       }, onStateChange: onState, onError: onErr } };
       if (p.list) { vars.listType = 'playlist'; vars.list = p.list; if (p.id) cfg.videoId = p.id; } else { cfg.videoId = p.id; vars.loop = 1; vars.playlist = p.id; }
       player = new YT.Player('mbplayer', cfg);
