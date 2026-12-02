@@ -9,12 +9,12 @@
     title: L('Наука и культура Туркестана: где что было', "Turkiston ilm-fani va madaniyati: qayerda nima bo'lgan"), view: [57.0, 81.0, 36.4, 45.4, 960], era: 'e1885', names: VASSAL, nameAt: { bukhara: [65.4, 38.0], khiva: [58.3, 40.6] },
     cities: [{ n: 'Ташкент', dy: -12 }, { n: 'Самарканд', dy: 20 }, { n: 'Бухара', dx: -10, a: 'end' }, { n: 'Хива', dy: 18 }, { n: 'Андижан', dy: 18 }, { n: 'Коканд', dy: 20 }],
     callouts: [
-      { t: L('Ташкент: библиотека (1870), музей (1876), метеостанция, театры', "Toshkent: kutubxona (1870), muzey (1876), meteostansiya, teatrlar"), lon: 69.24, lat: 41.3, dx: -20, dy: -90, max: 26 },
+      { t: L('Ташкент: библиотека (1870), музей (1876), метеостанция, театры', "Toshkent: kutubxona (1870), muzey (1876), meteostansiya, teatrlar"), lon: 69.24, lat: 41.3, dx: 70, dy: -70, max: 26 },
       { t: L('Самарканд: 1908 — найдены остатки обсерватории Улугбека', "Samarqand: 1908 — Ulug'bek rasadxonasi qoldiqlari topildi"), lon: 66.96, lat: 39.65, dx: -10, dy: 100, max: 26 },
       { t: L('Бухара: Ситораи Мохи Хоса', 'Buxoro: Sitorai Mohi Xosa'), lon: 64.42, lat: 39.77, dx: -40, dy: -70, max: 20 },
-      { t: L('Хива: фото Х. Девонова (1903)', 'Xiva: X. Devonov suratlari (1903)'), lon: 60.36, lat: 41.38, dx: 20, dy: -80, max: 20 },
+      { t: L('Хива: фото Х. Девонова (1903)', 'Xiva: X. Devonov suratlari (1903)'), lon: 60.36, lat: 41.38, dx: -10, dy: -110, max: 20 },
       { t: L('Андижан: соборная мечеть', 'Andijon: jome masjidi'), lon: 72.34, lat: 40.78, dx: 30, dy: 70, max: 20 }],
-    labels: [{ t: L('Тянь-Шань — П. П. Семёнов-Тян-Шанский', 'Tyanshan — P. P. Semyonov-Tyan-Shanskiy'), lon: 77.5, lat: 42.0, s: 13, c: C.blue, w: 800 }, { t: L('Памир — Н. А. Северцев', 'Pomir — N. A. Seversev'), lon: 73.6, lat: 37.9, s: 13, c: C.blue, w: 800 }],
+    labels: [{ t: L('Тянь-Шань — П. П. Семёнов-Тян-Шанский', 'Tyanshan — P. P. Semyonov-Tyan-Shanskiy'), lon: 76.2, lat: 42.6, s: 13, c: C.blue, w: 800 }, { t: L('Памир — Н. А. Северцев', 'Pomir — N. A. Seversev'), lon: 73.6, lat: 37.9, s: 13, c: C.blue, w: 800 }],
     info: { h: L('Главное', 'Asosiy'), items: [L('в конце XIX – начале XX века — большие успехи в науке; велика роль джадидов', "XIX asr oxiri – XX asr boshida ilm-fanda katta yutuqlar; jadidlarning roli katta")] }
   });
 
