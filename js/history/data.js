@@ -45,7 +45,7 @@ window.HISTORY = {
 window.HTOPICS = [];
 /* Файлы с темами и тестами класса: загружаются, только когда открывают этот класс (химия от них не тяжелеет).
    ready — сколько тем уже готово (показывается на странице выбора класса). */
-window.HISTORY.ready = { 10: 23 };
+window.HISTORY.ready = { 10: 24 };
 window.HISTORY.ver = '20261202a';
 window.HISTORY.files = { 10: ['g10/t1_uz.js', 'g10/t1_uz_text.js', 'g10/t1.js', 'g10/b1.js'] };
 for (var hi = 2; hi <= window.HISTORY.ready[10]; hi++) window.HISTORY.files[10].push('g10/t' + hi + '.js', 'g10/b' + hi + '.js');
