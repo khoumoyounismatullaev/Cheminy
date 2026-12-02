@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 12 (учебник, с. 71–79): представители джадидского движения и их деятельность. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t12', f, alt); }
@@ -56,4 +56,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Какие газеты и журналы отражали идеи джадидов?', "Qaysi gazeta va jurnallar jadid g'oyalarini aks ettirgan?"], ['Как джадидизм повлиял на сознание народа Туркестана?', "Jadidchilik Turkiston xalqi ongiga qanday ta'sir qildi?"]] }
     ]
   });
-})();
+});

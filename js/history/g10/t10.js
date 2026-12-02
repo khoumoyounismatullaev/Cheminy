@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 10 (учебник, с. 62–65): каракалпаки и каракалпакская культура во второй половине XIX – начале XX века. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t10', f, alt); }
@@ -49,4 +49,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['В каких формах развивалось народное творчество?', "Xalq ijodi qanday shakllarda rivojlangan?"], ['Что вы узнали о творчестве Ажинияза и Бердаха?', "Ajiniyoz va Berdaq ijodi haqida nimalarni bildingiz?"], ['Объясните слова: «Кырк кыз» — символ свободы, воли и верности.', "«Qirq qiz» — erkinlik, iroda va sadoqat ramzi degan so'zlarni izohlang."]] }
     ]
   });
-})();
+});

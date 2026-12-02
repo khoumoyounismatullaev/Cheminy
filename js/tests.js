@@ -101,7 +101,7 @@ window.TESTS = (function () {
   X.band = function (p) { return p >= 86 ? 'g' : p >= 66 ? 'y' : p >= 30 ? 'r' : 'n'; };
   /* Перевод готового варианта на текущий язык: тексты берутся из банка по id, порядок ответов сохраняется. */
   function findQ(id) {
-    var m = /^t(\d+)/.exec(String(id)); if (m && window.I18N) I18N.need('bank:' + m[1]);
+    var m = /^[th](\d+)/.exec(String(id)); if (m && window.I18N) I18N.need('bank:' + m[1]);
     for (var t in (window.BANKS || {})) { var b = window.BANKS[t], all = (b.closed || []).concat(b.open || []); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; }
     return null;
   }

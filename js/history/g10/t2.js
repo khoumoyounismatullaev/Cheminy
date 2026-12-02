@@ -1,6 +1,6 @@
 /* История, 10 класс, тема 2 (учебник, с. 19–25): поход Российской империи на Среднюю Азию,
    Туркестанская область и Туркестанское генерал-губернаторство. Текст сокращён, факты — только из учебника. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t2', f, alt); }
@@ -136,4 +136,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Почему Туркестанская область была образована на военной основе?', "Nega Turkiston viloyati harbiy asosda tuzildi?"], ['Почему область преобразовали в генерал-губернаторство?', "Nega viloyat general-gubernatorlikka aylantirildi?"], ['Что бы вы сделали, чтобы защитить Ташкент? Почему?', "Toshkentni himoya qilish uchun nima qilgan bo'lardingiz? Nima uchun?"], ['Напишите рассказ «Оборона Ташкента».', "«Toshkent mudofaasi» mavzusida hikoya yozing."], ['Чего хотел добиться Черняев, оправдываясь на международной арене? Удалось ли ему?', "Chernyayev xalqaro maydonda oqlanib nimaga erishmoqchi edi? Bunga erishdimi?"]] }
     ]
   });
-})();
+});

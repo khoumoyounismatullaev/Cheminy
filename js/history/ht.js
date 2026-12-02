@@ -2,17 +2,18 @@
    В файлах тем каждый текст записан парой ["по-русски", "o'zbekcha"]; на странице показывается язык сайта.
    В узбекском тексте апостроф после o и g превращается в ʻ (oʻ, gʻ), остальные — в ʼ. */
 (function () {
-  var UZ = window.I18N && I18N.lang === 'uz';
+  /* язык проверяется при каждой сборке: при смене языка темы и тесты пересобираются без перезагрузки */
+  function uzOn() { return !!(window.I18N && (I18N.cur ? I18N.cur() : I18N.lang) === 'uz'); }
   function uzfix(s) { return String(s).replace(/([oOgG])['‘’`ʻ]/g, '$1ʻ').replace(/(\w)['’`](?=\w)/g, '$1ʼ'); }
   function P(x) {
     if (x == null) return '';
-    if (Array.isArray(x)) return UZ && x[1] != null ? uzfix(x[1]) : x[0];
+    if (Array.isArray(x)) return uzOn() && x[1] != null ? uzfix(x[1]) : x[0];
     return x;
   }
   window.uzfix = uzfix;
   window.HP = P;
   /* HL("по-русски", "o'zbekcha") — строка на языке сайта (для подписей карт и схем) */
-  window.HL = function (ru, uz) { return UZ && uz != null ? uzfix(uz) : ru; };
+  window.HL = function (ru, uz) { return uzOn() && uz != null ? uzfix(uz) : ru; };
   /* словарь для карт: русские названия, которые карта сама переводит через __() */
   window.HDICT = function (pairs) {
     var ru = [], uz = [];
@@ -34,7 +35,8 @@
       extra: (o.extra || []).map(function (x) { return { h: P(x.h), ol: x.ol, list: x.list.map(P) }; })
     };
     window.HTOPICS = window.HTOPICS || [];
-    HTOPICS.push(t);
+    var old = HTOPICS.filter(function (x) { return x.grade === t.grade && x.n === t.n; })[0];
+    if (old) HTOPICS[HTOPICS.indexOf(old)] = t; else HTOPICS.push(t);
     return t;
   };
 
@@ -42,6 +44,11 @@
      closed: [уровень 1–3, "вопрос", "savol", ["верный", "неверный", "неверный", "неверный"], ["to'g'ri", ...] или null (как по-русски), "объяснение", "izoh"]
      open:   ["вопрос", "savol", [["пункт", "band", ["ответ", ...], ["javob", ...]], ...], неупорядоченные? ] */
   window.HB = function (tid, closed, open) {
+    var build = function () { hbBuild(tid, closed, open); };
+    if (window.I18N && I18N.data) I18N.data(build, 'bank:' + tid); else build();
+  };
+  function hbBuild(tid, closed, open) {
+    var UZ = uzOn();
     window.BANKS = window.BANKS || {};
     var cl = closed.map(function (q, i) {
       var ru = q[3], uz = q[4] || q[3];
@@ -59,5 +66,5 @@
       };
     });
     BANKS[tid] = { per: Math.min.apply(null, [1, 2, 3].map(function (l) { return cl.filter(function (q) { return q.level === l; }).length; })), loose: true, closed: cl, open: op };
-  };
+  }
 })();

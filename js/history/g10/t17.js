@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 17 (учебник, с. 102–104): Туркестанская автономия. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t17', f, alt); }
@@ -51,4 +51,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Можно ли назвать Туркестанскую автономию примером демократической государственности?', "Turkiston Muxtoriyatini demokratik davlatchilik namunasi deyish mumkinmi?"], ['Почему большевики видели в автономии большую опасность?', "Nega bolsheviklar muxtoriyatni katta xavf deb bilgan?"], ['Назовите основные причины поражения автономного правительства.', "Muxtoriyat hukumati mag'lubiyatining asosiy sabablarini ayting."], ['Какие уроки можно извлечь из опыта автономии?', "Muxtoriyat tajribasidan qanday saboqlar olish mumkin?"]] }
     ]
   });
-})();
+});

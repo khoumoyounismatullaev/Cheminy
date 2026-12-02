@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 6 (учебник, с. 46–48): начало Первой мировой войны и её влияние на Туркестан. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t6', f, alt); }
@@ -46,4 +46,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Посмотрите фильм «Шум бола» и оцените жизнь общества того времени.', "«Shum bola» filmini ko'rib, o'sha davr jamiyati hayotini baholang."], ['Почему власти тревожили массовые движения против мобилизации?', "Nega hokimiyatni safarbarlikka qarshi ommaviy harakatlar tashvishga solgan?"]] }
     ]
   });
-})();
+});

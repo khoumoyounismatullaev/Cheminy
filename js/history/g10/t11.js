@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 11 (учебник, с. 66–70): движение джадидов в Туркестане. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t11', f, alt); }
@@ -63,4 +63,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Когда возникло джадидское движение в Туркестане и что дало ему толчок?', "Turkistonda jadidchilik qachon paydo bo'ldi va unga nima turtki berdi?"], ['Кто основал джадидские школы в Туркестане?', "Turkistonda jadid maktablarini kimlar asos solgan?"]] }
     ]
   });
-})();
+});

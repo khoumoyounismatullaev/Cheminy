@@ -50,6 +50,7 @@
   I.on = function (fn) { listeners.push(fn); };
   /* выполнить fn так, будто выбран язык l (язык сайта не меняется): нужно, чтобы узнать, на каком языке сохранён старый тест */
   I.inLang = function (l, fn) { var pl = lang, pc = cache; lang = l; cache = caches[l] || (caches[l] = {}); try { return fn(); } finally { lang = pl; cache = pc; } };
+  I.cur = function () { return lang; };   /* текущий язык сборки (учитывает inLang) */
   I.lazyFn = function (key) { return lazy[key] ? lazy[key].fn : null; };
   function marks() {
     document.documentElement.lang = lang;

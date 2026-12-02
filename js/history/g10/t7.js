@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 7 (учебник, с. 49–52): восстание 1916 года в Туркестане, Джизакское восстание. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t7', f, alt); }
@@ -59,4 +59,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['К чему могли привести неурожай и дороговизна?', "Hosilsizlik va qimmatchilik nimaga olib kelishi mumkin edi?"], ['Объясните мысль Мияна Бузрука о том, что четырёхлетняя война принесла голод в край, который считался раем на земле.', "Miyon Buzrukning to'rt yillik urush yerdagi jannat sanalgan o'lkaga ochlik olib kelgani haqidagi fikrini tushuntiring."], ['Каковы были последствия восстаний 1916 года?', "1916-yilgi qo'zg'olonlarning oqibatlari qanday edi?"]] }
     ]
   });
-})();
+});

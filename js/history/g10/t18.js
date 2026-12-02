@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 18 (учебник, с. 105–108): Создание системы управления советской власти в Туркестанском крае. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t18', f, alt); }
@@ -51,4 +51,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['С какой целью создавалась советская автономия в Туркестане?', "Turkistonda sovet avtonomiyasi qanday maqsadda tuzilgan?"], ['Почему советская автономия не соответствовала интересам местного населения?', "Nega sovet avtonomiyasi mahalliy aholi manfaatlariga mos kelmagan?"], ['Что вы можете рассказать о деятельности Турккомиссии?', "Turkkomissiya faoliyati haqida nima deya olasiz?"], ['Чему было уделено основное внимание на первом этапе земельно-водной реформы?', "Yer-suv islohotining birinchi bosqichida asosiy e'tibor nimaga qaratilgan?"]] }
     ]
   });
-})();
+});

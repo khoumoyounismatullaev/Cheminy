@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 20 (учебник, с. 116–120): Национально-территориальное размежевание в республиках Средней Азии. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL, SC = HMAP.SCOL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t20', f, alt); }
@@ -57,4 +57,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Чем представители ХНСР обосновывали нецелесообразность включения Хорезма в размежевание?', "XXSR vakillari Xorazmni chegaralanishga qo'shmaslikni nima bilan asosladi?"], ['В чём состояла основная цель размежевания для Советов?', "Sovetlar uchun chegaralanishning asosiy maqsadi nima edi?"], ['Какие республики были созданы на месте ТАССР, БНСР и ХНСР?', "TASSR, BXSR va XXSR o'rnida qaysi respublikalar tuzildi?"]] }
     ]
   });
-})();
+});

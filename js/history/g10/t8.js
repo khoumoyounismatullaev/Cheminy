@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 8 (учебник, с. 53–57): Бухарский эмират во второй половине XIX – начале XX века. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t8', f, alt); }
@@ -66,4 +66,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Почему росли налоги в эмирате? Можно ли было управлять, не повышая их?', "Nega amirlikda soliqlar o'sdi? Ularni oshirmay boshqarish mumkin edimi?"], ['Что вы узнали о системе образования?', "Ta'lim tizimi haqida nimalarni bildingiz?"], ['Насколько важно образование для развития страны?', "Ta'lim mamlakat rivoji uchun qanchalik muhim?"]] }
     ]
   });
-})();
+});

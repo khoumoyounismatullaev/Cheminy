@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 4 (учебник, с. 33–38): политико-административная система управления Туркестанским краем. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t4', f, alt); }
@@ -75,4 +75,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Кто составлял администрацию генерал-губернатора?', "General-gubernator ma'muriyatini kimlar tashkil etgan?"], ['Какие задачи было у политического агентства?', "Siyosiy agentlikning vazifalari qanday edi?"], ['Какие области генерал-губернаторства были на территории современного Узбекистана?', "General-gubernatorlikning qaysi viloyatlari hozirgi O'zbekiston hududida bo'lgan?"], ['Какие льготы получали переселенцы?', "Ko'chib kelganlar qanday imtiyozlar olgan?"]] }
     ]
   });
-})();
+});

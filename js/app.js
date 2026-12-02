@@ -664,7 +664,7 @@
     var own = r.user_id === ME.id, s = pById(r.user_id), t = topicOf(r.topic_id), d = r.detail, canEdit = isStaff() && !own;
     if (d && d.items) d = Object.assign({}, d, { items: TS.localize(d.items) });
     var hideUn = true;   /* в разборе только вопросы, на которые ученик ответил (для всех ролей) */
-    var back = own ? tUrl(r.topic_id, 'test') : (ME.role === 'parent' ? '#/' : '#/view/student/' + r.user_id);
+    var back = own ? tUrl(r.topic_id, 'test') : (ME.role === 'parent' ? '#/' : isHT(r.topic_id) ? '#/h/student/' + r.user_id : '#/view/student/' + r.user_id);
     var banner = own ? '' : __('<div class="banner"><span>Разбор теста ученика: ') + esc(nm(s)) + '. ' + (canEdit ? __('Открытые ответы можно пересмотреть.') : __('Только чтение.')) + '</span><a class="btn sm" href="' + back + __('">Назад</a></div>');
     var h = (own ? '<a class="crumb link" href="' + back + __('">← К тесту</a>') : '') + __('<span class="label">Результат теста · тема ') + tNum(r.topic_id) + '</span><h1>' + esc(t ? t.title : '') + '</h1>';
     var g = d ? TS.grade(d.items, d.answers, d.overrides || {}) : null;
@@ -1477,7 +1477,7 @@
   }
   function pageViewStudent(sid) {
     var s = pById(sid); if (!s) return go('#/admin');
-    var banner = __('<div class="banner"><span>Просмотр кабинета ученика: ') + esc(nm(s)) + __('. Только чтение.</span><span class="acts" style="display:flex;gap:8px">') + (ME.role === 'admin' && s.group_id ? '<button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + __('">Убрать из группы</button>') : '') + __('<a class="btn sm" href="#/admin">Закрыть</a></span></div>');
+    var banner = __('<div class="banner"><span>Просмотр кабинета ученика: ') + esc(nm(s)) + __('. Только чтение.</span><span class="acts" style="display:flex;gap:8px">') + (ME.role === 'admin' && s.group_id ? '<button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + __('">Убрать из группы</button>') : '') + (s.history_access ? '<a class="btn sm ghost" href="#/h/student/' + s.id + '">' + __('История') + '</a>' : '') + __('<a class="btn sm" href="#/admin">Закрыть</a></span></div>');
     paint(shell('#/admin', activityCard(sid) + '<div style="height:22px"></div>' + (s.group_id ? studentDash(sid, true) : pendingViewNote(s)), banner));
   }
   function pendingViewNote(s) { return __('<div class="card flat">Ученик пока без группы и видит общий раздел «') + esc(GENERAL.title) + __('». Код для родителя: <b class="mono">') + esc(s.parent_code || '') + '</b></div>'; }
@@ -1517,6 +1517,7 @@
   function histShell(cur, main, g, banner) {
     var nav = '<div class="nav-h">' + __('История') + '</div>' + nvl('#/h', __('Классы'), cur).replace('class="nv', 'class="nv' + (g ? ' nv-grades' : ''));
     if (g) nav += nvl('#/h/' + g, __('Темы'), cur) + nvl('#/h/' + g + '/tests', __('Тесты'), cur);
+    if (isStaff()) nav += '<div class="nav-h">' + __('Наблюдение') + '</div>' + nvl('#/h/students', __('Ученики'), cur) + nvl('#/h/stats', __('Ошибки по вопросам'), cur);
     nav += nvl('#/h/profile', __('Профиль'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[ME.role];
     var back = location.hash.replace(/\/$/, '') !== '#/h' ? '<button type="button" class="backbtn" data-act="back" aria-label="' + __('Назад') + '">' + BACK_IC + '<span>' + __('Назад') + '</span></button>' : '';
@@ -1555,6 +1556,94 @@
       '<li>' + __('Когда время закончится, тест завершится сам и засчитается то, что вы успели ответить.') + '</li>' +
       '<li>' + __('В открытых вопросах пишите коротко: год, имя, город или термин. Регистр и кавычки не важны.') + '</li>' +
       '<li>' + __('После завершения вы увидите результат и разбор: где верно, где ошибка, правильный ответ и объяснение.') + '</li></ul>';
+  }
+  /* ---------- наблюдение за учениками по истории (учитель и администратор), как в химии ---------- */
+  var hmon = { g: '', q: '', sort: 'name', tid: 0 };
+  function hReady(g) { return hTopics(g).filter(function (t) { return TS.hasBank(hTid(g, t.n)) || t.steps.length; }); }
+  function hAllTopics() { var a = []; H.grades.forEach(function (g) { hTopics(g).forEach(function (t) { a.push({ g: g, t: t, tid: hTid(g, t.n) }); }); }); return a; }
+  function hGroupSel(id, cur, allLabel) {
+    var gs = D.groups.filter(function (g) { return studentsOnly().some(function (s) { return s.group_id === g.id; }); });
+    return '<select id="' + id + '" aria-label="' + __('Группа') + '"><option value="">' + allLabel + '</option>' + gs.map(function (g) { return '<option value="' + g.id + '"' + (g.id === cur ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select>';
+  }
+  function hStudents() {
+    var q = hmon.q.trim().toLowerCase();
+    var l = studentsOnly().filter(function (s) { return (!hmon.g || s.group_id === hmon.g) && (!q || (nm(s) + ' ' + s.email).toLowerCase().indexOf(q) >= 0); });
+    var key = function (s) { var p = hprog(s.id); return hmon.sort === 'seen' ? (s.last_seen || '') : hmon.sort === 'read' ? -p.read.length : nm(s).toLowerCase(); };
+    return l.sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; });
+  }
+  function hStRow(s) {
+    var p = hprog(s.id), ag = C.ago(s.last_seen), all = hAllTopics().length;
+    var res = D.results.filter(function (r) { return r.user_id === s.id && isHT(r.topic_id); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), l = res[0];
+    var ks = Object.keys(p.best), avg = ks.length ? ks.reduce(function (t, k) { return t + p.best[k].score / p.best[k].total * 100; }, 0) / ks.length : null;
+    var acc = s.history_access ? '' : ' <span class="chip warn">' + __('нет доступа к истории') + '</span>';
+    return '<tr><td class="nm"><b>' + esc(nm(s)) + '</b><span>' + esc(s.email) + '</span>' + acc + '</td><td>' + (s.group_id ? esc(gName(s.group_id)) : '<span class="chip warn">' + __('без группы') + '</span>') + '</td>' +
+      '<td class="mono">' + p.read.length + __(' из ') + all + '</td><td>' + (l ? 'T' + tNum(l.topic_id) + ' · ' + pctChip(l.score, l.total) : __('нет')) + '</td><td>' + (avg == null ? '—' : pcChip(avg)) + '</td>' +
+      '<td class="' + (ag.stale ? 'stale' : '') + '">' + onChip(s) + ' ' + ag.text + '</td><td><a class="btn sm ghost" href="#/h/student/' + s.id + '">' + __('Открыть') + '</a></td></tr>';
+  }
+  function hStBody() { var l = hStudents(); return l.length ? l.map(hStRow).join('') : '<tr><td colspan="7" class="muted">' + __('Никого не найдено.') + '</td></tr>'; }
+  function pageHistStudents() {
+    var h = '<span class="label">' + __('История · наблюдение') + '</span><h1>' + __('Ученики') + '</h1><p class="muted" style="margin:8px 0 16px">' + __('Чтение тем и тесты по истории у учеников ваших групп. Открывать раздел могут только те, кому выдан доступ к истории.') + '</p>' +
+      '<div class="card"><div class="toolbar"><input id="hfq" type="search" placeholder="' + __('Поиск по имени или почте') + '" value="' + esc(hmon.q) + '">' + hGroupSel('hfg', hmon.g, __('Все группы')) +
+      '<select id="hfs"><option value="name">' + __('По имени') + '</option><option value="seen"' + (hmon.sort === 'seen' ? ' selected' : '') + '>' + __('Давно не заходили') + '</option><option value="read"' + (hmon.sort === 'read' ? ' selected' : '') + '>' + __('Больше прочитано') + '</option></select></div>' +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + __('Ученик') + '</th><th>' + __('Группа') + '</th><th>' + __('Прочитано тем') + '</th><th>' + __('Последний тест') + '</th><th>' + __('Средний результат') + '</th><th>' + __('Заходил') + '</th><th></th></tr></thead><tbody id="hstb">' + hStBody() + '</tbody></table></div></div>';
+    paint(histShell('#/h/students', h));
+  }
+  function pageHistStudent(sid) {
+    var s = pById(sid); if (!s || s.role !== 'student') return go('#/h/students');
+    var p = hprog(sid), reads = D.reads.filter(function (r) { return r.user_id === sid && isHT(r.topic_id); });
+    var res = D.results.filter(function (r) { return r.user_id === sid && isHT(r.topic_id); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+    var banner = '<div class="banner"><span>' + __('Активность ученика по истории: ') + esc(nm(s)) + '. ' + __('Только чтение.') + '</span><a class="btn sm" href="#/h/students">' + __('Закрыть') + '</a></div>';
+    var h = '<div class="card"><h3>' + __('Активность: ') + esc(nm(s)) + '</h3><p class="muted small" style="margin:4px 0 12px">' + esc(s.email) + (s.group_id ? ' · ' + __('группа ') + esc(gName(s.group_id)) : '') + __(' · последний вход: ') + C.ago(s.last_seen).text + (s.history_access ? '' : ' · <span class="chip warn">' + __('нет доступа к истории') + '</span>') + '</p>' +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + __('Тема') + '</th><th>' + __('Открыл') + '</th><th>' + __('Прочитал') + '</th><th>' + __('Лучший тест') + '</th><th>' + __('Попыток') + '</th></tr></thead><tbody>' +
+      hAllTopics().map(function (x) {
+        var r = reads.filter(function (y) { return y.topic_id === x.tid; })[0], b = p.best[x.tid];
+        return '<tr><td>' + x.g + __(' кл.') + ' · ' + x.t.n + '. ' + esc(x.t.title) + '</td><td>' + (r && r.opened_at ? C.fmtDate(r.opened_at) : '—') + '</td><td>' + (r && r.read_at ? C.fmtDate(r.read_at) : '—') + '</td><td>' + (b ? pctChip(b.score, b.total) + ' <span class="muted small">' + b.score + __(' из ') + b.total + '</span>' : '—') + '</td><td>' + (p.att[x.tid] || 0) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    h += res.length ? '<h3 style="margin-top:18px">' + __('Тесты: подробный разбор') + '</h3><div style="margin-top:8px">' + attemptRows(res, true) + '</div>' : '<p class="muted" style="margin:16px 0 0">' + __('Тестов по истории пока нет.') + '</p>';
+    paint(histShell('#/h/students', h + '</div>', 0, banner));
+  }
+  /* ошибки по вопросам: по всем попыткам учеников выбранной группы и темы */
+  function hQStats(tid, gid) {
+    var studs = studentsOnly().filter(function (s) { return !gid || s.group_id === gid; }).map(function (s) { return s.id; });
+    var at = D.results.filter(function (r) { return r.topic_id === tid && studs.indexOf(r.user_id) >= 0; });
+    var q = {}, people = {}, sum = 0;
+    at.forEach(function (r) {
+      people[r.user_id] = 1; sum += r.total ? r.score / r.total * 100 : 0;
+      var d = r.detail; if (!d || !d.items) return;
+      var items = TS.localize(d.items), g = TS.grade(items, d.answers || {}, d.overrides || {});
+      items.forEach(function (it, i) {
+        var row = g.rows[i], k = it.id || ('n' + it.n), x = q[k] || (q[k] = { it: it, seen: 0, ok: 0, bad: 0, skip: 0, part: 0 });
+        x.seen++; if (!row.answered) x.skip++; else if (row.ok) x.ok++; else if (it.kind === 'open' && (row.right || row.got) > 0) x.part++; else x.bad++;
+      });
+    });
+    var list = Object.keys(q).map(function (k) { var x = q[k]; x.ans = x.seen - x.skip; x.err = x.ans ? (x.bad + x.part * 0.5) / x.ans * 100 : 0; return x; });
+    list.sort(function (a, b) { return b.err - a.err || b.bad - a.bad; });
+    return { attempts: at.length, people: Object.keys(people).length, avg: at.length ? sum / at.length : null, list: list };
+  }
+  function qShort(s) { var t = String(s || '').replace(/<[^>]+>/g, ''); return t.length > 160 ? t.slice(0, 157) + '…' : t; }
+  function pageHistStats() {
+    var tops = hAllTopics(), tid = hmon.tid && tops.some(function (x) { return x.tid === hmon.tid; }) ? hmon.tid : 0;
+    var h = '<span class="label">' + __('История · наблюдение') + '</span><h1>' + __('Ошибки по вопросам') + '</h1><p class="muted" style="margin:8px 0 16px">' + __('По всем попыткам учеников: в каких вопросах чаще ошибаются. Выберите группу и тему.') + '</p>' +
+      '<div class="card"><div class="toolbar">' + hGroupSel('hsg', hmon.g, __('Все группы')) + '<select id="hst" style="max-width:100%;min-width:0;flex:1 1 220px" aria-label="' + __('Тема') + '"><option value="0">' + __('Все темы') + '</option>' + tops.map(function (x) { return '<option value="' + x.tid + '"' + (x.tid === tid ? ' selected' : '') + '>' + x.g + __(' кл.') + ' · ' + x.t.n + '. ' + esc(x.t.title) + '</option>'; }).join('') + '</select></div>';
+    if (!tid) {
+      h += '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + __('Тема') + '</th><th>' + __('Учеников') + '</th><th>' + __('Попыток') + '</th><th>' + __('Средний результат') + '</th><th></th></tr></thead><tbody>' +
+        tops.map(function (x) {
+          var st = hQStats(x.tid, hmon.g);
+          return '<tr><td>' + x.t.n + '. ' + esc(x.t.title) + '</td><td class="mono">' + st.people + '</td><td class="mono">' + st.attempts + '</td><td>' + (st.avg == null ? '—' : pcChip(st.avg)) + '</td><td>' + (st.attempts ? '<button class="btn sm ghost" data-act="hStatTopic" data-id="' + x.tid + '">' + __('Вопросы') + '</button>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+    } else {
+      var st = hQStats(tid, hmon.g);
+      h += '<div class="stats" style="margin:4px 0 14px"><div class="stat"><div class="n">' + st.people + '</div><div class="t">' + __('учеников') + '</div></div><div class="stat"><div class="n">' + st.attempts + '</div><div class="t">' + __('попыток') + '</div></div><div class="stat"><div class="n">' + (st.avg == null ? '—' : TS.fmtPct(st.avg)) + '</div><div class="t">' + __('средний результат') + '</div></div></div>';
+      if (!st.list.length) h += '<p class="muted" style="margin:0">' + __('По этой теме пока нет попыток с подробным разбором.') + '</p>';
+      else h += '<div class="tblwrap"><table class="tbl hqs"><thead><tr><th>' + __('Вопрос') + '</th><th>' + __('Ответили') + '</th><th>' + __('Верно') + '</th><th>' + __('Ошибки') + '</th><th>' + __('Без ответа') + '</th><th>' + __('Доля ошибок') + '</th></tr></thead><tbody>' +
+        st.list.map(function (x) {
+          var it = x.it, right = it.kind === 'closed' ? (it.opts || [])[it.right] : (it.parts || []).map(function (p) { return p.accept && p.accept[0]; }).join('; ');
+          return '<tr><td><div class="muted small">' + (it.kind === 'open' ? __('открытый') : [__('лёгкий'), __('средний'), __('сложный')][(it.level || it.points || 1) - 1]) + '</div>' + esc(qShort(it.text)) + (right ? '<div class="small" style="margin-top:4px">' + __('Верный ответ: ') + '<b>' + esc(qShort(right)) + '</b></div>' : '') + '</td>' +
+            '<td class="mono">' + x.ans + '</td><td class="mono">' + x.ok + '</td><td class="mono">' + x.bad + (x.part ? ' <span class="muted small">+' + x.part + ' ' + __('частично') + '</span>' : '') + '</td><td class="mono">' + x.skip + '</td><td>' + (x.ans ? '<span class="chip pc-' + TS.band(100 - x.err) + '">' + TS.fmtPct(x.err) + '</span>' : '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      h += '</div>';
+    }
+    paint(histShell('#/h/stats', h));
   }
   function pageHistGrades() {
     var h = '<span class="label">' + (isStaff() ? __('Панель организатора') : __('История')) + '</span><h1>' + __('Выберите класс') + '</h1><div class="hgrid">' + H.grades.map(function (g) {
@@ -1638,13 +1727,62 @@
     if (own) API.openTopic(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
   }
   /* Карта крупно: открывается по нажатию */
-  function mapZoom(svgHtml) {
-    var o = document.createElement('div'); o.className = 'mapzoom';
-    o.innerHTML = '<div class="mz-bar"><span>' + __('Двигайте карту пальцем') + '</span><button type="button" class="btn sm" data-mz="x">' + __('Закрыть') + '</button></div><div class="mz-scroll"><div class="mz-in">' + svgHtml + '</div></div>';
-    o.addEventListener('click', function (e) { if (e.target.closest('[data-mz=x]')) o.remove(); });
-    document.body.appendChild(o);
+  /* Просмотр карты или рисунка на весь экран: увеличение двумя пальцами (или колёсиком мыши, кнопками + и −),
+     перетаскивание одним пальцем, двойное касание — приблизить/вернуть. Сначала картинка целиком помещается в экран. */
+  function zoomView(html) {
+    var o = document.createElement('div'); o.className = 'hzv';
+    o.innerHTML = '<div class="hzv-bar"><span class="hzv-hint">' + __('Увеличивайте двумя пальцами') + '</span><div class="hzv-btns">' +
+      '<button type="button" data-z="-" aria-label="' + __('Уменьшить') + '">−</button><button type="button" data-z="+" aria-label="' + __('Увеличить') + '">+</button>' +
+      '<button type="button" data-z="0" aria-label="' + __('Как было') + '">⤢</button><button type="button" class="hzv-x" data-z="x">' + __('Закрыть') + '</button></div></div>' +
+      '<div class="hzv-stage"><div class="hzv-c">' + html + '</div></div>';
+    document.body.appendChild(o); document.documentElement.classList.add('hzv-open');
+    var st = o.querySelector('.hzv-stage'), c = o.querySelector('.hzv-c'), s = 1, x = 0, y = 0, W = 0, Hh = 0, cw = 0, ch = 0, MAX = 8;
+    function fit() {
+      W = st.clientWidth; Hh = st.clientHeight; c.style.width = W + 'px'; ch = c.offsetHeight; cw = W;
+      if (ch > Hh && ch > 0) { cw = W * Hh / ch; c.style.width = cw + 'px'; ch = c.offsetHeight; }
+      s = 1; x = (W - cw) / 2; y = (Hh - ch) / 2; apply();
+    }
+    function apply() {
+      var w = cw * s, h = ch * s;
+      x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, x));
+      y = h <= Hh ? (Hh - h) / 2 : Math.min(0, Math.max(Hh - h, y));
+      c.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    }
+    function zoomAt(ns, px, py) { ns = Math.max(1, Math.min(MAX, ns)); x = px - (px - x) * ns / s; y = py - (py - y) * ns / s; s = ns; apply(); }
+    function anim(ns, px, py) { c.classList.add('hzv-anim'); zoomAt(ns, px, py); setTimeout(function () { c.classList.remove('hzv-anim'); }, 220); }
+    var img = c.querySelector('img'); if (img && !img.complete) img.addEventListener('load', fit);
+    fit();
+    var pts = {}, last = null, tap = { t: 0, x: 0, y: 0 }, moved = 0;
+    function rel(e) { var r = st.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function info() { var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return b ? { n: 2, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : a ? { n: 1, x: a.x, y: a.y, d: 0 } : null; }
+    st.addEventListener('pointerdown', function (e) { st.setPointerCapture(e.pointerId); pts[e.pointerId] = rel(e); last = info(); moved = 0; });
+    st.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return; pts[e.pointerId] = rel(e); var now = info(); if (!now || !last) { last = now; return; }
+      if (now.n === 2 && last.n === 2 && last.d > 0) { zoomAt(s * now.d / last.d, now.x, now.y); x += now.x - last.x; y += now.y - last.y; apply(); moved += 10; }
+      else if (now.n === 1 && last.n === 1) { x += now.x - last.x; y += now.y - last.y; moved += Math.abs(now.x - last.x) + Math.abs(now.y - last.y); apply(); }
+      last = now;
+    });
+    function up(e) {
+      var p = pts[e.pointerId]; delete pts[e.pointerId]; last = info();
+      if (!p || Object.keys(pts).length || moved > 12) return;
+      var t = Date.now();
+      if (t - tap.t < 320 && Math.abs(p.x - tap.x) < 30 && Math.abs(p.y - tap.y) < 30) { anim(s > 1.2 ? 1 : 2.5, p.x, p.y); tap.t = 0; }
+      else tap = { t: t, x: p.x, y: p.y };
+    }
+    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    st.addEventListener('wheel', function (e) { e.preventDefault(); var p = rel(e); zoomAt(s * Math.exp(-e.deltaY * 0.0015), p.x, p.y); }, { passive: false });
+    function close() { o.remove(); document.documentElement.classList.remove('hzv-open'); window.removeEventListener('resize', fit); document.removeEventListener('keydown', key); }
+    function key(e) { if (e.key === 'Escape') close(); else if (e.key === '+' || e.key === '=') anim(s * 1.5, W / 2, Hh / 2); else if (e.key === '-') anim(s / 1.5, W / 2, Hh / 2); }
+    window.addEventListener('resize', fit); document.addEventListener('keydown', key);
+    o.querySelector('.hzv-bar').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-z]'); if (!b) return; var z = b.dataset.z;
+      if (z === 'x') close(); else if (z === '+') anim(s * 1.6, W / 2, Hh / 2); else if (z === '-') anim(s / 1.6, W / 2, Hh / 2); else anim(1, W / 2, Hh / 2);
+    });
   }
-  document.addEventListener('click', function (e) { var m = e.target.closest('.hmapfig .hmap'); if (m) mapZoom(m.outerHTML); });
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest('.hmapfig .hmap'); if (m) return zoomView(m.outerHTML);
+    var p = e.target.closest('#app img.hphoto'); if (p) zoomView('<img class="hzv-img" src="' + p.getAttribute('src') + '" alt="' + esc(p.alt || '') + '">');
+  });
   /* темы и тесты класса подгружаются при первом входе в класс */
   var hLoaded = {}, hLoading = {};
   function hLoad(g, cb) {
@@ -1659,6 +1797,11 @@
     if (!canHist()) return go('#/');
     try { localStorage.setItem('cheminy_subj', 'hist'); } catch (e) {}
     if (parts[1] === 'profile') return pageProfile();
+    if (isStaff() && (parts[1] === 'students' || parts[1] === 'student' || parts[1] === 'stats')) {
+      var need = H.grades.filter(function (x) { return !hLoaded[x] && H.files && H.files[x]; })[0];
+      if (need) return hLoad(need, route);
+      return parts[1] === 'students' ? pageHistStudents() : parts[1] === 'stats' ? pageHistStats() : pageHistStudent(parts[2]);
+    }
     if (parts[1] === 'result') { var rr = D.results.filter(function (x) { return x.id === parts[2]; })[0]; if (rr && isHT(rr.topic_id) && !hLoaded[hOf(rr.topic_id).g]) return hLoad(hOf(rr.topic_id).g, route); return pageResult(parts[2]); }
     var g = parseInt(parts[1], 10);
     if (g && H.grades.indexOf(g) >= 0 && !hLoaded[g]) return hLoad(g, route);
@@ -1781,6 +1924,7 @@
       document.querySelectorAll('.opts .opt').forEach(function (b) { var on = run.answers[it.n] === parseInt(b.dataset.i, 10); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
       refreshSq();
     },
+    hStatTopic: function (el) { hmon.tid = +el.dataset.id; pageHistStats(); window.scrollTo(0, 0); },
     runFinish: function () {
       if (!run) return;
       var left = run.items.length - answeredCount(), first = run.items.filter(function (x) { return !isAnswered(x); })[0];
@@ -1918,6 +2062,7 @@
       arr[k] = e.target.value; run.answers[it.n] = arr; saveRun(); refreshSq(); return;
     }
     if (e.target.id === 'fq') { filt.q = e.target.value; var b = document.getElementById('stb'); if (b) b.innerHTML = stBody(); }
+    if (e.target.id === 'hfq') { hmon.q = e.target.value; var hb = document.getElementById('hstb'); if (hb) hb.innerHTML = hStBody(); }
   });
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.act === 'goalDone') { API.updateGoal(e.target.dataset.id, { done: e.target.checked }).then(refresh).catch(fail); return; }
@@ -1930,6 +2075,9 @@
     if (e.target.id === 'chatok') { var cg = document.getElementById('chatgo'); if (cg) cg.disabled = !e.target.checked; return; }
     if (e.target.id === 'hideon') { API.setHideOnline(!e.target.checked).then(refresh).catch(fail); return; }
     if (e.target.id === 'jgsel') { jgroup = e.target.value; pageJournal(); return; }
+    if (e.target.id === 'hfg' || e.target.id === 'hfs') { if (e.target.id === 'hfg') hmon.g = e.target.value; else hmon.sort = e.target.value; var hb2 = document.getElementById('hstb'); if (hb2) hb2.innerHTML = hStBody(); return; }
+    if (e.target.id === 'hsg') { hmon.g = e.target.value; pageHistStats(); return; }
+    if (e.target.id === 'hst') { hmon.tid = +e.target.value; pageHistStats(); return; }
     if (e.target.dataset && e.target.dataset.exc != null && exRun) { exRun.c[+e.target.dataset.exc] = e.target.value; try { localStorage.setItem('cheminy_ex_' + ME.id + '_' + exRun.id, JSON.stringify(exRun)); } catch (x) {} exPingSoon(); return; }
     if (e.target.id === 'calchild') { cal.child = e.target.value; pageCalendar(); return; }
     if (e.target.id === 'rulesok') { var sb = document.getElementById('startbtn'); if (sb) sb.disabled = !e.target.checked; }

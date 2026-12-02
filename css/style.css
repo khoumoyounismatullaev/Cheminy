@@ -819,12 +819,20 @@ figure.bf img.hphoto{max-height:420px;width:auto}
 .hmap{padding:0!important;overflow:hidden!important;cursor:zoom-in;border-radius:16px}
 .hmap svg{display:block;width:100%;height:auto}
 .hzoom{display:inline-block;font-weight:700;color:var(--brand)}
-.mapzoom{position:fixed;inset:0;z-index:80;background:rgba(20,12,10,.92);display:flex;flex-direction:column}
-.mapzoom .mz-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff;font-weight:700}
-.mapzoom .mz-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
-.mapzoom .mz-in{width:max(1200px,180vw);padding:10px}
-.mapzoom .mz-in .hmap{cursor:default}
-@media (min-width:1300px){.mapzoom .mz-in{width:min(1600px,96vw);margin:0 auto}}
+.hzv{position:fixed;inset:0;z-index:200;background:#120c0b;display:flex;flex-direction:column;touch-action:none}
+html.hzv-open,html.hzv-open body{overflow:hidden}
+.hzv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));color:#fff;font-weight:700;font-size:14px}
+.hzv-hint{opacity:.8;font-size:12px;line-height:1.2;white-space:normal!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hzv-btns{display:flex;gap:6px;flex:none}
+.hzv-btns button{height:40px;min-width:40px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:20px;font-weight:700;cursor:pointer}
+.hzv-btns .hzv-x{font-size:14px;padding:0 14px;background:#fff;color:#1d1f24;border-color:#fff}
+.hzv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;padding-bottom:env(safe-area-inset-bottom)}
+.hzv-stage:active{cursor:grabbing}
+.hzv-c{position:absolute;left:0;top:0;transform-origin:0 0}
+.hzv-c.hzv-anim{transition:transform .2s ease}
+.hzv-c .hmap{cursor:inherit;display:block;width:100%;height:auto}
+.hzv-c img{display:block;width:100%;height:auto;border-radius:8px;-webkit-user-drag:none;user-select:none}
+#app img.hphoto{cursor:zoom-in}
 @media (max-width:900px){.hgallery{grid-template-columns:repeat(2,minmax(0,1fr))}.hphotos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hphotos img.hphoto{height:140px}}
 .step .stepfigs{grid-column:1/-1;min-width:0}
 .step .stepfigs figure.bf:first-child{margin-top:4px}

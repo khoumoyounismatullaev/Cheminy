@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 13 (учебник, с. 80–89): наука и культура в Туркестане. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t13', f, alt); }
@@ -56,4 +56,4 @@
       { h: ['Творческие задания', 'Ijodiy topshiriqlar'], ol: 1, list: [['Зачем империи было нужно изучение края?', "Imperiyaga o'lkani o'rganish nima uchun kerak edi?"], ['Какие идеи главные в джадидской литературе? Напишите эссе.', "Jadid adabiyotidagi asosiy g'oyalar qanday? Esse yozing."], ['Прочитайте рассказ Кадыри «Улокда» и оцените жизнь общества.', "Qodiriyning «Uloqda» hikoyasini o'qib, jamiyat hayotini baholang."]] }
     ]
   });
-})();
+});

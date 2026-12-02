@@ -1,6 +1,6 @@
 /* История, 10 класс, тема 5 (учебник, с. 39–45): национально-освободительное движение против империи в Туркестане,
    «Холерный бунт» 1892 года, Андижанское восстание 1898 года. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t5', f, alt); }
@@ -80,4 +80,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Назовите причины Андижанского восстания и причины его поражения.', "Andijon qo'zg'oloni sabablari va mag'lubiyat sabablarini ayting."], ['В чём значение этого восстания?', "Bu qo'zg'olonning ahamiyati nimada?"], ['Запишите антиколониальные восстания в хронологическом порядке.', "Mustamlakachilikka qarshi qo'zg'olonlarni xronologik tartibda yozing."], ['Каковы были требования участников «Холерного бунта»?', "«Vabo isyoni» qatnashchilarining talablari qanday edi?"]] }
     ]
   });
-})();
+});

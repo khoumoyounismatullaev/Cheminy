@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 9 (учебник, с. 58–61): Хивинское ханство во второй половине XIX – начале XX века. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t9', f, alt); }
@@ -56,4 +56,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Почему выросли налоги в Хиве? Можно ли было обойтись без этого?', "Nega Xivada soliqlar oshdi? Busiz ham bo'lardimi?"], ['Как изменилась жизнь каракалпаков после завоевания?', "Bosqindan keyin qoraqalpoqlar hayoti qanday o'zgardi?"]] }
     ]
   });
-})();
+});

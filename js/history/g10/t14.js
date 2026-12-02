@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 14 (учебник, с. 90–92): Туркестанский край между февралём и октябрём 1917 года. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t14', f, alt); }
@@ -47,4 +47,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Сколько властей появилось в Туркестане и каковы были их цели?', "Turkistonda nechta hokimiyat paydo bo'ldi va ularning maqsadlari qanday edi?"], ['Кто больше всего выиграл от переворотов 1917 года?', "1917-yil to'ntarishlaridan kim ko'proq yutdi?"]] }
     ]
   });
-})();
+});

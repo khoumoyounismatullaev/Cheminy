@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 15 (учебник, с. 93–98): Деятельность младобухарцев и ликвидация Бухарского эмирата. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t15', f, alt); }
@@ -55,4 +55,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Чем программа джадидов отличалась от реформ эмира Алимхана?', "Jadidlar dasturi amir Olimxon islohotlaridan nimasi bilan farq qilardi?"], ['Перечислите причины ликвидации Бухарского эмирата.', "Buxoro amirligining tugatilishi sabablarini sanab bering."]] }
     ]
   });
-})();
+});

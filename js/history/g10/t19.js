@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 19 (учебник, с. 109–115): Вооружённые движения против советской власти в Туркестанской АССР, БНСР и ХНСР. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t19', f, alt); }
@@ -69,4 +69,4 @@
       { h: ['Выводы по теме', "Mavzu bo'yicha xulosalar"], ol: 1, list: [['Какие причины способствовали зарождению движения?', "Harakat vujudga kelishiga qanday sabablar yordam bergan?"], ['Какую оценку вы дали бы Мадаминбеку?', "Madaminbekka qanday baho berasiz?"], ['Почему некоторые члены правительства БНСР перешли на сторону курбаши?', "Nega BXSR hukumatining ayrim a'zolari qo'rboshilar tomoniga o'tgan?"], ['Перечислите факторы поражения движения за независимость.', "Istiqlolchilik harakati mag'lubiyati omillarini sanab bering."]] }
     ]
   });
-})();
+});

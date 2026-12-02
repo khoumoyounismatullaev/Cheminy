@@ -1,5 +1,5 @@
 /* История, 10 класс, тема 16 (учебник, с. 99–101): Ликвидация Хивинского ханства. */
-(function () {
+I18N.data(function () {
   var L = HL, M = HMAP.map, C = HMAP.COL;
   function full(o) { o.fs = o.fs || 1.35; return M(o); }
   function ph(f, alt) { return HPHOTO('g10/t16', f, alt); }
@@ -47,4 +47,4 @@
       { h: ['Обдумайте', "O'ylab ko'ring"], ol: 1, list: [['Какие условия должен был создать хан для выполнения требований манифеста?', "Manifest talablarini bajarish uchun xon qanday sharoit yaratishi kerak edi?"], ['Как повлияли перевороты 1917 года в России на Хивинское ханство?', "Rossiyadagi 1917-yil to'ntarishlari Xiva xonligiga qanday ta'sir qildi?"]] }
     ]
   });
-})();
+});
