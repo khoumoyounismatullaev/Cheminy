@@ -1,5 +1,5 @@
 /* Рисунки и 3D к темам 2 и 3 (см. figs.js) */
-(function () {
+I18N.data(function () {
   var Z = FIGS_LIB, S = Z.S, F = Z.F, T = Z.T, R = Z.R, C = Z.C, L = Z.L, Ar = Z.Ar, box = Z.box, nu = Z.nu, bohr = Z.bohr, nuc = Z.nuc, cols = Z.cols, hbars = Z.hbars, flow = Z.flow;
   var atom3 = Z.atom3, nuc3 = Z.nuc3, mol3 = Z.mol3;
   function card(x, y, w, h, c) { return R(x, y, w, h, c || 'sf2', 14); }
@@ -103,4 +103,4 @@
         'Периоды полураспада различаются в миллиарды раз.')
     ]
   };
-})();
+});

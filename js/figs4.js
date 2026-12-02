@@ -1,5 +1,5 @@
 /* 3D-модели для блоков, где их ещё нет: под каждым блоком каждой темы есть рисунок и 3D (см. figs.js) */
-(function () {
+I18N.data(function () {
   var Z = FIGS_LIB, A = Z.atom3, N = Z.nuc3, M = Z.mol3, O = Z.orb3;
   var H = [['#e5483f', 'Кислород'], ['#e6ecf4', 'Водород']];
   function nn(p, n, l) { return { p: p, n: n, l: l }; }
@@ -31,4 +31,4 @@
   });
   /* контроль: у каждого блока должен быть рисунок и 3D */
   window.FIGS_MISSING = function () { var out = []; Object.keys(FIGS).forEach(function (t) { ['defs', 'steps', 'examples', 'extra'].forEach(function (k) { var n = TOPICS.filter(function (x) { return x.id == t; })[0][k].length; for (var i = 0; i < n; i++) { var f = FIGS[t][k][i]; if (!f) out.push(t + k + i + ' нет рисунка'); else if (!f.m) out.push(t + k + i + ' нет 3D'); } }); }); return out; };
-})();
+});
