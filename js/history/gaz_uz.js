@@ -6,7 +6,7 @@ HDICT([
   ['Скобелев', 'Skobelev'], ['Нукус', 'Nukus'], ['Турткуль', "To'rtko'l"], ['Петро-Александровск', 'Petroaleksandrovsk'], ['Чарджуй', "Chorjo'y"], ['Керки', 'Karki'],
   ['Кушка', 'Kushka'], ['Геок-Тепе', "Ko'ktepa"], ['Ашхабад', 'Ashxobod'], ['Кзыл-Арват', 'Qizilarvat'], ['Пенджикент', 'Panjikent'], ['Байсун', 'Boysun'],
   ['Гузар', "G'uzor"], ['Денау', 'Denov'], ['Душанбе', 'Dushanbe'], ['Куляб', "Ko'lob"], ['Гарм', 'Garm'], ['Хорог', "Xorug'"], ['Пскент', 'Piskent'], ['Чиназ', 'Chinoz'],
-  ['Кермине', 'Karmana'], ['Нурата', 'Nurota'], ['Фергана', "Farg'ona"], ['Ургенч', 'Urganch'], ['Чимбай', 'Chimboy'], ['Чирчик', 'Chirchiq'], ['Ангрен', 'Angren'],
+  ['Кермине', 'Karmana'], ['Нурата', 'Nurota'], ['Фергана', "Farg'ona"], ['Ургенч', 'Urganch'], ['Чимбай', 'Chimboy'], ['Куня-Ургенч', "Ko'hna Urganch"], ['Кушкупыр', "Qo'shko'pir"], ['Эргечтам', 'Ergashtom'], ['Калиф', 'Kalif'], ['Чирчик', 'Chirchiq'], ['Ангрен', 'Angren'],
   ['Алмалык', 'Olmaliq'], ['Бекабад', 'Bekobod'], ['Навои', 'Navoiy'], ['Газли', 'Gazli'], ['Зарафшан', 'Zarafshon'], ['Учкудук', 'Uchquduq'], ['Мубарек', 'Muborak'],
   ['Муйнак', "Mo'ynoq"], ['Гулистан', 'Guliston'], ['Янгиер', 'Yangiyer'], ['Кызыл-Орда', "Qizil O'rda"], ['Перовск', 'Perovsk'], ['Мары', 'Mari'], ['Алма-Ата', 'Olmaota'],
   ['Фрунзе', 'Frunze'], ['Сталинабад', 'Stalinobod'], ['Ленинабад', 'Leninobod'], ['Шахрисабз', 'Shahrisabz'], ['Китаб', 'Kitob'], ['Каракуль', "Qorako'l"],
