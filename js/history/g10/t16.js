@@ -6,7 +6,7 @@
   var NAMES = { bukhara: L('БУХАРСКИЙ ЭМИРАТ', 'BUXORO AMIRLIGI'), khiva: L('ХИВИНСКОЕ\nХАНСТВО', 'XIVA\nXONLIGI') };
 
   var mapKhiva = full({
-    title: L('Хивинское ханство в 1917–1920 годах', "1917–1920-yillarda Xiva xonligi"), view: [55.0, 66.0, 38.4, 45.2, 960], era: 'e1885', names: NAMES, nameAt: { khiva: [59.0, 42.6] }, focus: ['khiva'],
+    title: L('Хивинское ханство в 1917–1920 годах', "1917–1920-yillarda Xiva xonligi"), view: [55.0, 66.0, 38.4, 45.2, 960], era: 'e1885', ruName: L('СОВЕТСКАЯ РОССИЯ', 'SOVET ROSSIYASI'), ruLeg: L('Советская Россия', 'Sovet Rossiyasi'), names: NAMES, nameAt: { khiva: [59.0, 42.6] }, focus: ['khiva'],
     cities: [{ n: 'Хива', dy: 22 }], big: ['Хива'],
     callouts: [
       { t: L('4–5.IV.1917 — демонстрация, хан подписал манифест', "1917-yil 4–5-aprel — namoyish, xon manifestni imzoladi"), lon: 60.36, lat: 41.38, dx: -150, dy: -150, max: 22 },

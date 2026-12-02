@@ -6,7 +6,7 @@
   var VASSAL = { bukhara: L('БУХАРСКИЙ ЭМИРАТ', 'BUXORO AMIRLIGI'), khiva: L('ХИВИНСКОЕ ХАНСТВО', 'XIVA XONLIGI') };
 
   var map1917 = full({
-    title: L('Туркестан в 1917 году: центр событий — Ташкент', "1917-yilda Turkiston: voqealar markazi — Toshkent"), view: [52.5, 80.5, 36.0, 47.5, 960], era: 'e1885', names: VASSAL,
+    title: L('Туркестан в 1917 году: центр событий — Ташкент', "1917-yilda Turkiston: voqealar markazi — Toshkent"), view: [52.5, 80.5, 36.0, 47.5, 960], era: 'e1885', ruName: L('РОССИЯ', 'ROSSIYA'), ruLeg: L('Россия', 'Rossiya'), names: VASSAL,
     cities: [{ n: 'Ташкент', dy: 24, big: 1 }],
     labels: [{ t: L('ТУРКЕСТАНСКИЙ КРАЙ', "TURKISTON O'LKASI"), lon: 66.5, lat: 44.2, s: 17, c: '#24501a', w: 800 }],
     callouts: [{ t: L('Ташкент: «Шурои Исломия», I курултай, Краймуссовет', "Toshkent: «Sho'royi islomiya», I qurultoy, Kraymussovet"), lon: 69.24, lat: 41.3, dx: 70, dy: -100, max: 22 }],

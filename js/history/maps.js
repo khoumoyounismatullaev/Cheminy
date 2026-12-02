@@ -242,7 +242,7 @@
       s += L(sov === '1924' ? 'Таджикская\nАССР' : 'ТАДЖИКСКАЯ\nССР', 71.4, 38.3, { s: 15, w: 800, c: COL.ink });
       s += L(sov === '1924' ? 'Кара-Калпакская\nавт. область' : sov === '1929' ? 'Каракалпакская\nАССР' : 'Каракалпакская\nАССР', 59.0, 43.9, { s: 13, w: 800, c: COL.ink });
     } else if (o.states !== false) {
-      s += L('РОССИЙСКАЯ ИМПЕРИЯ', 63.5, 49.7, { s: 21, w: 800, ls: 2, c: '#24501a' }) + (era ? '' : L('Земли казахских жузов', 69.5, 47.6, { s: 15, w: 700, c: '#24501a' }));
+      s += L(o.ruName || 'РОССИЙСКАЯ ИМПЕРИЯ', (o.ruAt || [63.5, 49.7])[0], (o.ruAt || [63.5, 49.7])[1], { s: 21, w: 800, ls: 2, c: '#24501a' }) + (era ? '' : L('Земли казахских жузов', 69.5, 47.6, { s: 15, w: 700, c: '#24501a' }));
       s += L('ИРАН', 57.0, 35.6, { s: 18, w: 800, ls: 2, c: COL.ink }) + L('АФГАНИСТАН', 65.6, 35.4, { s: 17, w: 800, ls: 1.5, c: COL.ink }) + L('ВОСТОЧНЫЙ\nТУРКЕСТАН\n(Китай)', 79.0, 37.9, { s: 15, w: 800, c: COL.ink });
       var NM = o.names || {};
       ['bukhara', 'khiva', 'kokand'].forEach(function (k) {
@@ -301,7 +301,7 @@
     var fsP = 14 * K, rh = 25 * K;
     var leg = (o.legend || []).slice();
     if (o.stdLegend !== false && sov) leg = leg.concat([[SCOL.uz, 'Узбекская ССР'], [SCOL.kz, 'Казахская ' + (sov === '1924' ? 'АССР' : 'ССР')], [SCOL.tm, 'Туркменская ССР'], [SCOL.kg, sov === '1924' ? 'Кара-Киргизская АО' : sov === '1929' ? 'Киргизская АССР' : 'Киргизская ССР'], [SCOL.tj, sov === '1924' ? 'Таджикская АССР' : 'Таджикская ССР'], [COL.russia, 'РСФСР (Россия)'], ['', 'граница республик', 'border']]);
-    else if (o.stdLegend !== false && era) leg = leg.concat([[COL.russia, 'Российская империя'], [COL.bukhara, 'Бухарский эмират']].concat(era.kok ? [[COL.kokand, 'Кокандское ханство']] : []).concat([[COL.khiva, 'Хивинское ханство']]).concat(era.ru.indexOf('khivaDep') < 0 ? [['', 'земли, зависимые от Хивы', 'hd']] : []).concat([['', 'граница государства', 'border']]));
+    else if (o.stdLegend !== false && era) leg = leg.concat([[COL.russia, o.ruLeg || 'Российская империя'], [COL.bukhara, 'Бухарский эмират']].concat(era.kok ? [[COL.kokand, 'Кокандское ханство']] : []).concat([[COL.khiva, 'Хивинское ханство']]).concat(era.ru.indexOf('khivaDep') < 0 ? [['', 'земли, зависимые от Хивы', 'hd']] : []).concat([['', 'граница государства', 'border']]));
     else if (o.stdLegend !== false) leg = leg.concat([[COL.bukhara, 'Бухарский эмират'], [COL.khiva, 'Хивинское ханство'], [COL.kokand, 'Кокандское ханство'], ['', 'земли, зависимые от Хивы', 'hd'], [COL.russia, 'Россия и казахские жузы'], ['', 'граница', 'border']]);
     leg = leg.filter(function (x, i, arr) { for (var j = 0; j < i; j++) if (arr[j][1] === x[1] || (x[0] && arr[j][0] === x[0] && !x[2] && arr[j][2] === 'focus')) return false; return true; });
     var need = Math.max.apply(null, leg.map(function (it) { return 44 * K + tr(it[1]).length * fsP * .54; }).concat([1])), cols = Math.max(1, Math.min(3, Math.floor((W - 20) / need))), rows = Math.ceil(leg.length / cols);

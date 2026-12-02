@@ -6,14 +6,14 @@
   var NAMES = { bukhara: L('БУХАРСКИЙ ЭМИРАТ', 'BUXORO AMIRLIGI'), khiva: L('ХИВИНСКОЕ ХАНСТВО', 'XIVA XONLIGI') };
 
   var map1917 = full({
-    title: L('Демонстрации джадидов 8 апреля 1917 года', "Jadidlarning 1917-yil 8-apreldagi namoyishlari"), view: [60.5, 69.5, 36.8, 40.9, 960], era: 'e1885', names: NAMES, nameAt: { bukhara: [66.6, 38.6] }, inset: true,
+    title: L('Демонстрации джадидов 8 апреля 1917 года', "Jadidlarning 1917-yil 8-apreldagi namoyishlari"), view: [60.5, 69.5, 36.8, 40.9, 960], era: 'e1885', ruName: L('РОССИЯ', 'ROSSIYA'), ruLeg: L('Россия', 'Rossiya'), names: NAMES, nameAt: { bukhara: [66.6, 38.6] }, inset: true,
     cities: [{ n: 'Бухара', dx: -10, a: 'end' }, { n: 'Керки', dx: -10, a: 'end' }], big: ['Бухара'],
     marks: [{ t: L('~150 человек, разогнаны у Арка', "~150 kishi, Ark oldida tarqatilgan"), lon: 64.42, lat: 39.77, up: 40 }, { t: L('демонстрация', 'namoyish'), lon: 65.2, lat: 37.83, up: 30 }],
     legend: [[C.red, L('места демонстраций', 'namoyish joylari'), 'line']],
     info: { h: L('Итог', 'Natija'), items: [L('арестовано более 30 демонстрантов', "30 dan ziyod namoyishchi hibsga olingan"), L('спасшиеся бежали в другие города', "qutulganlar boshqa shaharlarga qochgan")] }
   });
   var map1920 = full({
-    title: L('Падение Бухарского эмирата (1920)', "Buxoro amirligining qulashi (1920)"), view: [60.0, 71.5, 35.1, 41.8, 960], era: 'e1885', names: NAMES, nameAt: { bukhara: [66.8, 38.5] },
+    title: L('Падение Бухарского эмирата (1920)', "Buxoro amirligining qulashi (1920)"), view: [60.0, 71.5, 35.1, 41.8, 960], era: 'e1885', ruName: L('СОВЕТСКАЯ РОССИЯ', 'SOVET ROSSIYASI'), ruLeg: L('Советская Россия', 'Sovet Rossiyasi'), names: NAMES, nameAt: { bukhara: [66.8, 38.5] },
     cities: [{ n: 'Ташкент', dy: 22 }, { n: 'Чарджоу', dx: -10, a: 'end' }, { n: 'Бухара', dx: -10, a: 'end', dy: -10 }], big: ['Бухара'],
     arrows: [{ from: [63.7, 39.15], to: [64.3, 39.7], bend: -.35 }, { from: [64.6, 39.6], to: [67.5, 36.2], t: L('эмир отступает', 'amir chekinadi'), lt: .55, c: '#1d1f24', bend: .12 }],
     callouts: [{ t: L('I.1920 — Бюро младобухарцев-революционеров', "I.1920 — Inqilobchi yosh buxoroliklar byurosi"), lon: 69.24, lat: 41.3, dx: -40, dy: 110, max: 22 }, { t: L('VIII.1920 — Временный ревком', "VIII.1920 — Muvaqqat inqilobiy qo'mita"), lon: 63.6, lat: 39.1, dx: -10, dy: 110, max: 20 }],
