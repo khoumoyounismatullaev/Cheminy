@@ -162,4 +162,5 @@ I18N.data(function () {
         'Сверхпроводимость.', METAL)
     ]
   };
+  G.grid = grid; G.dots = dots; G.METAL = METAL;
 });
