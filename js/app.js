@@ -513,7 +513,8 @@
   function isLocked(tid) { return ME && ME.role === 'student' && !isCombo(tid) && !wasRead(ME.id, tid); }
 
   function defLink(term) { var l = __(' — это '); if (I18N.lang === 'en') { var p = term.replace(/<[^>]*>/g, '').trim(); if (/ and |s$/i.test(p) && !/(ss|us|ics)$/i.test(p)) l = ' are '; } return l; }
-  function capFirst(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+  /* с заглавной — только если начало обычное слово; формулы (n = m / M, pV, sp³, σ-связь) не трогаем */
+  function capFirst(x) { var w = String(x).split(/[\s,.:;]/)[0]; return /^([а-яё]+|[a-zʻ'ʼ]{3,})$/i.test(w) ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
   /* рисунок и 3D-модель под блоком темы (js/figs.js) */
   function figDec(h) { return I18N.lang === 'ru' ? h : h.replace(/>([^<]+)</g, function (m, t) { return '>' + t.replace(/(\d),(\d)/g, '$1.$2') + '<'; }); }
   function figsOpen() { try { return localStorage.getItem('cheminy_figs_open') === '1'; } catch (e) { return false; } }
