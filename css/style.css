@@ -133,6 +133,11 @@ select{width:auto;min-height:40px;padding:8px 12px}
 .tcard:hover{transform:translateY(-2px);border-color:var(--brand)}
 .tcard .num{font-family:var(--mono);color:var(--brand);font-weight:500;font-size:13px;letter-spacing:.1em}
 .tcard h3{font-size:18px}.tcard p{margin:0;color:var(--muted);font-size:14px}
+.tcard.soon{opacity:.55;box-shadow:none;border-style:dashed;cursor:default}.tcard.soon:hover{transform:none;border-color:var(--line)}
+.tcard.combo{border-color:var(--brand);background:linear-gradient(180deg,var(--mint),var(--surface) 70%)}
+.plan-ch{font-size:22px;margin:30px 0 14px}.plan-ch:first-of-type{margin-top:6px}
+.plan-gr{font-size:16px;margin:-4px 0 12px;color:var(--brand-dark);font-weight:800}
+.tgrid+.plan-gr{margin-top:-8px}
 .ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
 .badge{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;border:1.5px dashed var(--line);color:var(--muted);background:transparent}
 .badge .m{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);flex:none}

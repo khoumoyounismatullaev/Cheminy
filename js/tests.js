@@ -9,12 +9,31 @@ window.TESTS = (function () {
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function pick(a, n) { return shuffle(a).slice(0, n); }
 
-  X.hasBank = function (tid) { var b = window.BANKS && window.BANKS[tid]; return !!(b && b.closed && b.closed.length >= 30 && b.open && b.open.length >= 5); };
+  X.hasBank = function (tid) { var b = window.BANKS && window.BANKS[tid]; if (b && b.combo) return !!(b.closed && b.closed.length >= 35); return !!(b && b.closed && b.closed.length >= 30 && b.open && b.open.length >= 5); };
+  /* Комбинированный раздел: 50 задач из книги, в попытку 35 разных, все закрытые.
+     10 лёгких по 1 баллу, 10 средних по 2, 15 сложных: 21–30 по 3 балла, 31–35 по 3, 3, 4, 5, 5. Итого те же 80 баллов. */
+  X.COMBO_PLAN = [[1, 10], [2, 10], [3, 15]];
+  function buildCombo(b) {
+    var items = [], n = 0, used = {};
+    X.COMBO_PLAN.forEach(function (pl) {
+      var lv = pl[0], pool = b.closed.filter(function (q) { return q.level === lv && !used[q.id]; }), got = pick(pool, pl[1]);
+      /* если задач какого-то уровня не хватает, добираем из соседних, но без повторов */
+      if (got.length < pl[1]) got = got.concat(pick(b.closed.filter(function (q) { return q.level !== lv && got.indexOf(q) < 0 && !used[q.id]; }), pl[1] - got.length));
+      got.forEach(function (q) {
+        used[q.id] = 1; n++;
+        var v = Math.floor(Math.random() * q.variants.length), base = [q.correct].concat(q.wrong), ord = shuffle(base.map(function (_, i) { return i; }));
+        var pts = n <= 10 ? 1 : n <= 20 ? 2 : n <= 30 ? 3 : X.OPEN_POINTS[n - 31];
+        items.push({ n: n, kind: 'closed', id: q.id, level: n <= 10 ? 1 : n <= 20 ? 2 : 3, points: pts, text: q.variants[v], vi: v, ord: ord, opts: ord.map(function (i) { return base[i]; }), right: ord.indexOf(0), explain: q.explain });
+      });
+    });
+    return items;
+  }
 
   /* Собирает один вариант теста. В нём лежит всё, что нужно для разбора (тексты, ответы, пояснения). */
   X.build = function (tid) {
     if (window.I18N) I18N.need('bank:' + tid);   /* банк переводится на текущий язык только сейчас */
     var b = window.BANKS[tid], items = [], n = 0, per = b.per || 10;
+    if (b.combo) return buildCombo(b);
     [1, 2, 3].forEach(function (lv) {
       pick(b.closed.filter(function (q) { return q.level === lv; }), per).forEach(function (q) {
         var v = Math.floor(Math.random() * q.variants.length);
