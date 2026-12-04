@@ -9,7 +9,7 @@ I18N.data(function () {
   function sbar(x, y, w, h, parts) {
     var s = '', cx = x;
     parts.forEach(function (p) { var pw = w * p[1]; s += R(cx, y, pw, h, p[2], 0) + (pw > 40 ? T(cx + pw / 2, y + h / 2 + 5, p[0], { b: 1, s: 13, c: p[3] || 'wt' }) : ''); cx += pw; });
-    return s + R(x, y, w, h, 'sf2', 4, ' fill="none" style="stroke:var(--ink)"');
+    return s + R(x, y, w, h, 'sf2', 4, ' style="fill:none;stroke:var(--ink)"');
   }
   FIGS[22] = {
     defs: [

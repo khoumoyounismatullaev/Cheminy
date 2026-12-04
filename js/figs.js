@@ -55,7 +55,7 @@ I18N.data(function () {
   }
   function flow(items, y, h, cls) {
     var n = items.length, gap = 34, w = (600 - gap * (n - 1)) / n, out = '';
-    items.forEach(function (t, i) { var x = 20 + i * (w + gap); out += box(x, y, w, h || 56, t, (cls && cls[i]) || 'sf2', null, 13); if (i < n - 1) out += Ar(x + w + 5, y + (h || 56) / 2, x + w + gap - 5, y + (h || 56) / 2); });
+    items.forEach(function (t, i) { var x = 20 + i * (w + gap); var fs = Math.max(9, Math.min(13, Math.floor((w - 8) / (String(t).length * 0.62)))); out += box(x, y, w, h || 56, t, (cls && cls[i]) || 'sf2', null, fs); if (i < n - 1) out += Ar(x + w + 5, y + (h || 56) / 2, x + w + gap - 5, y + (h || 56) / 2); });
     return out;
   }
   function S(H, inner) { return svgFig('0 0 640 ' + H, inner); }

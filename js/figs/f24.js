@@ -5,7 +5,7 @@ I18N.data(function () {
   var O2 = M3('Молекула O₂', 'o2', 'O'), N2 = M3('Молекула N₂', 'n2', 'N'), H2 = M3('Молекула H₂', 'h2', 'H'), CO2 = M3('Молекула CO₂', 'co2', 'C O'), H2O = M3('Молекула воды', 'h2o', 'O H');
   /* цилиндр с поршнем: h — высота газа, n — молекул */
   function cyl(x, w, h, n, lab, hot) {
-    var y0 = 180, s = R(x, 20, w, 160, 'sf', 4, ' fill="none" style="stroke:var(--ink)"') + R(x + 2, y0 - h, w - 4, h, hot ? 'hl2' : 'sf2', 0) + R(x - 4, y0 - h - 12, w + 8, 12, 'br', 2) + L(x + w / 2, y0 - h - 12, x + w / 2, 8, 'sbr', ' stroke-width="4"'), i;
+    var y0 = 180, s = R(x, 20, w, 160, 'sf', 4, ' style="fill:none;stroke:var(--ink)"') + R(x + 2, y0 - h, w - 4, h, hot ? 'hl2' : 'sf2', 0) + R(x - 4, y0 - h - 12, w + 8, 12, 'br', 2) + L(x + w / 2, y0 - h - 12, x + w / 2, 8, 'sbr', ' stroke-width="4"'), i;
     for (i = 0; i < n; i++) s += C(x + 12 + (i * 37) % (w - 24), y0 - 10 - (i * 23) % Math.max(h - 20, 10), 5, 'br');
     return s + T(x + w / 2, 200, lab, { b: 1, s: 13 });
   }
