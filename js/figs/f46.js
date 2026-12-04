@@ -5,7 +5,7 @@ I18N.data(function () {
   /* формула → ионы: слева бокс с формулой, справа ряд ионов [подпись, +?] */
   function dis(y, f, ions, x0) {
     x0 = x0 || 40; var s = box(x0, y - 24, 150, 48, f, 'sf2', null, 15) + Ar(x0 + 158, y, x0 + 210, y), x = x0 + 250;
-    ions.forEach(function (q) { s += ion(x, y, q[0], q[1], 20); x += 50; });
+    ions.forEach(function (q) { s += ion(x, y, q[0], q[1], 24); x += 56; });
     return s;
   }
   var H2SO4 = M3('Серная кислота', 'h2so4', 'S O H'), H3PO4 = M3('Ортофосфорная кислота', 'h3po4', 'P O H'), HNO3 = M3('Азотная кислота', 'hno3', 'N O H'), NACL = M3('Соль NaCl', 'nacl', 'Na Cl'),
