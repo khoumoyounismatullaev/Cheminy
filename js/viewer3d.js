@@ -1,8 +1,9 @@
 /* 3D-просмотр без библиотек: атомы с оболочками, молекулы, ядра, орбитали, кристаллическая решётка.
    Рисуем на canvas: вращение мышью или пальцем, кнопки приближения, автоповорот, подписи. Разметка: <div class="m3d" data-m3d='{...}'></div> */
 (function () {
-  var PAL = { H: '#e6ecf4', D: '#a8c4ff', C: '#4b5563', O: '#e5483f', N: '#3b6fe0', S: '#e3c235', Na: '#9b6bf2', Cl: '#34b26a', p: '#ef6b57', n: '#9aa5b1', e: '#2f80ed', Ba: '#c58b3c', Kr: '#38a3a5', Th: '#8d7ba8' };
-  var RAD = { H: .34, D: .4, C: .55, O: .5, N: .5, S: .68, Na: .5, Cl: .68 };
+  var PAL = { H: '#e6ecf4', D: '#a8c4ff', C: '#4b5563', O: '#e5483f', N: '#3b6fe0', S: '#e3c235', Na: '#9b6bf2', Cl: '#34b26a', p: '#ef6b57', n: '#9aa5b1', e: '#2f80ed', Ba: '#c58b3c', Kr: '#38a3a5', Th: '#8d7ba8',
+    F: '#9fe27a', Br: '#a8452f', I: '#7b3fa0', P: '#f08a24', B: '#f2b6a0', Si: '#c9a46a', Be: '#b8e05a', Mg: '#5fb86a', Ca: '#8fae3c', K: '#8a5cd6', Li: '#c77dff', Al: '#a7adb8', Fe: '#d1793e', Cu: '#c8783c', Zn: '#7d80b0', Mn: '#9c7ac7', Cr: '#8aa0b8', Xe: '#4aa8c8', M: '#c0c6cf', e2: '#2f80ed' };
+  var RAD = { H: .34, D: .4, C: .55, O: .5, N: .5, S: .68, Na: .5, Cl: .68, F: .46, Br: .74, I: .82, P: .66, B: .5, Si: .7, Be: .45, Mg: .6, Ca: .7, K: .72, Li: .5, Al: .62, Fe: .6, Cu: .6, Zn: .6, Xe: .8, M: .55 };
   var POS = '#3b6fe0', NEG = '#ef6b57', AX = ['#3b6fe0', '#ef6b57', '#e3a82a'];
   var NAMES = { s: 's', px: 'px', py: 'py', pz: 'pz', p3: 'p ×3', dz2: 'dz²', dxy: 'dxy', dxz: 'dxz', dyz: 'dyz', dx2: 'dx²−y²' };
 
@@ -25,6 +26,51 @@
     return R + rn;
   }
 
+
+  /* центральный атом X и лиганды L по направлениям dirs, длина d, кратности ords */
+  function star(at, bd, X, L, dirs, d, ords) { var c = at(X, 0, 0, 0); dirs.forEach(function (v, i) { var u = norm(v); bd(c, at(Array.isArray(L) ? L[i] : L, u[0] * d, u[1] * d, u[2] * d), ords ? ords[i] : 1); }); return c; }
+  var TET = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], TRI = [[0, 1, 0], [.866, -.5, 0], [-.866, -.5, 0]], LIN = [[-1, 0, 0], [1, 0, 0]];
+  var OCT = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], TBP = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-.5, 0, .866], [-.5, 0, -.866]];
+  function di(a, b, o, d) { return function (at, bd) { var x = (d || 1.3) / 2; bd(at(a, -x, 0, 0), at(b, x, 0, 0), o); }; }
+  var LIB = {
+    h2: di('H', 'H', 1, .8), n2: di('N', 'N', 3, 1.1), cl2: di('Cl', 'Cl', 1, 2), f2: di('F', 'F', 1, 1.4), br2: di('Br', 'Br', 1, 2.3), i2: di('I', 'I', 1, 2.6),
+    hcl: di('H', 'Cl', 1, 1.4), hf: di('H', 'F', 1, 1), hbr: di('H', 'Br', 1, 1.5), co: di('C', 'O', 3, 1.15), nacl: di('Na', 'Cl', 1, 2.4), lif: di('Li', 'F', 1, 1.6),
+    ccl4: function (at, bd) { star(at, bd, 'C', 'Cl', TET, 1.75); },
+    sih4: function (at, bd) { star(at, bd, 'Si', 'H', TET, 1.45); },
+    nh4: function (at, bd) { star(at, bd, 'N', 'H', TET, 1.05); },
+    bf3: function (at, bd) { star(at, bd, 'B', 'F', TRI, 1.3); },
+    so3: function (at, bd) { star(at, bd, 'S', 'O', TRI, 1.42, [2, 2, 2]); },
+    becl2: function (at, bd) { star(at, bd, 'Be', 'Cl', LIN, 1.75); },
+    bef2: function (at, bd) { star(at, bd, 'Be', 'F', LIN, 1.4); },
+    pcl5: function (at, bd) { star(at, bd, 'P', 'Cl', TBP, 2); },
+    sf6: function (at, bd) { star(at, bd, 'S', 'F', OCT, 1.55); },
+    so2: function (at, bd) { var s = at('S', 0, .25, 0); bd(s, at('O', -1.24, -.45, 0), 2); bd(s, at('O', 1.24, -.45, 0), 2); },
+    h2s: function (at, bd) { var s = at('S', 0, -.2, 0); bd(s, at('H', -.95, .75, 0)); bd(s, at('H', .95, .75, 0)); },
+    h3o: function (at, bd) { var o = at('O', 0, .3, 0); for (var k = 0; k < 3; k++) { var an = k * 2.094395 + .4; bd(o, at('H', Math.cos(an) * .92, -.25, Math.sin(an) * .92)); } },
+    ph3: function (at, bd) { var p = at('P', 0, .4, 0); for (var k = 0; k < 3; k++) { var an = k * 2.094395 + .4; bd(p, at('H', Math.cos(an) * 1.05, -.5, Math.sin(an) * 1.05)); } },
+    hcn: function (at, bd) { var c = at('C', 0, 0, 0); bd(c, at('H', -1.05, 0, 0)); bd(c, at('N', 1.15, 0, 0), 3); },
+    c2h2: function (at, bd) { var a = at('C', -.6, 0, 0), b = at('C', .6, 0, 0); bd(a, b, 3); bd(a, at('H', -1.65, 0, 0)); bd(b, at('H', 1.65, 0, 0)); },
+    c2h4: function (at, bd) { var a = at('C', -.67, 0, 0), b = at('C', .67, 0, 0); bd(a, b, 2); bd(a, at('H', -1.25, .93, 0)); bd(a, at('H', -1.25, -.93, 0)); bd(b, at('H', 1.25, .93, 0)); bd(b, at('H', 1.25, -.93, 0)); },
+    c2h6: function (at, bd) { var a = at('C', -.77, 0, 0), b = at('C', .77, 0, 0); bd(a, b); [0, 1, 2].forEach(function (k) { var an = k * 2.094 + .5; bd(a, at('H', -1.15, Math.cos(an) * 1, Math.sin(an) * 1)); bd(b, at('H', 1.15, Math.cos(an + 1.047) * 1, Math.sin(an + 1.047) * 1)); }); },
+    c6h6: function (at, bd) { var c = [], k; for (k = 0; k < 6; k++) c.push(at('C', Math.cos(k * 1.0472) * 1.4, Math.sin(k * 1.0472) * 1.4, 0)); for (k = 0; k < 6; k++) { bd(c[k], c[(k + 1) % 6], k % 2 ? 1 : 2); bd(c[k], at('H', Math.cos(k * 1.0472) * 2.45, Math.sin(k * 1.0472) * 2.45, 0)); } },
+    ch3oh: function (at, bd) { var c = at('C', -.7, 0, 0), o = at('O', .7, 0, 0); bd(c, o); bd(o, at('H', 1.1, .85, 0)); [0, 1, 2].forEach(function (k) { var an = k * 2.094 + .3; bd(c, at('H', -1.1, Math.cos(an), Math.sin(an))); }); },
+    hcho: function (at, bd) { var c = at('C', 0, 0, 0); bd(c, at('O', 1.2, 0, 0), 2); bd(c, at('H', -.6, .95, 0)); bd(c, at('H', -.6, -.95, 0)); },
+    h2o2: function (at, bd) { var a = at('O', -.72, 0, 0), b = at('O', .72, 0, 0); bd(a, b); bd(a, at('H', -1.05, .9, .1)); bd(b, at('H', 1.05, .1, .9)); },
+    hno3: function (at, bd) { var n = at('N', 0, 0, 0), o1 = at('O', -1.15, .55, 0); bd(n, o1); bd(o1, at('H', -1.95, 0, 0)); bd(n, at('O', 1.1, .65, 0), 2); bd(n, at('O', 0, -1.2, 0)); },
+    h3po4: function (at, bd) { var p = at('P', 0, 0, 0), d = TET.map(norm); bd(p, at('O', d[0][0] * 1.5, d[0][1] * 1.5, d[0][2] * 1.5), 2); for (var k = 1; k < 4; k++) { var o = at('O', d[k][0] * 1.55, d[k][1] * 1.55, d[k][2] * 1.55); bd(p, o); bd(o, at('H', d[k][0] * 2.4, d[k][1] * 2.4 + .3, d[k][2] * 2.4)); } },
+    co3: function (at, bd) { star(at, bd, 'C', 'O', TRI, 1.28, [2, 1, 1]); },
+    so4: function (at, bd) { star(at, bd, 'S', 'O', TET, 1.45, [2, 2, 1, 1]); },
+    no3: function (at, bd) { star(at, bd, 'N', 'O', TRI, 1.25, [2, 1, 1]); },
+    xef4: function (at, bd) { star(at, bd, 'Xe', 'F', [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], 1.9); },
+    clf3: function (at, bd) { star(at, bd, 'Cl', 'F', [[0, 1, 0], [0, -1, 0], [1, 0, 0]], 1.65); },
+    sf4: function (at, bd) { star(at, bd, 'S', 'F', [[0, 1, 0], [0, -1, 0], [.87, 0, .5], [-.87, 0, .5]], 1.6); },
+    /* фрагменты решёток как молекулы */
+    diamond: function (at, bd) { var c = at('C', 0, 0, 0), d = TET.map(norm); d.forEach(function (v) { var x = at('C', v[0] * 1.55, v[1] * 1.55, v[2] * 1.55); bd(c, x); d.forEach(function (w) { if (w === v) return; bd(x, at('C', (v[0] - w[0]) * 1.55, (v[1] - w[1]) * 1.55, (v[2] - w[2]) * 1.55)); }); }); },
+    graphite: function (at, bd) { var k, l, idx = {}; for (l = 0; l < 2; l++) for (k = 0; k < 6; k++) { var a = k * 1.0472; idx[l + '_' + k] = at('C', Math.cos(a) * 1.4 + l * 1.4, l * 1.6 - .8, Math.sin(a) * 1.4); } for (l = 0; l < 2; l++) for (k = 0; k < 6; k++) bd(idx[l + '_' + k], idx[l + '_' + ((k + 1) % 6)], 1); },
+    sio2: function (at, bd) { var si = at('Si', 0, 0, 0), d = TET.map(norm); d.forEach(function (v) { var o = at('O', v[0] * 1.5, v[1] * 1.5, v[2] * 1.5); bd(si, o); bd(o, at('Si', v[0] * 3, v[1] * 3, v[2] * 3)); }); },
+    metal: function (at, bd) { var i, j, k; for (i = -1; i <= 1; i += 2) for (j = -1; j <= 1; j += 2) for (k = -1; k <= 1; k += 2) at('M', i * 1.1, j * 1.1, k * 1.1); at('M', 0, 0, 0); for (i = 0; i < 8; i++) bd(8, i, 1); },
+    ice: function (at, bd) { var o = at('O', 0, 0, 0), d = TET.map(norm); bd(o, at('H', d[0][0] * .95, d[0][1] * .95, d[0][2] * .95)); bd(o, at('H', d[1][0] * .95, d[1][1] * .95, d[1][2] * .95)); d.forEach(function (v, i) { var o2 = at('O', v[0] * 2.75, v[1] * 2.75, v[2] * 2.75); bd(o2, at('H', v[0] * 2.75 + .6, v[1] * 2.75 + .6, v[2] * 2.75 - .3)); if (i > 1) bd(o, at('H', v[0] * 1.8, v[1] * 1.8, v[2] * 1.8)); }); }
+  };
   /* молекулы: координаты в условных единицах, длина связи около 1,2 */
   function mol(name) {
     var A = [], B = [], k;
@@ -49,7 +95,10 @@
       });
     } else if (name === 'o2') {
       var o1 = at('O', -.65, 0, 0); bd(o1, at('O', .65, 0, 0), 2);
-    }
+    } else if (typeof name === 'object' && name) {
+      /* своя молекула: { a: [['C', x, y, z], ...], b: [[0, 1, 2], ...] } */
+      (name.a || []).forEach(function (q) { at(q[0], q[1], q[2], q[3]); }); (name.b || []).forEach(function (q) { bd(q[0], q[1], q[2]); });
+    } else if (LIB[name]) LIB[name](at, bd);
     return { A: A, B: B };
   }
 
