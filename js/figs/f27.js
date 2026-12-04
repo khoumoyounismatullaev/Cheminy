@@ -10,10 +10,10 @@ I18N.data(function () {
     var Y = function (f) { return y + h - f * h; }, r = o.r == null ? .35 : o.r, p = o.p == null ? .15 : o.p, top = o.top || .85;
     function curve(tp, cls, dash) { return '<path d="M' + (x + 10) + ' ' + Y(r) + ' L' + (x + w * .25) + ' ' + Y(r) + ' C' + (x + w * .4) + ' ' + Y(r) + ' ' + (x + w * .42) + ' ' + Y(tp) + ' ' + (x + w * .5) + ' ' + Y(tp) + ' C' + (x + w * .58) + ' ' + Y(tp) + ' ' + (x + w * .6) + ' ' + Y(p) + ' ' + (x + w * .75) + ' ' + Y(p) + ' L' + (x + w - 10) + ' ' + Y(p) + '" fill="none" class="' + cls + '" stroke-width="3"' + (dash ? ' stroke-dasharray="7 5"' : '') + '/>'; }
     var s = axes(x, y, w, h, o.xl || 'ход реакции', o.yl || 'E') + curve(top, 'sbr');
-    if (o.cat) s += curve(o.cat, 'sgo', 1) + T(x + w * .5, Y(o.cat) + 30, o.catl || 'с катализатором', { s: 12, c: 'mu', b: 1 });
+    if (o.cat) s += curve(o.cat, 'sgo', 1) + T(x + w * .5, Y(o.cat) - 8, o.catl || 'с катализатором', { s: 12, c: 'mu', b: 1 });
     if (o.ea !== false) s += L(x + w * .3, Y(r), x + w * .3, Y(top), 'smu', ' stroke-dasharray="4 4"') + Ar(x + w * .3, Y(r) - 2, x + w * .3, Y(top) + 4) + T(x + w * .3 - 8, (Y(r) + Y(top)) / 2, 'Ea', { b: 1, c: 'br', a: 'end' });
     if (o.dh) s += Ar(x + w * .82, Y(r), x + w * .82, Y(p)) + L(x + w * .74, Y(r), x + w * .86, Y(r), 'smu', ' stroke-dasharray="4 4"') + T(x + w * .84, (Y(r) + Y(p)) / 2 + 5, o.dh, { b: 1, s: 13, a: 'start' });
-    s += T(x + w * .15, Y(r) - 10, o.rl || 'реагенты', { s: 12, b: 1 }) + T(x + w * .86, Y(p) - 10, o.pl || 'продукты', { s: 12, b: 1 });
+    s += T(x + w * .15, Y(r) - 10, o.rl || 'реагенты', { s: 12, b: 1 }) + T(x + w * .9, Y(p) + (o.dh && p < r ? 18 : -10), o.pl || 'продукты', { s: 12, b: 1 });
     if (o.ac) s += T(x + w * .5, Y(top) - 10, o.ac, { s: 12, b: 1, c: 'br' });
     return s;
   }
