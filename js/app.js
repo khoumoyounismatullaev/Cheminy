@@ -517,10 +517,19 @@
   /* рисунок и 3D-модель под блоком темы (js/figs.js) */
   function figDec(h) { return I18N.lang === 'ru' ? h : h.replace(/>([^<]+)</g, function (m, t) { return '>' + t.replace(/(\d),(\d)/g, '$1.$2') + '<'; }); }
   function figsOpen() { try { return localStorage.getItem('cheminy_figs_open') === '1'; } catch (e) { return false; } }
+  function figWrap(inner) { return '<details class="m3dbox figbox"' + (figsOpen() ? ' open' : '') + '><summary><span class="m3-show">🖼 ' + __('Показать рисунок') + '</span><span class="m3-hide">' + __('Скрыть рисунок') + '</span></summary>' + inner + '</details>'; }
+  function figAllWire() {
+    var allf = document.getElementById('allfig'); if (!allf) return;
+    allf.onclick = function () {
+      var open = !figsOpen(); try { localStorage.setItem('cheminy_figs_open', open ? '1' : '0'); } catch (e) {}
+      allf.textContent = __(open ? 'Скрыть все рисунки' : 'Показать все рисунки');
+      [].forEach.call(document.querySelectorAll('details.figbox'), function (d) { d.open = open; });
+    };
+  }
   function figBlk(tid, kind, i) {
     var f = window.FIGS && FIGS[tid] && FIGS[tid][kind] && FIGS[tid][kind][i]; if (!f) return '';
     /* рисунок можно свернуть и развернуть, как 3D-модель; выбор «все рисунки» запоминается на устройстве */
-    var h = '<details class="m3dbox figbox"' + (figsOpen() ? ' open' : '') + '><summary><span class="m3-show">🖼 ' + __('Показать рисунок') + '</span><span class="m3-hide">' + __('Скрыть рисунок') + '</span></summary><figure class="bf">' + figDec(__(f.s)) + '<figcaption>' + figDec(__(f.cap)) + '</figcaption></figure></details>';
+    var h = figWrap('<figure class="bf">' + figDec(__(f.s)) + '<figcaption>' + figDec(__(f.cap)) + '</figcaption></figure>');
     if (f.m) h += '<details class="m3dbox"><summary><span class="m3-show">🧊 ' + __('Показать 3D-модель') + '</span><span class="m3-hide">' + __('Скрыть 3D-модель') + '</span></summary><div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div></details>';
     return h;
   }
@@ -547,12 +556,7 @@
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') +
       __('<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>');
     paint(shell('#/topics', h));
-    var allf = document.getElementById('allfig');
-    if (allf) allf.onclick = function () {
-      var open = !figsOpen(); try { localStorage.setItem('cheminy_figs_open', open ? '1' : '0'); } catch (e) {}
-      allf.textContent = __(open ? 'Скрыть все рисунки' : 'Показать все рисунки');
-      [].forEach.call(document.querySelectorAll('details.figbox'), function (d) { d.open = open; });
-    };
+    figAllWire();
     if (window.M3D) {
       var all3 = document.getElementById('all3d'), bx = function () { return [].slice.call(document.querySelectorAll('details.m3dbox:not(.figbox)')); };
       bx().forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) M3D.scan(d); }); });
@@ -1734,11 +1738,12 @@
     var tid = hTid(g, n), own = ME.role === 'student', isRead = wasRead(ME.id, tid);
     var KIND = { note: __('Для информации'), know: __('Знаете ли вы?'), think: __('Обдумайте') };
     var secs = HSECS.filter(function (s) { return !((s[0] === 'maps' && !(t.maps || []).length) || (s[0] === 'img' && !(t.figures || []).length) || (s[0] === 'more' && !(t.extra || []).length)); }), no = 0;
-    var h = hTopHead(g, t, 'read') + '<div class="secnav">' + secs.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
+    var h = hTopHead(g, t, 'read') + '<div class="secnav">' + secs.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>'
+    if (t.steps.some(function (s) { return (s.figs || []).length; })) h += '<div class="row" style="margin:0 0 10px"><button type="button" class="btn ghost sm" id="allfig">' + __(figsOpen() ? 'Скрыть все рисунки' : 'Показать все рисунки') + '</button></div>';
     h += '<section class="sec" id="s-defs"><span class="label">' + (++no) + '</span><h2>' + __('Определения') + '</h2><div class="defs">' + t.defs.map(function (d) { return '<div class="def"><span class="dk">' + __('Разберём') + '</span><b>' + __(d.t) + '</b><p>' + __(d.d) + '</p>' + (d.figs || []).map(hFig).join('') + '</div>'; }).join('') + '</div></section>';
     h += '<section class="sec" id="s-expl"><span class="label">' + (++no) + '</span><h2>' + __('Объяснение') + '</h2><p class="muted small" style="margin:-4px 0 18px">' + __('Текст учебника по абзацам (местами сокращён), к каждому — карта, схема или иллюстрация.') + ' ' + esc(__(t.pages)) + '</p>' + t.steps.map(function (s, i) {
       var kind = s.note ? 'note' : s.know ? 'know' : s.think ? 'think' : '';
-      return '<div class="step"><span class="no">' + (i + 1) + '</span><div>' + (kind ? '<span class="chip brand hkind">' + KIND[kind] + '</span>' : '') + '<h3>' + __(s.h) + '</h3><p>' + __(s.p) + '</p>' + (s.note2 ? '<p class="hnote">' + __(s.note2) + '</p>' : '') + '</div><div class="stepfigs">' + (s.figs || []).map(hFig).join('') + '</div></div>';
+      return '<div class="step"><span class="no">' + (i + 1) + '</span><div>' + (kind ? '<span class="chip brand hkind">' + KIND[kind] + '</span>' : '') + '<h3>' + __(s.h) + '</h3><p>' + __(s.p) + '</p>' + (s.note2 ? '<p class="hnote">' + __(s.note2) + '</p>' : '') + '</div><div class="stepfigs">' + (s.figs || []).map(function (f) { return figWrap(hFig(f)); }).join('') + '</div></div>';
     }).join('') + '</section>';
     if ((t.maps || []).length) h += '<section class="sec" id="s-maps"><span class="label">' + (++no) + '</span><h2>' + __('Карты') + '</h2>' + t.maps.map(function (m) { return hFig({ s: m.s, cap: m.cap, map: 1 }); }).join('') + '</section>';
     if ((t.figures || []).length) h += '<section class="sec" id="s-img"><span class="label">' + (++no) + '</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + esc(__(f.cap)) + '</figcaption></figure>'; }).join('') + '</div></section>';
@@ -1756,6 +1761,7 @@
       '<a class="btn' + (own && !isRead ? ' ghost' : '') + '" href="#/h/' + g + '/t/' + n + (own && !isRead ? '' : '/test') + '"' + (own && !isRead ? ' data-act="needRead" data-id="' + tid + '"' : '') + '>' + __('Пройти тест') + '</a></div></div>';
     h += '<p class="foot-note">' + __('Текст темы по учебнику') + ' «' + esc(__(H.book[g] || '')) + '», ' + esc(__(t.pages)) + '. ' + __('Карты и схемы показывают то же, что написано в тексте.') + '</p>';
     paint(histShell('#/h/' + g, h, g));
+    figAllWire();
     if (gate) readStart();
     if (own) API.openTopic(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
   }
