@@ -207,7 +207,7 @@ details.extra summary{cursor:pointer;font-weight:700;padding:10px 0}
 svg text{font-family:var(--font)}
 .svgfig text{fill:var(--ink)}
 .svgfig .mu{fill:var(--muted)} .svgfig .br{fill:var(--brand)} .svgfig .co{fill:var(--coral)} .svgfig .go{fill:var(--gold)} .svgfig .mint{fill:var(--mint)} .svgfig .sf{fill:var(--surface)} .svgfig .sf2{fill:var(--surface2)}
-.svgfig .sbr{stroke:var(--brand);fill:none} .svgfig .sln{stroke:var(--line);fill:none} .svgfig .smu{stroke:var(--muted);fill:none} .svgfig .sco{stroke:var(--coral);fill:none} .svgfig .sink{stroke:var(--ink);fill:none}
+.svgfig .sbr{stroke:var(--brand);fill:none} .svgfig .sln{stroke:var(--line);fill:none} .svgfig .smu{stroke:var(--muted);fill:none} .svgfig .sco{stroke:var(--coral);fill:none}.sgo{stroke:var(--gold);fill:none} .svgfig .sink{stroke:var(--ink);fill:none}
 
 /* quiz */
 .quiz{max-width:720px}
