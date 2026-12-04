@@ -64,6 +64,9 @@
     xef4: function (at, bd) { star(at, bd, 'Xe', 'F', [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], 1.9); },
     clf3: function (at, bd) { star(at, bd, 'Cl', 'F', [[0, 1, 0], [0, -1, 0], [1, 0, 0]], 1.65); },
     sf4: function (at, bd) { star(at, bd, 'S', 'F', [[0, 1, 0], [0, -1, 0], [.87, 0, .5], [-.87, 0, .5]], 1.6); },
+    o3: function (at, bd) { var o = at('O', 0, .3, 0); bd(o, at('O', -1.1, -.4, 0), 2); bd(o, at('O', 1.1, -.4, 0)); },
+    p4: function (at, bd) { var d = TET.map(norm), i, j, idx = d.map(function (v) { return at('P', v[0] * 1.1, v[1] * 1.1, v[2] * 1.1); }); for (i = 0; i < 4; i++) for (j = i + 1; j < 4; j++) bd(idx[i], idx[j]); },
+    s8: function (at, bd) { var k, idx = []; for (k = 0; k < 8; k++) idx.push(at('S', Math.cos(k * .785) * 1.8, (k % 2 ? .45 : -.45), Math.sin(k * .785) * 1.8)); for (k = 0; k < 8; k++) bd(idx[k], idx[(k + 1) % 8]); },
     /* фрагменты решёток как молекулы */
     diamond: function (at, bd) { var c = at('C', 0, 0, 0), d = TET.map(norm); d.forEach(function (v) { var x = at('C', v[0] * 1.55, v[1] * 1.55, v[2] * 1.55); bd(c, x); d.forEach(function (w) { if (w === v) return; bd(x, at('C', (v[0] - w[0]) * 1.55, (v[1] - w[1]) * 1.55, (v[2] - w[2]) * 1.55)); }); }); },
     graphite: function (at, bd) { var k, l, idx = {}; for (l = 0; l < 2; l++) for (k = 0; k < 6; k++) { var a = k * 1.0472; idx[l + '_' + k] = at('C', Math.cos(a) * 1.4 + l * 1.4, l * 1.6 - .8, Math.sin(a) * 1.4); } for (l = 0; l < 2; l++) for (k = 0; k < 6; k++) bd(idx[l + '_' + k], idx[l + '_' + ((k + 1) % 6)], 1); },
