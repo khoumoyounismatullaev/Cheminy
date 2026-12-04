@@ -216,6 +216,10 @@
     'Учитель уже видит это. При следующем нарушении работа завершится сама, решённые ответы будут засчитаны.': ['Oʻqituvchi buni koʻryapti. Keyingi qoidabuzarlikda ish oʻzi yakunlanadi, yechilgan javoblar hisoblanadi.', 'The teacher already sees this. On the next violation the work will end automatically; answered questions will be counted.'],
     'Вернуться в полный экран': ['Toʻliq ekranga qaytish', 'Return to full screen'],
     'Понятно, продолжить': ['Tushunarli, davom etish', 'OK, continue'],
+    'Журнал скрыт.': ['Jurnal yashirilgan.', 'The log is hidden.'],
+    'Ответы скрыты, чтобы их не было видно на общем экране.': ['Javoblar umumiy ekranda koʻrinmasligi uchun yashirilgan.', 'Answers are hidden so they are not visible on a shared screen.'],
+    'Показать': ['Koʻrsatish', 'Show'],
+    'Скрыть': ['Yashirish', 'Hide'],
     'На сервере нужно один раз запустить файл supabase/exam_v2.sql (SQL Editor в Supabase).': ['Serverda bir marta supabase/exam_v2.sql faylini ishga tushirish kerak (Supabase SQL Editor).', 'Run supabase/exam_v2.sql once on the server (Supabase SQL Editor).']
   };
   var keys = Object.keys(T);

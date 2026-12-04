@@ -927,6 +927,6 @@ html[data-theme="dark"] .resq.ok,html[data-theme="dark"] .resq.no,html[data-them
 .evlist{padding:6px 0 0 18px;max-height:320px;overflow:auto}
 .wcell.wo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .resq.part{background:var(--warn,#e0a526);color:#fff}
-.revt tr.ok td:first-child{box-shadow:inset 4px 0 var(--good)}.revt tr.no td:first-child{box-shadow:inset 4px 0 var(--bad,#d14b3a)}.revt tr.part td:first-child{box-shadow:inset 4px 0 var(--warn,#e0a526)}
+.revt tr.ok td{background:var(--good-bg)}.revt tr.no td{background:var(--bad-bg)}.revt tr.part td{background:#fdf1d6}html[data-theme="dark"] .revt tr.part td{background:#3a3016}
 .revq{max-width:340px}
 .revpts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.revpts input{width:70px}

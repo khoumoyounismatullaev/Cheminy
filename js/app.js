@@ -1377,13 +1377,18 @@
     box.querySelectorAll('details[data-evu]').forEach(function (x) { x.addEventListener('toggle', function () { mon.open[x.dataset.evu] = x.open; }); });
   }
   /* журнал событий: по одной строке на ученика, подробности раскрываются; по умолчанию только нарушения */
+  /* блоки монитора можно скрыть (например, если экран виден классу); выбор запоминается на устройстве. Ответы по умолчанию скрыты. */
+  function monHid(k) { try { var v = JSON.parse(localStorage.getItem('cheminy_mon_hide') || '{}'); return k in v ? !!v[k] : k === 'ans'; } catch (x) { return k === 'ans'; } }
+  function monTog(k) { var v = {}; try { v = JSON.parse(localStorage.getItem('cheminy_mon_hide') || '{}'); } catch (x) {} v[k] = !monHid(k); try { localStorage.setItem('cheminy_mon_hide', JSON.stringify(v)); } catch (x) {} }
+  function monBtn(k) { return '<button class="btn sm ghost" data-act="monHide" data-k="' + k + '">' + (monHid(k) ? __('Показать') : __('Скрыть')) + '</button>'; }
   var EVQUIET = { started: 1, fullscreen_on: 1, returned: 1, online: 1, reloaded: 1, submitted: 1, time_up: 1, teacher_end: 1, idle: 1, offline: 1 };
   function evLog(d) {
     var by = {}, order = [], all = mon.all;
     d.events.forEach(function (x) { if (!all && EVQUIET[x.kind]) return; if (!by[x.user_id]) { by[x.user_id] = []; order.push(x.user_id); } by[x.user_id].push(x); });
     var nm2 = {}; d.rows.forEach(function (r) { nm2[r.user_id] = r; });
     order.sort(function (a, b) { return ((nm2[b] || {}).strikes || 0) - ((nm2[a] || {}).strikes || 0) || (by[a][0].at < by[b][0].at ? 1 : -1); });
-    var h = '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Журнал событий') + '</h3><button class="btn sm ghost" data-act="monAll">' + (all ? __('Только нарушения') : __('Показать все события')) + '</button></div>';
+    var h = '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Журнал событий') + '</h3><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' + (monHid('ev') ? '' : '<button class="btn sm ghost" data-act="monAll">' + (all ? __('Только нарушения') : __('Показать все события')) + '</button>') + monBtn('ev') + '</span></div>';
+    if (monHid('ev')) return h + '<p class="muted small" style="margin:0">' + __('Журнал скрыт.') + '</p></div>';
     if (!order.length) return h + '<p class="muted" style="margin:0">' + (all ? __('Событий пока нет.') : __('Нарушений пока нет.')) + '</p></div>';
     h += '<div class="evgrp">' + order.map(function (u) {
       var list = by[u], r = nm2[u] || {}, last = list[0], strikes = list.filter(function (x) { return x.strike; }).length, soft = list.filter(function (x) { return !x.strike && !EVQUIET[x.kind]; }).length;
@@ -1410,8 +1415,9 @@
       return '<tr>' + tds + '</tr>';
     }).join('');
     mon.prevAns = cur;
-    return '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Ответы учеников в реальном времени') + '</h3>' +
-      '<span class="muted small">' + __('Зелёный — верно, красный — неверно по ключу. Нажмите на имя, чтобы открыть ответы ученика.') + '</span></div>' +
+    if (monHid('ans')) return '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Ответы учеников в реальном времени') + '</h3>' + monBtn('ans') + '</div><p class="muted small" style="margin:0">' + __('Ответы скрыты, чтобы их не было видно на общем экране.') + '</p></div>';
+    return '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Ответы учеников в реальном времени') + '</h3>' + monBtn('ans') + '</div>' +
+      '<p class="muted small" style="margin:0 0 8px">' + __('Зелёный — верно, красный — неверно по ключу. Нажмите на имя, чтобы открыть ответы ученика.') + '</p>' +
       '<div class="tblwrap"><table class="tbl amx"><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td class="muted">—</td></tr>') + '</tbody></table></div></div>';
   }
   function exNorm(x) { return String(x || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.,;]+$/, '').trim(); }
@@ -1451,7 +1457,9 @@
       '<div class="card flat"><span class="muted small">' + __('Нарушения') + '</span><b class="big' + (d.strikes ? ' low' : '') + '">' + d.strikes + ' / ' + EXIT_LIMIT + '</b></div></div>' +
       (staff ? '' : '<div class="notice info" style="margin:14px 0">' + __('Вы видите ответы ребёнка в реальном времени: страница обновляется сама. Верные ответы и баллы будут видны после того, как учитель опубликует результаты.') + '</div>');
     var qs = exQs(e);
-    h += '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px">' + __('Ответы по вопросам') + '</h3><div class="wgrid">';
+    wat.last = d;
+    if (staff && monHid('ans')) { h += '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Ответы по вопросам') + '</h3>' + monBtn('ans') + '</div><p class="muted small" style="margin:0">' + __('Ответы скрыты, чтобы их не было видно на общем экране.') + '</p></div>'; wat.prev = cur; box.innerHTML = h; return; }
+    h += '<div class="card" style="margin-top:14px"><div class="sec-h" style="margin-top:0"><h3 style="margin:0">' + __('Ответы по вопросам') + '</h3>' + (staff ? monBtn('ans') : '') + '</div><div class="wgrid">';
     qs.forEach(function (q) {
       var v = exGiven(a, q).trim(), st;
       if (q.t === 'c') { var kk = key && key.closed ? String(key.closed[q.slot] || '').toUpperCase() : ''; st = !v ? 'emp' : kk ? (v.toUpperCase() === kk ? 'ok' : 'no') : 'has'; }
@@ -2207,6 +2215,7 @@
     exPick: function (el) { if (!exRun) return; var e = exById(exRun.id); if (!e) return; exRun.c[+el.dataset.s] = el.dataset.v; exSave(); exPingSoon(); exRender(e); },
     exLang: function (el) { if (!exRun) return; var e = exById(exRun.id); if (!e) return; exRun.lang = el.dataset.l; exSave(); document.querySelectorAll('.exlang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === exRun.lang); }); exRender(e); },
     exAsk: function () { if (exRun) exAsk(exRun.id); },
+    monHide: function (el) { monTog(el.dataset.k); if (mon.data && document.getElementById('monbox')) drawMon(mon.data); if (wat.last && document.getElementById('watbox')) drawWatch(wat.last); },
     monAll: function () { mon.all = !mon.all; if (mon.data) drawMon(mon.data); },
     exDel: function (el) { if (confirm(__('Удалить экзамен вместе с результатами? Вы уверены?'))) API.deleteExam(el.dataset.id).then(refresh).catch(fail); },
     chgOpen: function () { var f = document.getElementById('chgform'); if (f) f.hidden = false; },
