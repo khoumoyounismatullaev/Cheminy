@@ -249,12 +249,15 @@
       return ok(JSON.parse(JSON.stringify(out)));
     };
 
+    /* баллы и номер вопроса по месту среди закрытых (c) или открытых (o); у старых экзаменов всё по 1 баллу */
+    function exMeta(e) { var r = { c: [], o: [] }; if (e.qmeta && e.qmeta.length) e.qmeta.forEach(function (m, i) { (m.t === 'c' ? r.c : r.o).push({ p: +m.p > 0 ? +m.p : 1, q: i + 1 }); }); else { for (var i = 0; i < e.n_closed; i++) r.c.push({ p: 1, q: i + 1 }); for (var j = 0; j < e.n_open; j++) r.o.push({ p: 1, q: e.n_closed + j + 1 }); } return r; }
     function gradeExam(e, key, a) {
-      var det = [], sc = 0, T = window.TESTS, i;
-      for (i = 0; i < e.n_closed; i++) { var g = String((a.answers.c || [])[i] || '').toUpperCase(), c = key.closed[i] || '', okc = !!g && g === String(c).toUpperCase(); det.push({ k: 'c', n: i + 1, given: g, correct: c, ok: okc }); if (okc) sc++; }
-      for (i = 0; i < e.n_open; i++) { var go = (a.answers.o || [])[i] || '', acc = key.open[i] || [], oko = !!go && T.matches(go, acc); det.push({ k: 'o', n: i + 1, given: go, correct: acc[0] || '', ok: oko }); if (oko) sc++; }
-      a.detail = det; a.score = sc; a.total = det.length; return a;
+      var det = [], sc = 0, tot = 0, T = window.TESTS, M = exMeta(e), i; key = key || { closed: [], open: [] };
+      for (i = 0; i < e.n_closed; i++) { var mc = M.c[i] || { p: 1, q: i + 1 }, g = String((a.answers.c || [])[i] || '').toUpperCase(), c = key.closed[i] || '', okc = !!g && g === String(c).toUpperCase(); tot += mc.p; if (okc) sc += mc.p; det.push({ k: 'c', n: i + 1, q: mc.q, given: g, correct: c, ok: okc, p: mc.p, got: okc ? mc.p : 0 }); }
+      for (i = 0; i < e.n_open; i++) { var mo = M.o[i] || { p: 1, q: e.n_closed + i + 1 }, go = (a.answers.o || [])[i] || '', acc = key.open[i] || [], oko = !!String(go).trim() && T.matches(go, acc); tot += mo.p; if (oko) sc += mo.p; det.push({ k: 'o', n: i + 1, q: mo.q, given: go, correct: acc[0] || '', ok: oko, p: mo.p, got: oko ? mo.p : 0 }); }
+      a.detail = det; a.score = sc; a.total = tot; return a;
     }
+    function exSum(d) { return d.reduce(function (s, x) { return s + (x.got != null ? +x.got : (x.ok ? 1 : 0)); }, 0); }
     A.saveExam = function (o) {
       var db = load(), m = me(db), title = String(o.title || '').trim();
       if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.'));
@@ -263,10 +266,18 @@
       var e = o.id && db.exams.filter(function (x) { return x.id === o.id; })[0];
       if (e && (e.published || e.status === 'live')) return fail(__('Экзамен сейчас менять нельзя.'));
       if (!e) { e = { id: uid(), teacher_id: m.id, published: false, status: 'draft', absent: [], extra_min: 0, created_at: new Date().toISOString() }; db.exams.push(e); }
-      e.lang = ['uz', 'ru', 'en'].indexOf(o.lang) >= 0 ? o.lang : 'ru';
-      e.group_id = o.group_id; e.title = title.slice(0, 120); e.exam_date = o.exam_date; e.exam_time = o.exam_time || ''; e.minutes = Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)); e.pdf_url = String(o.pdf_url || '').trim().slice(0, 500);
+      var ls = (o.langs || [o.lang]).filter(function (l) { return ['uz', 'ru', 'en'].indexOf(l) >= 0; }); if (!ls.length) ls = ['ru'];
+      e.langs = ls; e.lang = ls[0]; e.qmeta = o.qmeta || null; e.shuffle_q = !!o.shuffle_q; e.shuffle_o = !!o.shuffle_o;
+      e.group_id = o.group_id; e.title = title.slice(0, 120); e.exam_date = o.exam_date; e.exam_time = o.exam_time || ''; e.minutes = Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)); e.pdf_url = '';
       e.n_closed = o.closed.length; e.n_open = o.open.length; db.exam_keys[e.id] = { closed: o.closed, open: o.open };
+      db.exam_questions = db.exam_questions || {}; db.exam_questions[e.id] = o.items || [];
       save(); return ok(e.id);
+    };
+    A.getExamQuestions = function (id) {
+      var db = load(), m = me(db), e = db.exams.filter(function (x) { return x.id === id; })[0]; if (!m || !e) return fail(__('Нет доступа.'));
+      var staff = m.role === 'admin' || m.role === 'teacher';
+      if (!staff && (m.role !== 'student' || m.group_id !== e.group_id || ['live', 'ended'].indexOf(e.status) < 0 || (e.absent || []).indexOf(m.id) >= 0)) return fail(__('Нет доступа.'));
+      return ok(JSON.parse(JSON.stringify((db.exam_questions || {})[id] || [])));
     };
     A.getExamKey = function (id) { var db = load(), m = me(db); if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.')); return ok(db.exam_keys[id] || { closed: [], open: [] }); };
     A.deleteExam = function (id) { var db = load(); db.exams = db.exams.filter(function (e) { return e.id !== id; }); db.exam_attempts = db.exam_attempts.filter(function (a) { return a.exam_id !== id; }); delete db.exam_keys[id]; save(); return ok(); };
@@ -309,16 +320,16 @@
       var db = load(), m = me(db), e = exOf(db, id); if (!m || !e) return fail(__('Нет доступа.')); exTick(db);
       var k = id + ':' + m.id, r = db.exam_live[k] || (db.exam_live[k] = { user_id: m.id });
       if (m.role === 'student' && e.group_id === m.group_id) {
-        r.last_seen = new Date().toISOString(); r.answered = (o && o.answered) | 0; r.strikes = (o && o.strikes) | 0; r.state = (o && o.state) || 'writing'; r.fs = !!(o && o.fs);
+        r.last_seen = new Date().toISOString(); r.answered = (o && o.answered) | 0; r.strikes = Math.max(r.strikes || 0, (o && o.strikes) | 0); if (r.strikes >= 2) r.terminated = true; r.state = (o && o.state) || 'writing'; r.fs = !!(o && o.fs);
         if (o && o.answers && e.status === 'live') { r.answers = cleanAns(e, o.answers); r.answers_at = r.last_seen; }
         save();
       }
-      return ok({ status: e.status, ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString(), terminated: !!r.terminated, absent: (e.absent || []).indexOf(m.id) >= 0 });
+      return ok({ status: e.status, ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString(), terminated: !!r.terminated, strikes: r.strikes || 0, absent: (e.absent || []).indexOf(m.id) >= 0 });
     };
     /* текущие ответы ученика в безопасном виде: буквы A–E и текст до 200 символов */
     function cleanAns(e, a) {
       var c = [], o = [], i;
-      for (i = 0; i < e.n_closed; i++) { var L = String((a.c || [])[i] || '').toUpperCase(); c.push(/^[A-E]$/.test(L) ? L : ''); }
+      for (i = 0; i < e.n_closed; i++) { var L = String((a.c || [])[i] || '').toUpperCase(); c.push(/^[A-Z]$/.test(L) ? L : ''); }
       for (i = 0; i < e.n_open; i++) o.push(String((a.o || [])[i] || '').slice(0, 200));
       return { c: c, o: o };
     }
@@ -330,7 +341,7 @@
       if (!e || !s || s.role !== 'student' || s.group_id !== e.group_id || e.status === 'draft' || !(exStaff(db, m, e) || parent)) return fail(__('Нет доступа.'));
       var l = db.exam_live[id + ':' + sid] || {}, t = attOf(db, id, sid);
       return ok(JSON.parse(JSON.stringify({
-        exam: { id: e.id, title: e.title, status: e.status, n_closed: e.n_closed, n_open: e.n_open, minutes: e.minutes, extra_min: e.extra_min || 0, lang: e.lang, exam_date: e.exam_date, started_at: e.started_at || null, ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString() },
+        exam: { id: e.id, title: e.title, status: e.status, n_closed: e.n_closed, n_open: e.n_open, minutes: e.minutes, extra_min: e.extra_min || 0, lang: e.lang, langs: e.langs || null, qmeta: e.qmeta || null, exam_date: e.exam_date, started_at: e.started_at || null, ends_at: e.started_at ? new Date(exEnds(e)).toISOString() : null, now: new Date().toISOString() },
         student: { id: s.id, name: nmOf(s), avatar: s.avatar || null }, absent: (e.absent || []).indexOf(sid) >= 0, done: !!t,
         online: !!l.last_seen && Date.now() - new Date(l.last_seen).getTime() < 15000, seen: l.last_seen || null, answered: l.answered || 0, strikes: l.strikes || 0, terminated: !!l.terminated,
         answers: (t && t.answers) || l.answers || {}, answers_at: l.answers_at || null })));
@@ -455,7 +466,11 @@
     };
     A.setExamItem = function (aid, idx, val) {
       var db = load(), a = db.exam_attempts.filter(function (x) { return x.id === aid; })[0], m = me(db); if (!a || !m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.'));
-      a.detail[idx].ok = !!val; a.score = a.detail.filter(function (d) { return d.ok; }).length; save(); return ok();
+      var d = a.detail[idx], p = d.p != null ? +d.p : 1; d.ok = !!val; d.got = val ? p : 0; a.score = exSum(a.detail); save(); return ok();
+    };
+    A.setExamPoints = function (aid, idx, got) {
+      var db = load(), a = db.exam_attempts.filter(function (x) { return x.id === aid; })[0], m = me(db); if (!a || !m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Нет доступа.'));
+      var d = a.detail[idx], p = d.p != null ? +d.p : 1, g = Math.max(0, Math.min(p, parseFloat(String(got).replace(',', '.')) || 0)); d.got = g; d.ok = g > 0; a.score = exSum(a.detail); save(); return ok();
     };
 
     A.openTopic = function (tid) {
@@ -741,20 +756,25 @@
         });
       });
     };
+    var rpc = function (fn, args) { return sb.rpc(fn, args).then(function (r) { return chk(r); }); };
     A.saveExam = function (o) {
       var title = String(o.title || '').trim(); if (!title) return Promise.reject(new Error(__('Введите название.'))); if (!o.group_id) return Promise.reject(new Error(__('Выберите группу.')));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.exam_date || '')) return Promise.reject(new Error(__('Укажите дату.')));
+      var ls = (o.langs || [o.lang]).filter(function (l) { return ['uz', 'ru', 'en'].indexOf(l) >= 0; }); if (!ls.length) ls = ['ru'];
       return A.session().then(function (m) {
-        var row = { group_id: o.group_id, title: title.slice(0, 120), exam_date: o.exam_date, exam_time: /^\d{2}:\d{2}$/.test(o.exam_time || '') ? o.exam_time : null, minutes: Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)), pdf_url: String(o.pdf_url || '').trim().slice(0, 500) || null, n_closed: o.closed.length, n_open: o.open.length };
-        row.lang = ['uz', 'ru', 'en'].indexOf(o.lang) >= 0 ? o.lang : 'ru';
+        var row = { group_id: o.group_id, title: title.slice(0, 120), exam_date: o.exam_date, exam_time: /^\d{2}:\d{2}$/.test(o.exam_time || '') ? o.exam_time : null, minutes: Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)), pdf_url: null, n_closed: o.closed.length, n_open: o.open.length,
+          lang: ls[0], langs: ls, qmeta: o.qmeta || null, shuffle_q: !!o.shuffle_q, shuffle_o: !!o.shuffle_o };
         var p = o.id ? sb.from('exams').update(row).eq('id', o.id).select('id').single() : sb.from('exams').insert(Object.assign({ teacher_id: m.id }, row)).select('id').single();
-        return p.then(function (r) { var id = chk(r).id; return sb.from('exam_keys').upsert({ exam_id: id, closed: o.closed, open: o.open }).then(function (k) { chk(k); return id; }); });
-      });
+        return p.then(function (r) {
+          var id = chk(r).id;
+          return sb.from('exam_keys').upsert({ exam_id: id, closed: o.closed, open: o.open }).then(function (k) { chk(k); return sb.from('exam_questions').upsert({ exam_id: id, items: o.items || [] }); }).then(function (q) { chk(q); return id; });
+        });
+      }).catch(function (er) { var t = String((er && er.message) || er); if (/qmeta|langs|shuffle_|exam_questions/.test(t)) throw new Error(__('На сервере нужно один раз запустить файл supabase/exam_v2.sql (SQL Editor в Supabase).')); throw er; });
     };
+    A.getExamQuestions = function (id) { return rpc('exam_questions_get', { p_exam: id }).then(function (r) { return r || []; }); };
     A.getExamKey = function (id) { return sb.from('exam_keys').select('*').eq('exam_id', id).maybeSingle().then(function (r) { var d = chk(r); return d ? { closed: d.closed, open: d.open } : { closed: [], open: [] }; }); };
     A.deleteExam = function (id) { return sb.from('exams').delete().eq('id', id).then(function (r) { chk(r); }); };
     A.publishExam = function (id, on) { return sb.from('exams').update({ published: !!on }).eq('id', id).then(function (r) { chk(r); }); };
-    var rpc = function (fn, args) { return sb.rpc(fn, args).then(function (r) { return chk(r); }); };
     A.announceExam = function (id) { return rpc('announce_exam', { p_exam: id }).then(function () {}); };
     A.saveAttendance = function (id, absent) { return rpc('save_attendance', { p_exam: id, p_absent: absent || [] }).then(function () {}); };
     A.startExam = function (id) { return rpc('start_exam', { p_exam: id }).then(function () {}); };
@@ -798,6 +818,7 @@
     A.setHideOnline = function (on) { return sb.rpc('set_hide_online', { p_hide: !!on }).then(function (r) { chk(r); }); };
     A.regradeExam = function (id, aid) { return sb.rpc('regrade_exam', { p_exam: id, p_attempt: aid || null }).then(function (r) { chk(r); }); };
     A.setExamItem = function (aid, idx, val) { return sb.rpc('set_exam_item', { p_attempt: aid, p_index: idx, p_ok: !!val }).then(function (r) { chk(r); }); };
+    A.setExamPoints = function (aid, idx, got) { return sb.rpc('set_exam_points', { p_attempt: aid, p_index: idx, p_got: parseFloat(String(got).replace(',', '.')) || 0 }).then(function (r) { chk(r); }); };
     A.addGoal = function (o) {
       var text = String(o.text || '').trim(); if (!text) return Promise.reject(new Error(__('Напишите цель.')));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '')) return Promise.reject(new Error(__('Выберите день.')));

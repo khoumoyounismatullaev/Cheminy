@@ -25,24 +25,25 @@
   function listen(t, type, fn, opt) { t.addEventListener(type, fn, opt); S.off.push(function () { t.removeEventListener(type, fn, opt); }); }
 
   function report(kind, detail, strike) {
+    if (!S) return;
     var r = { kind: kind, detail: detail || '', strike: !!strike };
     S.queue.push(r); flush();
   }
-  function flush() {
-    if (!S || S.flushing || !S.queue.length) return; S.flushing = true;
-    var r = S.queue[0];
-    Promise.resolve().then(function () { return S.o.report(r.kind, r.detail, r.strike); }).then(function () { S.queue.shift(); }, function () { }).then(function () {
-      S.flushing = false; if (S && S.queue.length && navigator.onLine !== false) setTimeout(flush, 400);
+  /* отправка по очереди; после завершения экзамена очередь досылается (последнее нарушение не теряется) */
+  function flush(st) {
+    st = st || S; if (!st || st.flushing || !st.queue.length) return; st.flushing = true;
+    var r = st.queue[0];
+    Promise.resolve().then(function () { return st.o.report(r.kind, r.detail, r.strike); }).then(function () { st.queue.shift(); }, function () { }).then(function () {
+      st.flushing = false; if (st.queue.length && navigator.onLine !== false) setTimeout(function () { flush(st); }, 400);
     });
   }
-
   /* ---- окна ---- */
-  function modal(html, btnText, onOk, solid) {
+  function modal(html, btnText, onOk, solid, k) {
     closeModal();
-    var m = D.createElement('div'); m.className = 'proc-modal' + (solid ? ' solid' : '');
+    var m = D.createElement('div'); m.className = 'proc-modal' + (solid ? ' solid' : ''); m.dataset.k = k || '';
     m.innerHTML = '<div class="proc-card" role="alertdialog" aria-modal="true">' + html + '<div class="row" style="margin-top:16px"><button type="button" class="btn">' + esc(btnText) + '</button></div></div>';
     D.body.appendChild(m); S.modal = m;
-    m.querySelector('button').onclick = function () { P.requestFS(); closeModal(); if (onOk) onOk(); };
+    m.querySelector('button').onclick = function () { P.requestFS(); if (m.dataset.k === 'info' || !P.supportsFS()) closeModal(); if (onOk) onOk(); };
   }
   function closeModal() { if (S && S.modal) { S.modal.remove(); S.modal = null; } }
   function notice(text) {
@@ -52,38 +53,40 @@
 
   /* ---- страйки ---- */
   function strike(reason, detail) {
-    S.strikes++; var n = S.strikes, lim = S.o.limit;
+    S.strikes++; S.lastStrike = Date.now(); var n = S.strikes, lim = S.o.limit;
     report(reason, (detail ? detail + '; ' : '') + n + '/' + lim, true);
-    if (S.o.onStrike) S.o.onStrike(n);
-    if (n >= lim) { setTimeout(function () { if (S && !S.ended) { S.ended = true; S.o.onEnd('limit'); } }, 50); }
+    if (S.o.onStrike) S.o.onStrike(n, !!S.awayT);
+    if (S && n >= lim) endNow();
   }
-  /* «отсутствие» продолжается, пока страница скрыта, окно без фокуса или нет полного экрана */
-  function awayReason() {
-    if (D.hidden) return 'tab_hidden';
-    if (!D.hasFocus()) return 'window_blur';
-    if (S.fsOn && P.supportsFS() && !inFS()) return 'fullscreen_exit';
-    return null;
+  function endNow() { if (!S) return; setTimeout(function () { if (S && !S.ended) { S.ended = true; closeModal(); S.o.onEnd('limit'); } }, 50); }
+  /* Каждый уход считается отдельно: переключил вкладку или окно, вышел из полного экрана.
+     Несколько сигналов от одного действия (например, Alt+Tab даёт и «потерю фокуса», и «выход из полного экрана») в пределах 2 секунд — одно нарушение. */
+  function present() { return !D.hidden && D.hasFocus(); }
+  function fsMissing() { return S.fsOn && P.supportsFS() && !inFS(); }
+  function violation(kind) {
+    if (S.ended) return;
+    if (S.lastStrike && Date.now() - S.lastStrike < 2000) { report(kind, '', false); return; }
+    strike('left_page', kind);
   }
   function check() {
+    if (!S || S.ended || S.unloading) return;
+    var pres = present(), fsm = fsMissing(), now = Date.now();
+    if (!pres && !S.awayT) S.awayT = now;
+    if (S.wasPresent && !pres) violation(D.hidden ? 'tab_hidden' : 'window_blur');
+    if (S.wasFS && fsm) violation('fullscreen_exit');
     if (!S || S.ended) return;
-    var r = awayReason();
-    if (r && !S.ep) {
-      S.ep = { t: Date.now(), last: Date.now(), reasons: [r] };
-      strike('left_page', r);
-    } else if (r && S.ep) {
-      if (S.ep.reasons.indexOf(r) < 0) { S.ep.reasons.push(r); report(r, '', false); }
-      if (Date.now() - S.ep.last >= 60000) { S.ep.last = Date.now(); strike('away_long', Math.round((Date.now() - S.ep.t) / 1000) + 's'); }
-    } else if (!r && S.ep) {
-      var ep = S.ep, sec = Math.round((Date.now() - ep.t) / 1000); S.ep = null;
-      report('returned', sec + 's', false);
-      if (!S.ended) modal('<h3>' + esc(__('Вы покидали страницу экзамена')) + '</h3><p>' + esc(__('Нарушение ') + S.strikes + __(' из ') + S.o.limit + '. ' + __('Об этом уже знает учитель. При следующем нарушении работа завершится сама, решённые ответы будут засчитаны.')) + '</p>', __('Вернуться к экзамену'), null, true);
-    }
-    /* нужен полный экран, но он ещё не включён: просим включить, без штрафа */
-    if (S.fsOn === false && P.supportsFS() && Date.now() > S.grace && !inFS() && !S.modal && !S.ep) {
-      modal('<h3>' + esc(__('Нужен полный экран')) + '</h3><p>' + esc(__('Экзамен проходит в полноэкранном режиме. Нажмите кнопку, чтобы продолжить.')) + '</p>', __('Включить полный экран'), null, true);
-    }
-    if (inFS() && !S.fsOn) { S.fsOn = true; report('fullscreen_on', '', false); }
-    if (S.modal && S.fsOn === false && inFS()) closeModal();
+    S.wasPresent = pres; S.wasFS = S.fsOn && !fsm;
+    /* долго нет на странице: ещё одно нарушение каждую минуту */
+    if (!pres) { if (now - S.awayT >= 60000 && now - (S.lastStrike || 0) >= 60000) { strike('away_long', Math.round((now - S.awayT) / 1000) + 's'); if (!S || S.ended) return; } }
+    else if (S.awayT) { report('returned', Math.round((now - S.awayT) / 1000) + 's', false); if (S.lastStrike && S.lastStrike >= S.awayT - 2000) S.info = true; S.awayT = null; if (S.o.onStrike) S.o.onStrike(S.strikes, false); }
+    /* без полного экрана работать нельзя: окно закрывает вопросы, пока ученик не вернёт полный экран */
+    if (fsm) {
+      if (!S.modal || S.modal.dataset.k !== 'fs') modal('<h3>' + esc(__('Вернитесь в полный экран')) + '</h3><p>' + esc(__('Вы вышли из полноэкранного режима или переключились на другое окно. Это нарушение ') + S.strikes + __(' из ') + S.o.limit + '. ' + __('Учитель уже видит это. При следующем нарушении работа завершится сама, решённые ответы будут засчитаны.')) + '</p>', __('Вернуться в полный экран'), null, true, 'fs');
+    } else if (S.fsOn === false && P.supportsFS() && now > S.grace && !inFS()) {
+      if (!S.modal) modal('<h3>' + esc(__('Нужен полный экран')) + '</h3><p>' + esc(__('Экзамен проходит в полноэкранном режиме. Нажмите кнопку, чтобы продолжить.')) + '</p>', __('Включить полный экран'), null, true, 'start');
+    } else if (S.modal && (S.modal.dataset.k === 'fs' || S.modal.dataset.k === 'start') && inFS()) closeModal();
+    if (!D.hidden && S.info && !S.modal) { S.info = false; modal('<h3>' + esc(__('Вы покидали страницу экзамена')) + '</h3><p>' + esc(__('Нарушение ') + S.strikes + __(' из ') + S.o.limit + '. ' + __('Об этом уже знает учитель. При следующем нарушении работа завершится сама, решённые ответы будут засчитаны.')) + '</p>', __('Понятно, продолжить'), null, false, 'info'); }
+    if (inFS() && !S.fsOn) { S.fsOn = true; S.wasFS = true; }
   }
 
   /* ---- мягкие нарушения: действие блокируется и записывается; каждые 3 подряд дают страйк ---- */
@@ -94,7 +97,7 @@
 
   P.start = function (o) {
     if (S) P.stop();
-    S = { o: o, strikes: o.strikes || 0, soft: 0, ep: null, off: [], timers: [], queue: [], fsOn: false, grace: Date.now() + 2500, last: Date.now(), ended: false, modal: null };
+    S = { o: o, strikes: o.strikes || 0, soft: 0, off: [], timers: [], queue: [], fsOn: false, grace: Date.now() + 1500, last: Date.now(), ended: false, modal: null, wasPresent: true, wasFS: false, awayT: null, lastStrike: 0 };
     D.body.classList.add('exam-mode');
     var wm = D.createElement('div'); wm.className = 'proc-wm';
     var txt = esc(o.name + ' · ' + o.code), svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="170"><text x="20" y="100" transform="rotate(-24 160 85)" font-family="Arial" font-size="15" fill="#000" fill-opacity="0.09">' + txt + '</text></svg>';
@@ -116,11 +119,13 @@
       if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); return soft('back_button', 'Alt+' + e.key); }
     }, true);
     listen(D, 'keyup', function (e) { if (e.key === 'PrintScreen') { try { navigator.clipboard.writeText(' '); } catch (x) {} soft('screenshot_key', 'PrintScreen'); } }, true);
+    /* закрытие или перезагрузка страницы: здесь не наказываем; при повторном открытии сайт смотрит, сколько ученик отсутствовал */
+    listen(window, 'pagehide', function () { if (S && !S.ended) { S.unloading = true; if (S.o.onUnload) S.o.onUnload(); } });
     listen(window, 'beforeunload', function (e) { if (S && !S.ended) { e.preventDefault(); e.returnValue = ''; } });
     try { history.pushState(null, '', location.href); } catch (e) {}
     listen(window, 'popstate', function () { try { history.pushState(null, '', location.href); } catch (e) {} soft('back_button', ''); });
     listen(window, 'offline', function () { report('offline', '', false); notice(__('Нет интернета. Ответы сохраняются на устройстве, продолжайте.')); });
-    listen(window, 'online', function () { report('online', '', false); flush(); });
+    listen(window, 'online', function () { report('online', '', false); flush(S); });
     ['mousemove', 'keydown', 'click', 'touchstart', 'input'].forEach(function (t) { listen(D, t, function () { S.last = Date.now(); S.idle = false; }, true); });
     listen(window, 'storage', function (e) { if (e.key === lockKey(o) && e.newValue && e.newValue.split('|')[0] !== TAB) soft('second_tab', ''); });
 
@@ -133,10 +138,18 @@
       if (open && !S.dev) { S.dev = true; soft('devtools', Math.round(w) + 'x' + Math.round(h)); } else if (!open) S.dev = false;
     }, 1500));
     S.timers.push(setInterval(function () { if (S.o.ping) S.o.ping({ strikes: S.strikes, fs: inFS() }); }, 5000));
-    report('started', P.supportsFS() ? 'fs' : 'no-fs', false);
-    if (P.supportsFS()) { if (inFS()) { S.fsOn = true; } else { S.fsOn = false; } }
+    if (!o.resumed) report('started', P.supportsFS() ? 'fs' : 'no-fs', false);
+    if (P.supportsFS() && inFS()) { S.fsOn = true; S.wasFS = true; }
+    S.wasPresent = present();
+    if (S.strikes >= o.limit) endNow();
   };
   P.strikes = function () { return S ? S.strikes : 0; };
+  P.away = function () { return !!(S && S.awayT); };
+  P.info = function () { if (S) S.info = true; };
+  /* нарушение, замеченное снаружи (например, ученик закрыл вкладку и открыл экзамен заново) */
+  P.violation = function (kind, detail) { if (S && !S.ended) { strike('left_page', kind + (detail ? ': ' + detail : '')); S.info = true; } };
+  /* сервер знает больше нарушений (очистили данные браузера) — берём большее */
+  P.setStrikes = function (n) { if (S && !S.ended && n > S.strikes) { S.strikes = n; if (S.o.onStrike) S.o.onStrike(n, !!S.awayT); if (n >= S.o.limit) endNow(); } };
   P.note = function (kind, detail) { if (S) report(kind, detail, false); };
   P.stop = function () {
     if (!S) return; S.ended = true;

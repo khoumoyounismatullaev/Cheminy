@@ -887,3 +887,46 @@ body.subj-hist .langbar [data-lang=en]{display:none}
 .thopt.on{border-color:var(--brand);background:var(--mint);color:var(--brand-dark);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
 /* тёмная тема: на светлых заливках (зелёный, коралловый) текст тёмный, чтобы читался */
 html[data-theme="dark"] .resq.ok,html[data-theme="dark"] .resq.no,html[data-theme="dark"] .nv .cnt,html[data-theme="dark"] .mb-menu .cnt{color:#08201b}
+/* ---- экзамен v2: конструктор и решение ---- */
+.seg{display:inline-flex;gap:4px;background:var(--surface2);border-radius:12px;padding:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:9px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.exed-card{max-width:860px;margin-top:14px}
+.exed-tabs{margin:10px 0 0}.exed-dot{color:var(--bad,#d14b3a);font-size:10px;vertical-align:middle}
+.exed-q{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--surface)}
+.exed-qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.exed-qa{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.exed-q textarea{width:100%;min-height:58px;resize:vertical}
+.exed-opts{display:grid;gap:6px;margin:10px 0 8px}
+.exed-opt{display:flex;align-items:center;gap:8px}.exed-opt b{min-width:24px}.exed-opt input{flex:1}
+.exed-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}
+.exed-add{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px;border:1.5px dashed var(--line);border-radius:14px}
+.exed-keys{display:grid;gap:6px}
+.exed-krow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 8px;border-radius:10px}
+.exed-krow.miss{background:var(--bad-bg,#fdecea)}
+.exed-krow b{min-width:30px}.exed-krow select{min-width:80px}.exed-krow>input{flex:1;min-width:180px}
+.exed-pts{margin-left:auto;display:flex;align-items:center;gap:6px}.exed-pts input{width:76px}
+.exnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.exnav button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.exnav button.has{background:var(--mint);border-color:var(--brand);color:var(--brand-dark)}
+.exnav button.cur{outline:3px solid var(--brand);outline-offset:1px}
+.exqcard{padding:20px}
+.exqh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.exqt{font-size:19px;line-height:1.5;margin:14px 0 6px;white-space:normal}
+.exopts{display:grid;gap:8px;margin:12px 0}
+.exopt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font:inherit;font-size:16px;cursor:pointer;color:var(--ink)}
+.exopt b{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:8px;background:var(--surface2);flex:none}
+.exopt:hover{border-color:var(--brand)}
+.exopt.on{border-color:var(--brand);background:var(--mint)}.exopt.on b{background:var(--brand);color:#fff}
+.exfoot{margin-top:14px;align-items:center;gap:10px}
+.exlang{margin-right:8px}
+.evgrp details{border-bottom:1px solid var(--line);padding:8px 0}
+.evgrp summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;list-style:none}
+.evgrp summary::-webkit-details-marker{display:none}
+.evgrp summary::before{content:'▸';color:var(--muted)}.evgrp details[open] summary::before{content:'▾'}
+.evlist{padding:6px 0 0 18px;max-height:320px;overflow:auto}
+.wcell.wo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.resq.part{background:var(--warn,#e0a526);color:#fff}
+.revt tr.ok td:first-child{box-shadow:inset 4px 0 var(--good)}.revt tr.no td:first-child{box-shadow:inset 4px 0 var(--bad,#d14b3a)}.revt tr.part td:first-child{box-shadow:inset 4px 0 var(--warn,#e0a526)}
+.revq{max-width:340px}
+.revpts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.revpts input{width:70px}
