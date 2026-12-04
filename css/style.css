@@ -642,6 +642,8 @@ details.m3dbox>summary::-webkit-details-marker{display:none}
 details.m3dbox>summary:hover{background:var(--mint)}
 details.m3dbox .m3-hide{display:none}details.m3dbox[open] .m3-show{display:none}details.m3dbox[open] .m3-hide{display:inline}
 details.m3dbox[open]>summary{margin-bottom:6px}
+details.figbox{margin:10px 0 4px}details.m3dbox:not([open]){display:inline-block;margin-right:8px;vertical-align:top}details.figbox>figure.bf{margin-top:4px}
+#allfig{margin-right:8px}
 
 /* лента шагов и окно телефона */
 .stepper{margin:0 0 22px}

@@ -105,3 +105,26 @@
   I18N.add('uz', keys, keys.map(function (k) { return T[k][0]; }));
   I18N.add('en', keys, keys.map(function (k) { return T[k][1]; }));
 })();
+
+/* Переводы для новых пунктов списка тем и сворачиваемых рисунков (декабрь 2026). Ключ: русская фраза. */
+(function () {
+  var T = {
+    'Показать рисунок': ['Rasmni koʻrsatish', 'Show picture'],
+    'Скрыть рисунок': ['Rasmni yashirish', 'Hide picture'],
+    'Показать все рисунки': ['Barcha rasmlarni koʻrsatish', 'Show all pictures'],
+    'Скрыть все рисунки': ['Barcha rasmlarni yashirish', 'Hide all pictures'],
+    'Готово: ': ['Tayyor: ', 'Ready: '],
+    'готовится': ['tayyorlanmoqda', 'in progress'],
+    'только тест': ['faqat test', 'test only'],
+    'задачи из книги, только тест': ['kitobdagi masalalar, faqat test', 'problems from the book, test only'],
+    'Комбинированные задачи': ['Aralash masalalar', 'Combined problems'],
+    'Комбинированные вопросы': ['Aralash savollar', 'Combined questions'],
+    'Раздел ': ['Boʻlim ', 'Section '],
+    'Темы идут по книге «Оптима — Химия», раздел «Общая химия». Комбинированные разделы — это тесты из задач книги, без конспекта. Неготовые темы появятся по мере готовности.': [
+      'Mavzular «Optima — Kimyo» kitobi, «Umumiy kimyo» boʻlimi tartibida. Aralash boʻlimlar kitobdagi masalalardan iborat testlar, konspektsiz. Tayyor boʻlmagan mavzular tayyor boʻlishi bilan paydo boʻladi.',
+      'Topics follow the book “Optima — Chemistry”, section “General chemistry”. Combined sections are tests made of problems from the book, without notes. Topics not yet ready will appear as they are finished.']
+  };
+  var keys = Object.keys(T);
+  I18N.add('uz', keys, keys.map(function (k) { return T[k][0]; }));
+  I18N.add('en', keys, keys.map(function (k) { return T[k][1]; }));
+})();
