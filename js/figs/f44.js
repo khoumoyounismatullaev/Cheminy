@@ -6,11 +6,11 @@ I18N.data(function () {
   function ion(x, y, lab, pos, r) { r = r || 16; return C(x, y, r, pos ? 'co' : 'br') + T(x, y + 4, lab, { b: 1, s: r > 14 ? 11 : 9, c: 'wt' }); }
   /* диполь воды: O к центру или наружу */
   function dip(x, y, a, oin) {
-    var dx = Math.cos(a) * 9, dy = Math.sin(a) * 9, ox = oin ? x - dx : x + dx, oy = oin ? y - dy : y + dy, hx = oin ? x + dx : x - dx, hy = oin ? y + dy : y - dy;
-    return C(ox, oy, 6, 'co', ' opacity=".55"') + C(hx, hy, 4, 'mu') ;
+    var dx = Math.cos(a) * 8, dy = Math.sin(a) * 8, ox = oin ? x - dx : x + dx, oy = oin ? y - dy : y + dy, hx = oin ? x + dx : x - dx, hy = oin ? y + dy : y - dy;
+    return L(ox, oy, hx, hy, 'smu') + C(ox, oy, 8, 'co', ' opacity=".6"') + C(hx, hy, 5, 'mu');
   }
   /* гидратированный ион */
-  function hyd(x, y, lab, pos) { var s = '', i, a; for (i = 0; i < 6; i++) { a = i * Math.PI / 3; s += dip(x + 34 * Math.cos(a), y + 34 * Math.sin(a), a, pos); } return s + ion(x, y, lab, pos); }
+  function hyd(x, y, lab, pos) { var s = '', i, a; for (i = 0; i < 6; i++) { a = i * Math.PI / 3; s += dip(x + 40 * Math.cos(a), y + 40 * Math.sin(a), a, pos); } return s + ion(x, y, lab, pos); }
   /* прибор: лампочка над стаканом */
   function lamp(x, y, on, lab, ions) {
     var s = beaker(x - 60, y + 70, 120, 100, .75, 0, null, lab) + L(x - 30, y + 70, x - 30, y + 150, 'sbr', ' stroke-width="4"') + L(x + 30, y + 70, x + 30, y + 150, 'sbr', ' stroke-width="4"');
