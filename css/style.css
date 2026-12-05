@@ -1039,3 +1039,23 @@ sup .frac{font-size:.85em}
 .fgroup{margin:6px 0 26px}.fgroup h2{font-size:20px;margin:0 0 12px}
 @media (max-width:560px){.fcards{grid-template-columns:1fr}.fc-math{font-size:22px}.fcard,.rtbl{padding:14px}}
 .rtbls>*,.fcards>*{min-width:0}.rtbl{overflow:hidden}.rtbl .figtbl{max-width:100%}
+
+/* примеры: решение по шагам */
+.exs-task{margin:8px 0 14px;font-size:16px}
+.exs-grid{display:grid;grid-template-columns:minmax(170px,230px) 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.exs-grid.nog{grid-template-columns:1fr}
+.exs-given{padding:14px 16px;background:color-mix(in srgb,var(--mint) 30%,var(--surface));border-right:1px solid var(--line);font-size:15px}
+.exs-given ul{list-style:none;margin:6px 0 12px;padding:0}
+.exs-given li{padding:2px 0;font-family:'STIX Two Text',Cambria,'Times New Roman',serif;font-size:16.5px}
+.exs-find{font-family:'STIX Two Text',Cambria,'Times New Roman',serif;font-size:16.5px;margin-top:4px}
+.exs-sol{padding:14px 16px;min-width:0}
+.exs-sol ol{margin:8px 0 0;padding:0;list-style:none;counter-reset:st}
+.exs-sol li{counter-increment:st;position:relative;padding:0 0 10px 34px;margin:0 0 10px;border-bottom:1px dashed var(--line)}
+.exs-sol li:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.exs-sol li::before{content:counter(st);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--brand);color:var(--brand);font-size:12px;font-weight:800;display:grid;place-items:center}
+.st-c{display:block;color:var(--muted);font-size:14px;margin-bottom:2px}
+.st-m{display:block;font-family:'STIX Two Text',Cambria,'Times New Roman',serif;font-size:18px;line-height:1.5;color:var(--ink);overflow-x:auto}
+.st-m sub,.st-m sup{font-size:.65em}
+.exs-ans{display:flex;gap:12px;align-items:baseline;margin-top:12px;padding:11px 16px;border-left:3px solid var(--brand);background:color-mix(in srgb,var(--mint) 45%,var(--surface));border-radius:0 10px 10px 0;font-weight:700}
+.exs-ans .fc-k{flex:none}
+@media (max-width:640px){.exs-grid{grid-template-columns:1fr}.exs-given{border-right:0;border-bottom:1px solid var(--line)}.st-m{font-size:17px}}

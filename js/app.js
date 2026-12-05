@@ -596,10 +596,19 @@
     paint(shell('#/formulas', h));
     var inp = document.getElementById('fsearch');
     inp.oninput = function () {
-      var q = inp.value.trim().toLowerCase();
-      [].forEach.call(document.querySelectorAll('.fcard,.rtbl'), function (c) { c.style.display = !q || c.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
+      var q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean).map(function (w) { return w.length > 4 ? w.slice(0, -1) : w; });
+      [].forEach.call(document.querySelectorAll('.fcard,.rtbl'), function (c) { var t = c.textContent.toLowerCase(); c.style.display = ws.every(function (w) { return t.indexOf(w) >= 0; }) ? '' : 'none'; });
       [].forEach.call(document.querySelectorAll('.fgroup'), function (g) { g.style.display = [].some.call(g.querySelectorAll('.fcard'), function (c) { return c.style.display !== 'none'; }) ? '' : 'none'; });
     };
+  }
+  /* пример с решением: условие, дано/найти, ход решения по шагам, ответ */
+  function exSol(e, i) {
+    var h = '<div class="ex exs"><span class="label">' + __('Пример') + ' ' + (i + 1) + '</span><h3>' + e.h + '</h3><p class="exs-task">' + e.task + '</p>';
+    var g = e.given && e.given.length;
+    h += '<div class="exs-grid' + (g ? '' : ' nog') + '">';
+    if (g) h += '<div class="exs-given"><span class="fc-k">' + __('Дано') + '</span><ul>' + e.given.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + (e.find ? '<span class="fc-k">' + __('Найти') + '</span><div class="exs-find">' + e.find + '</div>' : '') + '</div>';
+    h += '<div class="exs-sol"><span class="fc-k">' + __('Решение') + '</span><ol>' + e.sol.map(function (st) { return '<li>' + (st[0] ? '<span class="st-c">' + st[0] + '</span>' : '') + (st[1] ? '<span class="st-m">' + fMath(st[1]) + '</span>' : '') + '</li>'; }).join('') + '</ol></div></div>';
+    return h + '<div class="exs-ans"><span class="fc-k">' + __('Ответ') + '</span><span>' + e.ans + '</span></div></div>';
   }
   function $app_root() { return document.getElementById('app'); }
   function pageTopic(tid) {
@@ -610,8 +619,9 @@
     h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d, i) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + defLink(d.t) + d.d) + '</p>' + figBlk(tid, 'defs', i) + '</div>'; }).join('') + '</div></section>';
     h += formSec(tid);
     h += __('<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>') + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p>' + figBlk(tid, 'steps', i) + '</div></div>'; }).join('') + '</section>';
-    h += __('<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>') + t.examples.map(function (e, i) { return __('<div class="ex"><span class="label">Пример ') + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p>' + figBlk(tid, 'examples', i) + '</div>'; }).join('') + '</section>';
-    h += __('<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>') + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
+    var exs = window.EX && EX[tid];
+    h += __('<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>') + (exs ? exs.map(exSol).join('') : t.examples.map(function (e, i) { return __('<div class="ex"><span class="label">Пример ') + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p>' + figBlk(tid, 'examples', i) + '</div>'; }).join('')) + '</section>';
+    h += __('<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>') + t.figures.map(function (f) { return '<figure class="bf">' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>Вывод</h2><ul>') + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
     h += __('<section class="sec" id="s-more"><span class="label">6</span><h2>Дополнительно</h2>') + t.extra.map(function (x, i) { return '<details class="extra"><summary>' + x.h + '</summary><p>' + x.p + '</p>' + figBlk(tid, 'extra', i) + '</details>'; }).join('') + '</section>';
     var gate = own && !isRead;
@@ -2017,7 +2027,7 @@
       return '<div class="step"><span class="no">' + (i + 1) + '</span><div>' + (kind ? '<span class="chip brand hkind">' + KIND[kind] + '</span>' : '') + '<h3>' + __(s.h) + '</h3><p>' + __(s.p) + '</p>' + (s.note2 ? '<p class="hnote">' + __(s.note2) + '</p>' : '') + '</div><div class="stepfigs">' + (s.figs || []).map(function (f) { return figWrap(hFig(f)); }).join('') + '</div></div>';
     }).join('') + '</section>';
     if ((t.maps || []).length) h += '<section class="sec" id="s-maps"><span class="label">' + (++no) + '</span><h2>' + __('Карты') + '</h2>' + t.maps.map(function (m) { return hFig({ s: m.s, cap: m.cap, map: 1 }); }).join('') + '</section>';
-    if ((t.figures || []).length) h += '<section class="sec" id="s-img"><span class="label">' + (++no) + '</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + esc(__(f.cap)) + '</figcaption></figure>'; }).join('') + '</div></section>';
+    if ((t.figures || []).length) h += '<section class="sec" id="s-img"><span class="label">' + (++no) + '</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure class="bf">' + f.html + '<figcaption>' + esc(__(f.cap)) + '</figcaption></figure>'; }).join('') + '</div></section>';
     h += '<section class="sec" id="s-sum"><span class="label">' + (++no) + '</span><div class="summary"><h2>' + __('Вывод') + '</h2><ul>' + t.summary.map(function (x) { return '<li>' + __(x) + '</li>'; }).join('') + '</ul></div></section>';
     if ((t.extra || []).length) h += '<section class="sec" id="s-more"><span class="label">' + (++no) + '</span><h2>' + __('Дополнительно') + '</h2>' + t.extra.map(function (x) { var tag = x.ol ? 'ol' : 'ul'; return '<details class="extra"><summary>' + __(x.h) + '</summary><' + tag + ' class="plain">' + x.list.map(function (q) { return '<li>' + __(q) + '</li>'; }).join('') + '</' + tag + '></details>'; }).join('') + '</section>';
     var ctl = own && !isRead ? hCtlTopic(tid) : null, gate = !!(ctl && ctl.test.length >= 2);
