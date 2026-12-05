@@ -3,7 +3,7 @@
 (function () {
   var PAL = { H: '#e6ecf4', D: '#a8c4ff', C: '#4b5563', O: '#e5483f', N: '#3b6fe0', S: '#e3c235', Na: '#9b6bf2', Cl: '#34b26a', p: '#ef6b57', n: '#9aa5b1', e: '#2f80ed', Ba: '#c58b3c', Kr: '#38a3a5', Th: '#8d7ba8',
     F: '#9fe27a', Br: '#a8452f', I: '#7b3fa0', P: '#f08a24', B: '#f2b6a0', Si: '#c9a46a', Be: '#b8e05a', Mg: '#5fb86a', Ca: '#8fae3c', K: '#8a5cd6', Li: '#c77dff', Al: '#a7adb8', Fe: '#d1793e', Cu: '#c8783c', Zn: '#7d80b0', Mn: '#9c7ac7', Cr: '#8aa0b8', Xe: '#4aa8c8', M: '#c0c6cf', e2: '#2f80ed' };
-  var RAD = { H: .34, D: .4, C: .55, O: .5, N: .5, S: .68, Na: .5, Cl: .68, F: .46, Br: .74, I: .82, P: .66, B: .5, Si: .7, Be: .45, Mg: .6, Ca: .7, K: .72, Li: .5, Al: .62, Fe: .6, Cu: .6, Zn: .6, Xe: .8, M: .55 };
+  var RAD = { H: .34, D: .4, C: .55, O: .5, N: .5, S: .68, Na: .5, Cl: .68, F: .46, Br: .74, I: .82, P: .66, B: .5, Si: .7, Be: .45, Mg: .6, Ca: .7, K: .72, Li: .5, Al: .62, Fe: .6, Cu: .6, Zn: .6, Mn: .62, Cr: .62, Xe: .8, M: .55 };
   var POS = '#3b6fe0', NEG = '#ef6b57', AX = ['#3b6fe0', '#ef6b57', '#e3a82a'];
   var NAMES = { s: 's', px: 'px', py: 'py', pz: 'pz', p3: 'p ×3', dz2: 'dz²', dxy: 'dxy', dxz: 'dxz', dyz: 'dyz', dx2: 'dx²−y²' };
 
@@ -61,6 +61,7 @@
     h3po4: function (at, bd) { var p = at('P', 0, 0, 0), d = TET.map(norm); bd(p, at('O', d[0][0] * 1.5, d[0][1] * 1.5, d[0][2] * 1.5), 2); for (var k = 1; k < 4; k++) { var o = at('O', d[k][0] * 1.55, d[k][1] * 1.55, d[k][2] * 1.55); bd(p, o); bd(o, at('H', d[k][0] * 2.4, d[k][1] * 2.4 + .3, d[k][2] * 2.4)); } },
     co3: function (at, bd) { star(at, bd, 'C', 'O', TRI, 1.28, [2, 1, 1]); },
     so4: function (at, bd) { star(at, bd, 'S', 'O', TET, 1.45, [2, 2, 1, 1]); },
+    mno4: function (at, bd) { star(at, bd, 'Mn', 'O', TET, 1.6, [2, 2, 2, 1]); },
     no3: function (at, bd) { star(at, bd, 'N', 'O', TRI, 1.25, [2, 1, 1]); },
     xef4: function (at, bd) { star(at, bd, 'Xe', 'F', [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], 1.9); },
     clf3: function (at, bd) { star(at, bd, 'Cl', 'F', [[0, 1, 0], [0, -1, 0], [1, 0, 0]], 1.65); },
