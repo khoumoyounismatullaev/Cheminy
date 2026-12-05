@@ -998,3 +998,44 @@ figure.bf .svgfig .hl3{fill:color-mix(in srgb,var(--muted) 10%,var(--surface));s
 figure.bf .svgfig .sbr{stroke:var(--fg-br)} figure.bf .svgfig .sco{stroke:var(--fg-co)} figure.bf .svgfig .sgo{stroke:var(--fg-go)} figure.bf .svgfig .sink{stroke:var(--fg-ink)}
 figure.bf .svgfig rect{rx:3px;ry:3px}
 figure.bf figcaption{font-size:13px;color:var(--muted);text-align:left;font-style:normal;border-left:2px solid color-mix(in srgb,var(--brand) 40%,transparent);padding-left:10px}
+
+/* формулы: карточки, обозначения, калькулятор, справочные таблицы */
+.fcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.fc-name{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:700}
+.fc-math{font-family:'STIX Two Text','Cambria Math',Cambria,'Times New Roman',serif;font-size:25px;line-height:1.35;color:var(--ink);padding:12px 14px;border-radius:10px;
+  background-color:color-mix(in srgb,var(--mint) 35%,var(--surface));background-image:linear-gradient(color-mix(in srgb,var(--brand) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--brand) 7%,transparent) 1px,transparent 1px);background-size:12px 12px;overflow-x:auto;white-space:nowrap}
+.fc-math sub,.fc-math sup{font-size:.62em}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .12em;line-height:1.15}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em .06em}
+.frac>span:last-child{padding:.06em .2em 0}
+.fc-chip .frac,.fc-ex .frac,.fc-alt .frac{font-size:.95em}
+sup .frac{font-size:.85em}
+.fsys{display:inline-flex;flex-direction:column;border-left:2px solid currentColor;padding-left:10px;font-size:.82em}
+.fc-vars{margin:0;display:grid;gap:3px;font-size:14px}
+.fc-vars>div{display:grid;grid-template-columns:minmax(42px,auto) 1fr;gap:10px;align-items:baseline}
+.fc-vars dt{font-family:'STIX Two Text',Cambria,'Times New Roman',serif;font-size:17px;font-weight:700;color:var(--ink)}
+.fc-vars dd{margin:0;color:var(--muted)}
+.fv-u{font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--surface2);border-radius:5px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.fc-alt,.fc-ex{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14.5px}
+.fc-k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.fc-chip{font-family:'STIX Two Text',Cambria,'Times New Roman',serif;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:3px 9px;background:var(--surface)}
+.fc-ex{color:var(--ink);border-top:1px dashed var(--line);padding-top:9px}
+.fc-calc>summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--brand);list-style:none}
+.fc-calc>summary::-webkit-details-marker{display:none}
+.fc-calc>summary::before{content:'＋ '}.fc-calc[open]>summary::before{content:'− '}
+.fcalc{margin-top:8px}.fcalc p{margin:0 0 8px}
+.fc-in{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:10px}
+.fc-in label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+.fc-in input{font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);min-width:0}
+.fc-in input.got{border-color:var(--brand);background:color-mix(in srgb,var(--mint) 60%,var(--surface));font-weight:700}
+.fc-out{margin-top:8px;color:var(--ink)}
+.fc-links{font-size:13px;color:var(--muted);margin-top:auto}
+.rtbls{display:grid;gap:14px;margin-top:16px}
+.rtbl{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.rtbl h3{font-size:16px;margin:0 0 10px}
+.rtbl .figtbl{overflow-x:auto}
+.fsearch input{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:16px 0 12px}
+.fgroup{margin:6px 0 26px}.fgroup h2{font-size:20px;margin:0 0 12px}
+@media (max-width:560px){.fcards{grid-template-columns:1fr}.fc-math{font-size:22px}.fcard,.rtbl{padding:14px}}
+.rtbls>*,.fcards>*{min-width:0}.rtbl{overflow:hidden}.rtbl .figtbl{max-width:100%}

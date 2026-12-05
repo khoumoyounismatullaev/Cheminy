@@ -506,7 +506,7 @@
     paint(shell('#/topics', h));
   }
   function tabsHtml(tid, cur) { if (isHT(tid)) { var o = hOf(tid); return hTabs(o.g, o.n, cur); } if (isCombo(tid)) return '<div style="height:18px"></div>'; return '<div class="tabs"><a class="' + (cur === 'read' ? 'on' : '') + '" href="#/topic/' + tid + __('">Конспект</a><a class="') + (cur === 'test' ? 'on' : '') + '" href="#/topic/' + tid + __('/test">Тест</a></div>'); }
-  function mkSecs() { return [['defs', __('Определения')], ['expl', __('Объяснение')], ['ex', __('Примеры')], ['img', __('Изображения')], ['sum', __('Вывод')], ['more', __('Дополнительно')]]; }
+  function mkSecs() { return [['defs', __('Определения')], ['form', __('Формулы')], ['expl', __('Объяснение')], ['ex', __('Примеры')], ['img', __('Изображения')], ['sum', __('Вывод')], ['more', __('Дополнительно')]]; }
   var SECS = mkSecs();
   /* автоотметка «прочитано»: пролистать до конца, провести на странице время, ответить на 2 контрольных вопроса */
   var rd = null, rdTimer = null, READ_SECS = 45;
@@ -553,13 +553,62 @@
     if (f.m) h += '<details class="m3dbox"><summary><span class="m3-show">' + __('Показать 3D-модель') + '</span><span class="m3-hide">' + __('Скрыть 3D-модель') + '</span></summary><div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div></details>';
     return h;
   }
+  /* ---------- формулы (js/formulas.js) ---------- */
+  function fMath(x) { return String(x).replace(/\{([^{}|]+)\|([^{}]+)\}/g, '<span class="frac"><span>$1</span><span>$2</span></span>'); }
+  function fCard(k, links) {
+    var f = window.FORM && FORM.F[k]; if (!f) return '';
+    var h = '<div class="fcard" data-fk="' + k + '"><div class="fc-name">' + f.n + '</div><div class="fc-math">' + fMath(f.f) + '</div>';
+    if (f.v && f.v.length) h += '<dl class="fc-vars">' + f.v.map(function (v) { return '<div><dt>' + v[0] + '</dt><dd>' + v[1] + (v[2] && v[2] !== '—' ? ' <span class="fv-u">' + v[2] + '</span>' : '') + '</dd></div>'; }).join('') + '</dl>';
+    if (f.alt && f.alt.length) h += '<div class="fc-alt"><span class="fc-k">' + __('Отсюда') + '</span>' + f.alt.map(function (a) { return '<span class="fc-chip">' + fMath(a) + '</span>'; }).join('') + '</div>';
+    if (f.ex) h += '<div class="fc-ex"><span class="fc-k">' + __('Пример') + '</span>' + fMath(f.ex) + '</div>';
+    var c = FORM.C[k];
+    if (c) h += '<details class="fc-calc"><summary>' + __('Калькулятор') + '</summary><div class="fcalc"><p class="muted small">' + __('Заполните все поля, кроме одного, — пустое посчитается.') + '</p><div class="fc-in">' +
+      c.k.map(function (x) { return '<label><span>' + x[1] + '</span><input type="text" inputmode="decimal" autocomplete="off" data-k="' + x[0] + '"></label>'; }).join('') +
+      '</div><div class="row"><button type="button" class="btn sm" data-act="fcalc" data-id="' + k + '">' + __('Посчитать') + '</button><button type="button" class="btn ghost sm" data-act="fclear">' + __('Очистить') + '</button></div><div class="fc-out small"></div></div></details>';
+    if (links && f.topics.length) h += '<div class="fc-links">' + __('Темы:') + ' ' + f.topics.map(function (id) { return '<a href="#/topic/' + id + '">' + tNum(id) + '</a>'; }).join(', ') + '</div>';
+    return h + '</div>';
+  }
+  function rTable(k, links) {
+    var r = window.FORM && FORM.R[k]; if (!r) return '';
+    var h = '<div class="rtbl"><h3>' + r.h + '</h3><div class="figtbl"><table class="tbl fig"><thead><tr>' + r.head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      r.rows.map(function (row) { return '<tr>' + row.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' + (r.note ? '<p class="muted small" style="margin:8px 0 0">' + r.note + '</p>' : '');
+    if (links) { var ts = Object.keys(FORM.T).filter(function (id) { return (FORM.T[id].r || []).indexOf(k) >= 0; }); if (ts.length) h += '<div class="fc-links">' + __('Темы:') + ' ' + ts.map(function (id) { return '<a href="#/topic/' + id + '">' + tNum(+id) + '</a>'; }).join(', ') + '</div>'; }
+    return h + '</div>';
+  }
+  function formSec(tid) {
+    var d = window.FORM && FORM.T[tid]; if (!d || (!d.f.length && !(d.r || []).length)) return '';
+    return '<section class="sec" id="s-form"><span class="label">2</span><h2>' + __('Формулы') + '</h2>' + (d.f.length ? '<div class="fcards">' + d.f.map(function (k) { return fCard(k); }).join('') + '</div>' : '') +
+      ((d.r || []).length ? '<div class="rtbls">' + d.r.map(function (k) { return rTable(k); }).join('') + '</div>' : '') + '<p class="muted small" style="margin:12px 0 0"><a class="link" href="#/formulas">' + __('Все формулы общей химии') + ' →</a></p></section>';
+  }
+  function fNum(x) { if (!isFinite(x)) return '—'; var a = Math.abs(x), t = (a !== 0 && (a < 1e-3 || a >= 1e6)) ? x.toExponential(3) : String(+x.toPrecision(5)); return I18N.lang === 'ru' ? t.replace('.', ',') : t; }
+  function pageFormulas() {
+    var seen = {}, h = '<span class="label">' + __('Раздел A · Общая химия') + '</span><h1>' + __('Формулы') + '</h1><p class="muted" style="margin-top:8px">' + __('Все формулы общей химии: что означает каждая буква, как выразить нужную величину, пример и калькулятор. Ниже — справочные таблицы.') + '</p>' +
+      '<div class="fsearch"><input type="search" id="fsearch" placeholder="' + __('Поиск: pH, моль, Фарадей, ω…') + '" autocomplete="off"></div><div class="secnav"><button data-act="scroll" data-id="f-list">' + __('Формулы') + '</button><button data-act="scroll" data-id="f-ref">' + __('Справочные таблицы') + '</button></div><section class="sec" id="f-list">';
+    var chap = null, buf = '';
+    function flush() { if (buf) h += '<div class="fgroup"><h2>' + chap + '</h2><div class="fcards">' + buf + '</div></div>'; buf = ''; }
+    (window.PLAN || []).forEach(function (p) {
+      if (p.ch) { flush(); chap = p.ch; }
+      var d = FORM.T[p.id]; if (!d) return;
+      d.f.forEach(function (k) { if (!seen[k]) { seen[k] = 1; buf += fCard(k, true); } });
+    });
+    flush();
+    h += '</section><section class="sec" id="f-ref"><h2>' + __('Справочные таблицы') + '</h2><div class="rtbls">' + FORM.rorder.map(function (k) { return rTable(k, true); }).join('') + '</div></section>';
+    paint(shell('#/formulas', h));
+    var inp = document.getElementById('fsearch');
+    inp.oninput = function () {
+      var q = inp.value.trim().toLowerCase();
+      [].forEach.call(document.querySelectorAll('.fcard,.rtbl'), function (c) { c.style.display = !q || c.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
+      [].forEach.call(document.querySelectorAll('.fgroup'), function (g) { g.style.display = [].some.call(g.querySelectorAll('.fcard'), function (c) { return c.style.display !== 'none'; }) ? '' : 'none'; });
+    };
+  }
   function $app_root() { return document.getElementById('app'); }
   function pageTopic(tid) {
     var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics'); if (t.combo) return go('#/topic/' + tid + '/test');
     var pr = prog(ME.id), isRead = pr.read.indexOf(tid) >= 0, own = ME.role === 'student';
     var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.num + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') + '<div class="row" style="margin:0 0 10px"><button type="button" class="btn ghost sm" id="allfig">' + __(figsOpen() ? 'Скрыть все рисунки' : 'Показать все рисунки') + '</button><button type="button" class="btn ghost sm" id="all3d">' + __('Показать все 3D-модели') + '</button></div>' +
-      '<div class="secnav">' + SECS.map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
+      '<div class="secnav">' + SECS.filter(function (s) { return s[0] !== 'form' || (window.FORM && FORM.T[tid] && (FORM.T[tid].f.length || (FORM.T[tid].r || []).length)); }).map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
     h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d, i) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + defLink(d.t) + d.d) + '</p>' + figBlk(tid, 'defs', i) + '</div>'; }).join('') + '</div></section>';
+    h += formSec(tid);
     h += __('<section class="sec" id="s-expl"><span class="label">2</span><h2>Объяснение</h2>') + t.steps.map(function (s, i) { return '<div class="step"><span class="no">' + (i + 1) + '</span><div><h3>' + s.h + '</h3><p>' + s.p + '</p>' + figBlk(tid, 'steps', i) + '</div></div>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-ex"><span class="label">3</span><h2>Примеры</h2>') + t.examples.map(function (e, i) { return __('<div class="ex"><span class="label">Пример ') + (i + 1) + '</span><h3>' + e.h + '</h3><p style="margin:6px 0 0">' + e.p + '</p>' + figBlk(tid, 'examples', i) + '</div>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>') + t.figures.map(function (f) { return '<figure>' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
@@ -575,6 +624,7 @@
     h += '<div class="done-bar"><div>' + (own ? (isRead ? __('<span class="chip ok">Тема отмечена как прочитанная</span>') : __('<b>Дочитали до конца?</b><div class="muted small" id="readchk"></div>')) : __('<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>')) +
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') +
       __('<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>');
+    var secNo = 0; h = h.replace(/(<section class="sec" id="s-(?:defs|form|expl|ex|img|sum|more)"><span class="label">)\d+(<\/span>)/g, function (m, a, b) { return a + (++secNo) + b; });
     paint(shell('#/topics', h));
     figAllWire();
     if (window.M3D) {
@@ -2111,8 +2161,9 @@
     if (a === 'exams') return pageExams();
     if (a === 'journal') return pageJournal();
     if (a === 'exam') { if (parts[1] === 'new') return pageExamEdit(null); if (parts[2] === 'edit') return pageExamEdit(parts[1]); if (parts[2] === 'run') return pageExamRun(parts[1]); if (parts[2] === 'wait') return pageExamWait(parts[1]); if (parts[2] === 'attendance') return pageExamAttendance(parts[1]); if (parts[2] === 'live') return pageExamLive(parts[1]); if (parts[2] === 'watch') return pageExamWatch(parts[1], parts[3]); if (parts[2] === 'results') return pageExamResults(parts[1]); if (parts[2] === 'review') return pageExamReview(parts[1], parts[3]); return go('#/exams'); }
-    if (a === 'topics' || a === 'topic' || a === 'tests') {
+    if (a === 'topics' || a === 'topic' || a === 'tests' || a === 'formulas') {
       if (!canStudy(ME)) return go('#/');
+      if (a === 'formulas') return pageFormulas();
       if (a === 'topics') return pageTopics();
       if (a === 'tests') return pageTests();
       var tid = parseInt(parts[1], 10);
@@ -2158,6 +2209,16 @@
     setTheme: function (el) { THEME.set(el.dataset.v); profOpen.theme = true; route(); },
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast(__('Аватар изменён')); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
+    fcalc: function (el) {
+      var box = el.closest('.fcalc'), c = FORM.C[el.dataset.id], v = {}, empty = [], out = box.querySelector('.fc-out');
+      [].forEach.call(box.querySelectorAll('input'), function (i) { i.classList.remove('got'); var t = i.value.trim().replace(',', '.').replace(/·10\^?/, 'e').replace(/\s/g, ''); if (t === '') empty.push(i); else v[i.dataset.k] = parseFloat(t); });
+      if (empty.length !== 1) { out.textContent = __('Оставьте пустым ровно одно поле.'); return; }
+      var bad = Object.keys(v).filter(function (k) { return !isFinite(v[k]); }); if (bad.length) { out.textContent = __('Проверьте числа: можно писать 0,5 или 6.02e23.'); return; }
+      var k = empty[0].dataset.k, r = c.s[k] ? c.s[k](v) : NaN;
+      if (!isFinite(r)) { out.textContent = __('Эту величину здесь не посчитать.'); return; }
+      empty[0].value = fNum(r); empty[0].classList.add('got'); out.innerHTML = '<b>' + empty[0].parentNode.querySelector('span').textContent + ' = ' + fNum(r) + '</b>';
+    },
+    fclear: function (el) { var box = el.closest('.fcalc'); [].forEach.call(box.querySelectorAll('input'), function (i) { i.value = ''; i.classList.remove('got'); }); box.querySelector('.fc-out').textContent = ''; },
     pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : '#/sec/' + id); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
