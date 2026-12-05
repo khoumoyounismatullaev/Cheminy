@@ -126,7 +126,29 @@
     });
   }
   var keepScroll = false;
-  function paint(h) { document.body.classList.remove('menu-open', 'test-mode'); $app.innerHTML = h; eyes(); if (!keepScroll) window.scrollTo(0, 0); }
+  /* единицы и обозначения, оставшиеся по-русски внутри формул и чисел (г, мл, кПа, Э, ₚᵣ…): для uz/en меняем в текстовых узлах */
+  var ULOC = { 'г': ['g', 'g'], 'кг': ['kg', 'kg'], 'мг': ['mg', 'mg'], 'мкг': ['mkg', 'µg'], 'т': ['t', 't'], 'моль': ['mol', 'mol'], 'ммоль': ['mmol', 'mmol'], 'кмоль': ['kmol', 'kmol'], 'Ммоль': ['Mmol', 'Mmol'], 'л': ['l', 'L'], 'мл': ['ml', 'mL'], 'дм': ['dm', 'dm'], 'см': ['sm', 'cm'], 'мм': ['mm', 'mm'], 'м': ['m', 'm'], 'км': ['km', 'km'], 'га': ['ga', 'ha'], 'кДж': ['kJ', 'kJ'], 'Дж': ['J', 'J'], 'кПа': ['kPa', 'kPa'], 'Па': ['Pa', 'Pa'], 'МПа': ['MPa', 'MPa'], 'ГПа': ['GPa', 'GPa'], 'атм': ['atm', 'atm'], 'Кл': ['Kl', 'C'], 'нм': ['nm', 'nm'], 'пм': ['pm', 'pm'], 'мин': ['min', 'min'], 'ч': ['soat', 'h'], 'сут': ['sutka', 'days'], 'М': ['M', 'M'], 'н': ['n', 'N'], 'Э': ['E', 'E'], 'э': ['ekv', 'eq'], 'э1': ['ekv1', 'eq1'], 'э2': ['ekv2', 'eq2'], 'н1': ['n1', 'N1'], 'н2': ['n2', 'N2'], 'ЭО': ['EM', 'EN'], 'пр': ['toʻgʻ', 'fwd'], 'обр': ['tes', 'rev'], 'равн': ['muv', 'eq'], 'исх': ['boshl', 'init'], 'прореаг': ['reaks', 'react'], 'практ': ['amal', 'act'], 'теор': ['naz', 'theor'], 'ср': ['oʻrt', 'avg'], 'возд': ['havo', 'air'], 'пл': ['suyuq', 'm'], 'кип': ['qayn', 'b'], 'тв': ['q', 's'], 'ж': ['s', 'l'], 'р-ра': ['eritma', 'soln'], 'р-р': ['eritma', 'soln'], 'в-ва': ['modda', 'subst'], 'ПДК': ['REK', 'MPC'], 'Д': ['D', 'D'], 'д': ['d', 'd'], 'А': ['A', 'A'], 'прим': ['aral', 'imp'], 'чист': ['toza', 'pure'], 'техн': ['texn', 'tech'], 'р-ля': ['erituvchi', 'solv'], 'а.е.м.': ['m.a.b.', 'amu'] };
+  var ULOC_RE = /а\.е\.м\.|р-ра|р-ля|р-р|в-ва|[А-Яа-яЁё]+\d?/g;
+  function uLocText(t) {
+    var i = I18N.lang === 'en' ? 1 : 0;
+    /* в тексте остались настоящие русские слова (имена, сообщения пользователей) — не трогаем */
+    if ((t.match(/[А-Яа-яЁё]{3,}/g) || []).some(function (w) { return !ULOC[w]; })) return t;
+    return t.replace(ULOC_RE, function (w, at, all) {
+      var prev = all.charAt(at - 1), next = all.charAt(at + w.length);
+      if (/[А-Яа-яЁё]/.test(prev) || /[А-Яа-яЁё]/.test(next)) return w;
+      if (w === 'с') return (/[\d·\/]\s?$/.test(all.slice(Math.max(0, at - 2), at)) || /^[⁻¹²³]/.test(all.slice(at + 1)) || all.trim() === 'с') ? 's' : w;
+      var v = ULOC[w]; return v ? v[i] : w;
+    });
+  }
+  function uLocOn() { return window.I18N && I18N.lang !== 'ru' && !/^#\/h(\/|$)/.test(location.hash); }
+  function uLocDom(root) {
+    if (!root || !uLocOn()) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, a = [];
+    while ((n = w.nextNode())) if (/[А-Яа-яЁё]/.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName))) a.push(n);
+    a.forEach(function (x) { var v = x.nodeValue, k = v.trim(), t = v; if (k && /[А-Яа-яЁё]/.test(k)) { var tr = __(k); if (tr !== k && !/</.test(tr)) t = v.replace(k, tr); } t = uLocText(t); if (t !== v) x.nodeValue = t; });
+  }
+  function uLoc(h) { return h; }
+  function paint(h) { document.body.classList.remove('menu-open', 'test-mode'); $app.innerHTML = h; uLocDom($app); eyes(); if (!keepScroll) window.scrollTo(0, 0); }
 
   /* ---------- вход и регистрация ---------- */
   var splashOn = false;
@@ -1340,7 +1362,7 @@
       (ls.length > 1 ? '<span class="seg exlang">' + ls.map(function (l) { return '<button type="button" data-act="exLang" data-l="' + l + '" class="' + (l === exRun.lang ? 'on' : '') + '">' + esc(LANGN[l]) + '</button>'; }).join('') + '</span>' : '') +
       '<span class="muted small">' + __('Нарушения') + ' <span id="exstr" class="chip ' + (exRun.strikes ? 'bad' : 'ok') + '">' + (exRun.strikes || 0) + ' / ' + EXIT_LIMIT + '</span></span><span class="timer" id="extl"></span></div></div>' +
       '<div id="exnav" class="exnav"></div><div id="exmain"></div></div>';
-    $app.innerHTML = h; window.scrollTo(0, 0); exRender(e);
+    $app.innerHTML = h; uLocDom($app); window.scrollTo(0, 0); exRender(e);
     var tick = function () { var t = document.getElementById('extl'); if (!t || !exRun) { clearInterval(exTimer); return; } var s = exLeft(); t.textContent = clk(s); t.classList.toggle('low', s <= 300); if (s <= 0) { clearInterval(exTimer); exFinish(e.id, false, 'time'); } };
     clearInterval(exTimer); exTimer = setInterval(tick, 1000); tick();
   }
@@ -1359,7 +1381,7 @@
     h += '</div><div class="row exfoot"><button type="button" class="btn ghost" data-act="exGo" data-p="' + (pos - 1) + '"' + (pos ? '' : ' disabled') + '>← ' + __('Назад') + '</button>' +
       (pos < N - 1 ? '<button type="button" class="btn" data-act="exGo" data-p="' + (pos + 1) + '">' + __('Далее') + ' →</button>' : '') +
       '<span style="flex:1"></span><span class="muted small">' + __('Отвечено:') + ' ' + exAnswered() + ' / ' + N + '</span><button type="button" class="btn' + (pos < N - 1 ? ' ghost' : '') + '" data-act="exAsk">' + __('Сдать экзамен') + '</button></div>';
-    main.innerHTML = h;
+    main.innerHTML = h; uLocDom(main);
     var inp = main.querySelector('[data-exo]'); if (inp) inp.focus();
   }
   /* своё окно подтверждения: системное confirm() выбивает из полного экрана и засчитывалось как нарушение */
@@ -1405,7 +1427,7 @@
     if (e.n_closed) { h += __('<h3>Закрытые вопросы</h3><div class="exgrid">'); for (var i = 0; i < e.n_closed; i++) h += '<label class="exq"><b>' + (i + 1) + '</b><select data-exc="' + i + '"><option value="">—</option>' + 'ABCDE'.split('').map(function (L) { return '<option' + (exRun.c[i] === L ? ' selected' : '') + '>' + L + '</option>'; }).join('') + '</select></label>'; h += '</div>'; }
     if (e.n_open) { h += __('<h3 style="margin-top:18px">Открытые вопросы</h3>'); for (var j = 0; j < e.n_open; j++) h += __('<label class="field"><span>Вопрос ') + (e.n_closed + j + 1) + '</span><input data-exo="' + j + '" value="' + esc(exRun.o[j] || '') + '" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"></label>'; }
     h += __('<div class="row" style="margin-top:16px"><button class="btn" type="submit">Сдать экзамен</button></div></form></div>');
-    $app.innerHTML = h; window.scrollTo(0, 0);
+    $app.innerHTML = h; uLocDom($app); window.scrollTo(0, 0);
     var tick = function () { var t = document.getElementById('extl'); if (!t || !exRun) { clearInterval(exTimer); return; } var s = exLeft(); t.textContent = clk(s); t.classList.toggle('low', s <= 300); if (s <= 0) { clearInterval(exTimer); exFinish(id, false, 'time'); } };
     clearInterval(exTimer); exTimer = setInterval(tick, 1000); tick();
   }
