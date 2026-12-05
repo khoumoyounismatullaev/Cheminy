@@ -73,20 +73,27 @@ window.TESTS = (function () {
     var x = num(a), y = num(b);
     return x !== null && y !== null && Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
   }
+  /* к русским вариантам ответа добавляем их переводы на uz и en: ученик пишет ответ на языке сайта */
+  function acc(list) {
+    var D = window.I18N && I18N.dict, out = (list || []).slice();
+    if (D) (list || []).forEach(function (a) { if (/[А-Яа-яЁё]/.test(a)) ['uz', 'en'].forEach(function (l) { var t = D[l] && D[l][a]; if (t != null && out.indexOf(t) < 0) out.push(t); }); });
+    return out;
+  }
+  X.acc = acc;
   X.matches = function (given, accept, loose) {
     var g = X.norm(given, loose); if (!g) return false;
-    return accept.some(function (a) { return same(g, X.norm(a, loose)); });
+    return acc(accept).some(function (a) { return same(g, X.norm(a, loose)); });
   };
 
   /* Возвращает массив true/false по пунктам открытого вопроса */
   X.gradeOpen = function (item, ans) {
     ans = ans || [];
     if (!item.unordered) return item.parts.map(function (p, i) { return X.matches(ans[i], p.accept, item.loose); });
-    var pool = []; item.parts.forEach(function (p) { p.accept.forEach(function (a) { if (pool.indexOf(a) < 0) pool.push(a); }); });
+    var pool = [], seen = []; item.parts.forEach(function (p) { p.accept.forEach(function (a) { if (seen.indexOf(a) < 0) { seen.push(a); pool.push(acc([a])); } }); });
     var used = {};
     return item.parts.map(function (p, i) {
       var g = X.norm(ans[i], item.loose); if (!g) return false;
-      for (var k = 0; k < pool.length; k++) { if (!used[k] && same(g, X.norm(pool[k], item.loose))) { used[k] = 1; return true; } }
+      for (var k = 0; k < pool.length; k++) { if (!used[k] && pool[k].some(function (a) { return same(g, X.norm(a, item.loose)); })) { used[k] = 1; return true; } }
       return false;
     });
   };

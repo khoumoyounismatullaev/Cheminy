@@ -856,7 +856,7 @@
         } else {
           h += '<div class="rparts">' + it.parts.map(function (pt, k) {
             var ok = row.parts[k], key = it.n + '.' + k, given = (a && a[k]) || '', ov = d.overrides && d.overrides.hasOwnProperty(key);
-            return '<div class="rp ' + (ok ? 'right' : 'wrong') + '"><div class="rpl">' + esc(pt.label) + __('</div><div>Ответ: <b>') + (String(given).trim() ? esc(given) : '—') + __('</b></div><div class="muted small">Верно: ') + esc(pt.accept[0]) + (ov ? __(' · изменено учителем') : '') + '</div>' +
+            return '<div class="rp ' + (ok ? 'right' : 'wrong') + '"><div class="rpl">' + esc(pt.label) + __('</div><div>Ответ: <b>') + (String(given).trim() ? esc(given) : '—') + __('</b></div><div class="muted small">Верно: ') + esc(__(pt.accept[0])) + (ov ? __(' · изменено учителем') : '') + '</div>' +
               (canEdit ? '<button class="btn sm ghost" data-act="ovr" data-id="' + r.id + '" data-k="' + key + '" data-v="' + (ok ? '0' : '1') + '">' + (ok ? __('Снять балл') : __('Засчитать')) + '</button>' : '') + '</div>';
           }).join('') + '</div>';
         }
@@ -1987,7 +1987,7 @@
       if (!st.list.length) h += '<p class="muted" style="margin:0">' + __('По этой теме пока нет попыток с подробным разбором.') + '</p>';
       else h += '<div class="tblwrap"><table class="tbl hqs"><thead><tr><th>' + __('Вопрос') + '</th><th>' + __('Ответили') + '</th><th>' + __('Верно') + '</th><th>' + __('Ошибки') + '</th><th>' + __('Без ответа') + '</th><th>' + __('Доля ошибок') + '</th></tr></thead><tbody>' +
         st.list.map(function (x) {
-          var it = x.it, right = it.kind === 'closed' ? (it.opts || [])[it.right] : (it.parts || []).map(function (p) { return p.accept && p.accept[0]; }).join('; ');
+          var it = x.it, right = it.kind === 'closed' ? (it.opts || [])[it.right] : (it.parts || []).map(function (p) { return p.accept && __(p.accept[0]); }).join('; ');
           return '<tr><td><div class="muted small">' + (it.kind === 'open' ? __('открытый') : [__('лёгкий'), __('средний'), __('сложный')][(it.level || it.points || 1) - 1]) + '</div>' + esc(qShort(it.text)) + (right ? '<div class="small" style="margin-top:4px">' + __('Верный ответ: ') + '<b>' + esc(qShort(right)) + '</b></div>' : '') + '</td>' +
             '<td class="mono">' + x.ans + '</td><td class="mono">' + x.ok + '</td><td class="mono">' + x.bad + (x.part ? ' <span class="muted small">+' + x.part + ' ' + __('частично') + '</span>' : '') + '</td><td class="mono">' + x.skip + '</td><td>' + (x.ans ? '<span class="chip pc-' + TS.band(100 - x.err) + '">' + TS.fmtPct(x.err) + '</span>' : '—') + '</td></tr>';
         }).join('') + '</tbody></table></div>';
