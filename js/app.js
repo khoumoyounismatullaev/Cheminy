@@ -555,9 +555,17 @@
   }
   /* ---------- формулы (js/formulas.js) ---------- */
   function fMath(x) { return String(x).replace(/\{([^{}|]+)\|([^{}]+)\}/g, '<span class="frac"><span>$1</span><span>$2</span></span>'); }
-  function fCard(k, links) {
+  /* параграфы, к которым относится формула или таблица: кнопки «§ 15 Моль…» */
+  function tabTopics(k) { return Object.keys(FORM.T).filter(function (id) { return (FORM.T[id].r || []).indexOf(k) >= 0; }).map(Number); }
+  function parLinks(ids, cur) {
+    var other = ids.filter(function (id) { return id !== cur; }); if (!other.length) return '';
+    return '<div class="fc-links"><span class="fc-k">' + (cur ? __('Ещё в параграфах') : __('Параграфы')) + '</span><div class="pchips">' + other.map(function (id) {
+      var t = T.filter(function (x) { return x.id === id; })[0]; return '<a class="pchip" href="#/topic/' + id + '"><b>§ ' + tNum(id) + '</b>' + (t ? ' ' + t.title : '') + '</a>';
+    }).join('') + '</div></div>';
+  }
+  function fCard(k, links, cur) {
     var f = window.FORM && FORM.F[k]; if (!f) return '';
-    var h = '<div class="fcard" data-fk="' + k + '"><div class="fc-name">' + f.n + '</div><div class="fc-math">' + fMath(f.f) + '</div>';
+    var h = '<div class="fcard" data-fk="' + k + '" data-tp=",' + f.topics.join(',') + ',"><div class="fc-name">' + f.n + '</div><div class="fc-math">' + fMath(f.f) + '</div>';
     if (f.v && f.v.length) h += '<dl class="fc-vars">' + f.v.map(function (v) { return '<div><dt>' + v[0] + '</dt><dd>' + v[1] + (v[2] && v[2] !== '—' ? ' <span class="fv-u">' + v[2] + '</span>' : '') + '</dd></div>'; }).join('') + '</dl>';
     if (f.alt && f.alt.length) h += '<div class="fc-alt"><span class="fc-k">' + __('Отсюда') + '</span>' + f.alt.map(function (a) { return '<span class="fc-chip">' + fMath(a) + '</span>'; }).join('') + '</div>';
     if (f.ex) h += '<div class="fc-ex"><span class="fc-k">' + __('Пример') + '</span><span>' + fMath(f.ex) + '</span></div>';
@@ -565,25 +573,25 @@
     if (c) h += '<details class="fc-calc"><summary>' + __('Калькулятор') + '</summary><div class="fcalc"><p class="muted small">' + __('Заполните все поля, кроме одного, — пустое посчитается.') + '</p><div class="fc-in">' +
       c.k.map(function (x) { return '<label><span>' + x[1] + '</span><input type="text" inputmode="decimal" autocomplete="off" data-k="' + x[0] + '"></label>'; }).join('') +
       '</div><div class="row"><button type="button" class="btn sm" data-act="fcalc" data-id="' + k + '">' + __('Посчитать') + '</button><button type="button" class="btn ghost sm" data-act="fclear">' + __('Очистить') + '</button></div><div class="fc-out small"></div></div></details>';
-    if (links && f.topics.length) h += '<div class="fc-links">' + __('Темы:') + ' ' + f.topics.map(function (id) { return '<a href="#/topic/' + id + '">' + tNum(id) + '</a>'; }).join(', ') + '</div>';
+    if (links || cur) h += parLinks(f.topics, cur);
     return h + '</div>';
   }
-  function rTable(k, links) {
+  function rTable(k, links, cur) {
     var r = window.FORM && FORM.R[k]; if (!r) return '';
-    var h = '<div class="rtbl"><h3>' + r.h + '</h3><div class="figtbl"><table class="tbl fig"><thead><tr>' + r.head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    var h = '<div class="rtbl" data-tp=",' + tabTopics(k).join(',') + ',"><h3>' + r.h + '</h3><div class="figtbl"><table class="tbl fig"><thead><tr>' + r.head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
       r.rows.map(function (row) { return '<tr>' + row.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' + (r.note ? '<p class="muted small" style="margin:8px 0 0">' + r.note + '</p>' : '');
-    if (links) { var ts = Object.keys(FORM.T).filter(function (id) { return (FORM.T[id].r || []).indexOf(k) >= 0; }); if (ts.length) h += '<div class="fc-links">' + __('Темы:') + ' ' + ts.map(function (id) { return '<a href="#/topic/' + id + '">' + tNum(+id) + '</a>'; }).join(', ') + '</div>'; }
+    if (links || cur) h += parLinks(tabTopics(k), cur);
     return h + '</div>';
   }
   function formSec(tid) {
     var d = window.FORM && FORM.T[tid]; if (!d || (!d.f.length && !(d.r || []).length)) return '';
-    return '<section class="sec" id="s-form"><span class="label">2</span><h2>' + __('Формулы') + '</h2>' + (d.f.length ? '<div class="fcards">' + d.f.map(function (k) { return fCard(k); }).join('') + '</div>' : '') +
-      ((d.r || []).length ? '<div class="rtbls">' + d.r.map(function (k) { return rTable(k); }).join('') + '</div>' : '') + '<p class="muted small" style="margin:12px 0 0"><a class="link" href="#/formulas">' + __('Все формулы общей химии') + ' →</a></p></section>';
+    return '<section class="sec" id="s-form"><span class="label">2</span><h2>' + __('Формулы') + '</h2>' + (d.f.length ? '<div class="fcards">' + d.f.map(function (k) { return fCard(k, false, tid); }).join('') + '</div>' : '') +
+      ((d.r || []).length ? '<div class="rtbls">' + d.r.map(function (k) { return rTable(k, false, tid); }).join('') + '</div>' : '') + '<p class="muted small" style="margin:12px 0 0"><a class="link" href="#/formulas">' + __('Все формулы общей химии') + ' →</a></p></section>';
   }
   function fNum(x) { if (!isFinite(x)) return '—'; var a = Math.abs(x), t = (a !== 0 && (a < 1e-3 || a >= 1e6)) ? x.toExponential(3) : String(+x.toPrecision(5)); return I18N.lang === 'ru' ? t.replace('.', ',') : t; }
   function pageFormulas() {
     var seen = {}, h = '<span class="label">' + __('Раздел A · Общая химия') + '</span><h1>' + __('Формулы') + '</h1><p class="muted" style="margin-top:8px">' + __('Все формулы общей химии: что означает каждая буква, как выразить нужную величину, пример и калькулятор. Ниже — справочные таблицы.') + '</p>' +
-      '<div class="fsearch"><input type="search" id="fsearch" placeholder="' + __('Поиск: pH, моль, Фарадей, ω…') + '" autocomplete="off"></div><div class="secnav"><button data-act="scroll" data-id="f-list">' + __('Формулы') + '</button><button data-act="scroll" data-id="f-ref">' + __('Справочные таблицы') + '</button></div><section class="sec" id="f-list">';
+      '<div class="fsearch"><input type="search" id="fsearch" placeholder="' + __('Поиск: pH, моль, Фарадей, ω…') + '" autocomplete="off"><select id="fpar"><option value="">' + __('Все параграфы') + '</option>' + (window.PLAN || []).filter(function (p) { var d = FORM.T[p.id]; return d && (d.f.length || (d.r || []).length); }).map(function (p) { var t = T.filter(function (x) { return x.id === p.id; })[0]; return '<option value="' + p.id + '">§ ' + p.num + (t ? ' — ' + t.title : '') + '</option>'; }).join('') + '</select></div><div class="secnav"><button data-act="scroll" data-id="f-list">' + __('Формулы') + '</button><button data-act="scroll" data-id="f-ref">' + __('Справочные таблицы') + '</button></div><section class="sec" id="f-list">';
     var chap = null, buf = '';
     function flush() { if (buf) h += '<div class="fgroup"><h2>' + chap + '</h2><div class="fcards">' + buf + '</div></div>'; buf = ''; }
     (window.PLAN || []).forEach(function (p) {
@@ -594,10 +602,12 @@
     flush();
     h += '</section><section class="sec" id="f-ref"><h2>' + __('Справочные таблицы') + '</h2><div class="rtbls">' + FORM.rorder.map(function (k) { return rTable(k, true); }).join('') + '</div></section>';
     paint(shell('#/formulas', h));
-    var inp = document.getElementById('fsearch');
+    var inp = document.getElementById('fsearch'), par = document.getElementById('fpar');
+    par.onchange = function () { inp.oninput(); };
     inp.oninput = function () {
+      var pv = par.value ? ',' + par.value + ',' : '';
       var q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean).map(function (w) { return w.length > 4 ? w.slice(0, -1) : w; });
-      [].forEach.call(document.querySelectorAll('.fcard,.rtbl'), function (c) { var t = c.textContent.toLowerCase(); c.style.display = ws.every(function (w) { return t.indexOf(w) >= 0; }) ? '' : 'none'; });
+      [].forEach.call(document.querySelectorAll('.fcard,.rtbl'), function (c) { var t = c.textContent.toLowerCase(); c.style.display = ws.every(function (w) { return t.indexOf(w) >= 0; }) && (!pv || (c.dataset.tp || '').indexOf(pv) >= 0) ? '' : 'none'; });
       [].forEach.call(document.querySelectorAll('.fgroup'), function (g) { g.style.display = [].some.call(g.querySelectorAll('.fcard'), function (c) { return c.style.display !== 'none'; }) ? '' : 'none'; });
     };
   }
