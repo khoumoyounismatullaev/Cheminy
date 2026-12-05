@@ -1059,3 +1059,4 @@ sup .frac{font-size:.85em}
 .exs-ans{display:flex;gap:12px;align-items:baseline;margin-top:12px;padding:11px 16px;border-left:3px solid var(--brand);background:color-mix(in srgb,var(--mint) 45%,var(--surface));border-radius:0 10px 10px 0;font-weight:700}
 .exs-ans .fc-k{flex:none}
 @media (max-width:640px){.exs-grid{grid-template-columns:1fr}.exs-given{border-right:0;border-bottom:1px solid var(--line)}.st-m{font-size:17px}}
+.fcalc .row{flex-wrap:wrap;gap:8px}.fcalc .row .btn{flex:0 0 auto;width:auto}

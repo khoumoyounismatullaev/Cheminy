@@ -560,7 +560,7 @@
     var h = '<div class="fcard" data-fk="' + k + '"><div class="fc-name">' + f.n + '</div><div class="fc-math">' + fMath(f.f) + '</div>';
     if (f.v && f.v.length) h += '<dl class="fc-vars">' + f.v.map(function (v) { return '<div><dt>' + v[0] + '</dt><dd>' + v[1] + (v[2] && v[2] !== '—' ? ' <span class="fv-u">' + v[2] + '</span>' : '') + '</dd></div>'; }).join('') + '</dl>';
     if (f.alt && f.alt.length) h += '<div class="fc-alt"><span class="fc-k">' + __('Отсюда') + '</span>' + f.alt.map(function (a) { return '<span class="fc-chip">' + fMath(a) + '</span>'; }).join('') + '</div>';
-    if (f.ex) h += '<div class="fc-ex"><span class="fc-k">' + __('Пример') + '</span>' + fMath(f.ex) + '</div>';
+    if (f.ex) h += '<div class="fc-ex"><span class="fc-k">' + __('Пример') + '</span><span>' + fMath(f.ex) + '</span></div>';
     var c = FORM.C[k];
     if (c) h += '<details class="fc-calc"><summary>' + __('Калькулятор') + '</summary><div class="fcalc"><p class="muted small">' + __('Заполните все поля, кроме одного, — пустое посчитается.') + '</p><div class="fc-in">' +
       c.k.map(function (x) { return '<label><span>' + x[1] + '</span><input type="text" inputmode="decimal" autocomplete="off" data-k="' + x[0] + '"></label>'; }).join('') +
