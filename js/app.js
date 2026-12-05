@@ -537,7 +537,7 @@
   /* рисунок и 3D-модель под блоком темы (js/figs.js) */
   function figDec(h) { return I18N.lang === 'ru' ? h : h.replace(/>([^<]+)</g, function (m, t) { return '>' + t.replace(/(\d),(\d)/g, '$1.$2') + '<'; }); }
   function figsOpen() { try { return localStorage.getItem('cheminy_figs_open') === '1'; } catch (e) { return false; } }
-  function figWrap(inner) { return '<details class="m3dbox figbox"' + (figsOpen() ? ' open' : '') + '><summary><span class="m3-show">🖼 ' + __('Показать рисунок') + '</span><span class="m3-hide">' + __('Скрыть рисунок') + '</span></summary>' + inner + '</details>'; }
+  function figWrap(inner) { return '<details class="m3dbox figbox"' + (figsOpen() ? ' open' : '') + '><summary><span class="m3-show">' + __('Показать рисунок') + '</span><span class="m3-hide">' + __('Скрыть рисунок') + '</span></summary>' + inner + '</details>'; }
   function figAllWire() {
     var allf = document.getElementById('allfig'); if (!allf) return;
     allf.onclick = function () {
@@ -550,7 +550,7 @@
     var f = window.FIGS && FIGS[tid] && FIGS[tid][kind] && FIGS[tid][kind][i]; if (!f) return '';
     /* рисунок можно свернуть и развернуть, как 3D-модель; выбор «все рисунки» запоминается на устройстве */
     var h = figWrap('<figure class="bf">' + figDec(__(f.s)) + '<figcaption>' + figDec(__(f.cap)) + '</figcaption></figure>');
-    if (f.m) h += '<details class="m3dbox"><summary><span class="m3-show">🧊 ' + __('Показать 3D-модель') + '</span><span class="m3-hide">' + __('Скрыть 3D-модель') + '</span></summary><div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div></details>';
+    if (f.m) h += '<details class="m3dbox"><summary><span class="m3-show">' + __('Показать 3D-модель') + '</span><span class="m3-hide">' + __('Скрыть 3D-модель') + '</span></summary><div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div></details>';
     return h;
   }
   function $app_root() { return document.getElementById('app'); }

@@ -975,3 +975,26 @@ a.seccard:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,40,42,.0
   .seccard.locked .sc-go{margin-top:8px}
 }
 body:has(.secpage) .langbar{display:none!important}
+
+/* рисунки тем: строгий «технический» вид — тонкий контур, приглушённая заливка, миллиметровка */
+figure.bf .svgfig{--fg-br:#0b6f60;--fg-co:#a8432c;--fg-go:#9a6d12;--fg-ink:#1c3133;
+  background-color:var(--surface);
+  background-image:linear-gradient(color-mix(in srgb,var(--brand) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--brand) 7%,transparent) 1px,transparent 1px);
+  background-size:14px 14px;border-radius:12px;border-color:color-mix(in srgb,var(--brand) 18%,var(--line))}
+html[data-theme="dark"] figure.bf .svgfig{--fg-br:#5cc9ae;--fg-co:#f08a6e;--fg-go:#e0b04c;--fg-ink:#e7f3f0}
+figure.bf .svgfig text{fill:var(--fg-ink);font-family:var(--font)}
+figure.bf .svgfig text.br{fill:var(--fg-br)} figure.bf .svgfig text.co{fill:var(--fg-co)} figure.bf .svgfig text.go{fill:var(--fg-go)}
+figure.bf .svgfig text.wt{fill:var(--fg-ink)}
+figure.bf .svgfig :not(text).br{fill:color-mix(in srgb,var(--fg-br) 16%,var(--surface));stroke:var(--fg-br);stroke-width:1.3}
+figure.bf .svgfig :not(text).brd{fill:color-mix(in srgb,var(--fg-br) 26%,var(--surface));stroke:var(--fg-br);stroke-width:1.3}
+figure.bf .svgfig :not(text).co,figure.bf .svgfig :not(text).cod{fill:color-mix(in srgb,var(--fg-co) 14%,var(--surface));stroke:var(--fg-co);stroke-width:1.3}
+figure.bf .svgfig :not(text).go{fill:color-mix(in srgb,var(--fg-go) 14%,var(--surface));stroke:var(--fg-go);stroke-width:1.3}
+figure.bf .svgfig :not(text).mint{fill:color-mix(in srgb,var(--fg-br) 8%,var(--surface));stroke:color-mix(in srgb,var(--fg-br) 70%,transparent);stroke-width:1.2}
+figure.bf .svgfig :not(text).mu,figure.bf .svgfig :not(text).mu2{fill:color-mix(in srgb,var(--muted) 30%,var(--surface));stroke:var(--muted);stroke-width:1.2}
+figure.bf .svgfig :not(text).sf,figure.bf .svgfig :not(text).sf2{fill:var(--surface);stroke:color-mix(in srgb,var(--fg-ink) 45%,transparent);stroke-width:1.1}
+figure.bf .svgfig .hl1{fill:color-mix(in srgb,var(--fg-co) 10%,var(--surface));stroke:var(--fg-co);stroke-width:1.4}
+figure.bf .svgfig .hl2{fill:color-mix(in srgb,var(--fg-go) 12%,var(--surface));stroke:var(--fg-go);stroke-width:1.4}
+figure.bf .svgfig .hl3{fill:color-mix(in srgb,var(--muted) 10%,var(--surface));stroke:var(--muted);stroke-width:1.4}
+figure.bf .svgfig .sbr{stroke:var(--fg-br)} figure.bf .svgfig .sco{stroke:var(--fg-co)} figure.bf .svgfig .sgo{stroke:var(--fg-go)} figure.bf .svgfig .sink{stroke:var(--fg-ink)}
+figure.bf .svgfig rect{rx:3px;ry:3px}
+figure.bf figcaption{font-size:13px;color:var(--muted);text-align:left;font-style:normal;border-left:2px solid color-mix(in srgb,var(--brand) 40%,transparent);padding-left:10px}
