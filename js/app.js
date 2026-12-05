@@ -55,12 +55,12 @@
   function langTop() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU'], ['en', 'EN']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
   function shell(cur, main, banner) {
     var nav = '', r = ME.role, pend = D.links.filter(function (l) { return l.status === 'pending'; }).length;
-    if (r === 'student') { nav = nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl('#/topics', __('Темы'), cur) + nvl('#/tests', __('Тесты'), cur); }
+    if (r === 'student') { nav = nvl('#/sections', __('Разделы'), cur) + nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl('#/topics', __('Темы'), cur) + nvl('#/formulas', __('Формулы'), cur) + nvl('#/tests', __('Тесты'), cur); }
     else if (r === 'parent') nav = nvl('#/', __('Главная'), cur);
     else {
       nav = __('<div class="nav-h">Группы</div>') + nvl('#/admin', __('Ученики'), cur) + nvl('#/admin/parents', __('Родители'), cur) + nvl('#/admin/requests', __('Запросы родителей'), cur, pend);
       if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur);
-      nav += __('<div class="nav-h">Материалы</div>') + nvl('#/topics', __('Темы'), cur);
+      nav += __('<div class="nav-h">Материалы</div>') + nvl('#/sections', __('Разделы'), cur) + nvl('#/topics', __('Темы'), cur) + nvl('#/formulas', __('Формулы'), cur);
     }
     if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', __('Группа'), cur);
     var lockedSt = r === 'student' && !ME.group_id;
@@ -353,6 +353,25 @@
       GENERAL.sections.map(function (sc, i) {
         return '<details class="faq gfaq"' + (i ? '' : ' open') + '><summary><span class="gnum">' + (i + 1) + '</span>' + esc(sc.h) + '</summary><div>' + gsecBody(sc, 's') + '</div></details>';
       }).join('') + '</div>';
+  }
+  /* ---------- выбор раздела после входа ---------- */
+  function secKey() { return 'cheminy_sec_' + (ME ? ME.id : ''); }
+  function secChosen() { try { return sessionStorage.getItem(secKey()); } catch (e) { return null; } }
+  function pageSections() {
+    var S = window.SECTIONS, h = '<div class="secpage"><header class="sec-head"><a class="logo" href="#/sections">' + C.logoMark(36) + '<span class="wordmark">Cheminy</span></a>' + langTop().replace('class="langtop"', 'class="langtop show"') + '</header>' +
+      '<main class="sec-main"><span class="label sec-kicker">Cheminy · ' + __('Химия') + '</span><h1>' + __('Выберите раздел') + '</h1><p class="muted">' + __('Темы, тесты и статьи. Один раздел пока скрыт.') + '</p><div class="seccards">';
+    S.list.forEach(function (x) {
+      var cls = 'seccard' + (x.locked ? ' locked' : '') + (x.dark ? ' dark' : '');
+      var foot = x.locked ? '<span class="sc-go muted">🔒 ' + __('Пока недоступно') + '</span>' : '<span class="sc-go">' + __('Открыть') + ' →</span>';
+      var inner = '<div class="sc-art">' + S.art(x.id) + '</div><div class="sc-body"><span class="label">' + __('Раздел') + ' ' + x.id + '</span><h3>' + x.title + '</h3><p>' + x.text + '</p>' + foot + '</div>';
+      h += x.locked ? '<div class="' + cls + '" aria-disabled="true">' + inner + '</div>' : '<a class="' + cls + '" href="#/sections" data-act="pickSec" data-s="' + x.id + '">' + inner + '</a>';
+    });
+    paint(h + '</div></main></div>');
+  }
+  function pageSecSoon(id) {
+    var x = window.SECTIONS.list.filter(function (s) { return s.id === id; })[0]; if (!x || x.locked) return go('#/sections');
+    paint(shell('#/sections', '<a class="crumb link" href="#/sections">← ' + __('Все разделы') + '</a><span class="label">' + __('Раздел') + ' ' + x.id + '</span><h1>' + x.title + '</h1><p class="muted" style="margin-top:8px">' + x.text + '</p>' +
+      '<div class="card" style="margin-top:22px"><h3>' + __('Раздел готовится') + '</h3><p class="muted" style="margin:8px 0 16px">' + __('Темы и тесты этого раздела появятся позже. Сейчас открыт раздел A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>'));
   }
   function pageStudentHome() {
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
@@ -2077,6 +2096,9 @@
     if (a === 'h' && I18N.lang === 'en' && canHist()) { I18N.set('ru'); return; }
     if (a === 'h') return routeHist(parts);
     if (!a && canHist()) { var sv = null; try { sv = localStorage.getItem('cheminy_subj'); } catch (e) {} if (sv === 'hist') return go('#/h'); }
+    if (a === 'sections' && r !== 'parent') return pageSections();
+    if (a === 'sec' && r !== 'parent') return pageSecSoon(parts[1]);
+    if (!a && r === 'student' && !secChosen()) return pageSections();
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
     if (a === 'profile') return pageProfile(parts[1] || null);
     if (a === 'child' && r === 'parent') return pageChild(parts[1]);
@@ -2136,6 +2158,7 @@
     setTheme: function (el) { THEME.set(el.dataset.v); profOpen.theme = true; route(); },
     setAvatar: function (el) { API.setAvatar(el.dataset.id).then(refresh).then(function () { toast(__('Аватар изменён')); }).catch(fail); },
     go: function (el) { go(el.dataset.h); },
+    pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : '#/sec/' + id); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     subjMenu: function () { menuClose(); var o = document.querySelector('.subjov'); if (o) return o.remove(); document.body.insertAdjacentHTML('beforeend', subjMenuHtml()); var f = document.querySelector('.subjitem'); if (f) f.focus(); },
