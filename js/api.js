@@ -17,6 +17,8 @@
     if (/at least|weak/i.test(m)) return __('Пароль слишком простой. Нужно минимум 8 символов.');
     if (/rate limit|too many|security purposes/i.test(m)) return __('Слишком много попыток или писем. Подождите несколько минут и попробуйте снова.');
     if (/valid email|invalid format/i.test(m)) return __('Проверьте адрес почты.');
+    if (/CHEM_NOUSER|не найден/i.test(m)) return __('Пользователь с такой почтой не найден. Попросите его сначала зарегистрироваться на сайте.');
+    if (/CHEM_ADMIN/.test(m)) return __('Это может делать только администратор.');
     if (/Failed to fetch|NetworkError|network/i.test(m)) return __('Нет связи с сервером. Проверьте интернет.');
     return m || __('Что-то пошло не так. Попробуйте ещё раз.');
   }
@@ -44,7 +46,7 @@
           P('s2', 'student', __('Рустам'), __('Каюмов'), 'rustam@demo.cheminy', { group_id: g, parent_code: 'RUS4M9', last_seen: ago(3) }),
           P('s3', 'student', __('Мария'), __('Ким'), 'maria@demo.cheminy', { group_id: g, parent_code: 'MAR8Q3', last_seen: ago(9) }),
           P('s4', 'student', __('Дилноза'), __('Расулова'), 'dilnoza@demo.cheminy', { parent_code: 'DIL5X6', last_seen: ago(0, 3) }),
-          P('s5', 'student', __('Жасур'), __('Турсунов'), 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6), phone: '+998901234567', phone_verified_at: ago(0, 5) }),
+          P('s5', 'student', __('Жасур'), __('Турсунов'), 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6), phone: '+998901234567', phone_verified_at: ago(0, 5), chem_access: ['A'] }),
           P('p1', 'parent', __('Гульнара'), __('Каримова'), 'gulnara@demo.cheminy', { last_seen: ago(2) }),
           P('p2', 'parent', __('Бахтиёр'), __('Каримов'), 'bahtiyor@demo.cheminy', { last_seen: ago(0, 2) })
         ],
@@ -626,6 +628,25 @@
       }
       save(); return ok();
     };
+    /* доступ к материалам (темы 6+ раздела A, разделы B, C, E) */
+    function accSecs(secs) { return (secs || []).filter(function (x, i, a) { return 'ABCE'.indexOf(x) >= 0 && a.indexOf(x) === i; }).sort(); }
+    A.accessList = function () {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      return ok(db.profiles.filter(function (p) { return (p.chem_access || []).length; }).sort(function (a, b) { return a.email < b.email ? -1 : 1; })
+        .map(function (p) { return { email: p.email, first_name: p.first_name, last_name: p.last_name, role: p.role, chem_access: p.chem_access.slice() }; }));
+    };
+    A.accessGrant = function (email, secs) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      email = String(email || '').trim().toLowerCase(); secs = accSecs(secs); if (!secs.length) return fail(__('Отметьте хотя бы один раздел.'));
+      var p = db.profiles.filter(function (x) { return x.email === email; })[0]; if (!p) return fail('CHEM_NOUSER');
+      p.chem_access = accSecs((p.chem_access || []).concat(secs)); save(); return ok();
+    };
+    A.accessRevoke = function (email, secs) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      email = String(email || '').trim().toLowerCase(); secs = secs && secs.length ? accSecs(secs) : ['A', 'B', 'C', 'E'];
+      var p = db.profiles.filter(function (x) { return x.email === email; })[0]; if (!p) return fail('CHEM_NOUSER');
+      p.chem_access = (p.chem_access || []).filter(function (x) { return secs.indexOf(x) < 0; }); save(); return ok();
+    };
     A.removeTeacher = function (email) {
       var db = load(); db.invites = db.invites.filter(function (i) { return i.email !== email; });
       var t = db.profiles.filter(function (p) { return p.email === email && p.role === 'teacher'; })[0];
@@ -854,6 +875,9 @@
       return sb.rpc('request_child', { p_code: code }).then(function (r) { if (chk(r) !== 'ok') throw new Error(__('Код ребёнка не найден.')); });
     };
     A.addTeacher = function (email, all, gids) { return sb.rpc('add_teacher', { p_email: email, p_all: !!all, p_groups: gids }).then(function (r) { chk(r); }); };
+    A.accessList = function () { return sb.rpc('chem_access_list').then(function (r) { return chk(r) || []; }); };
+    A.accessGrant = function (email, secs) { return sb.rpc('chem_grant', { p_email: String(email || '').trim(), p_secs: (secs || []).join('') }).then(function (r) { return chk(r); }); };
+    A.accessRevoke = function (email, secs) { return sb.rpc('chem_revoke', { p_email: String(email || '').trim(), p_secs: secs && secs.length ? secs.join('') : 'ABCE' }).then(function (r) { return chk(r); }); };
     A.removeTeacher = function (email) { return sb.rpc('remove_teacher', { p_email: email }).then(function (r) { chk(r); }); };
     return A;
   }

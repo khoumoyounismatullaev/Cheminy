@@ -14,6 +14,12 @@
   function isStaff() { return ME && (ME.role === 'admin' || ME.role === 'teacher'); }
   /* История: организаторы и все, кому администратор открыл доступ командой history_grant */
   function canHist() { return !!(ME && (isStaff() || ME.history_access)); }
+  /* Доступ к материалам химии: администратор видит всё. Остальным (ученикам, учителям) открыты только темы 1–5 раздела A;
+     разделы B, C, E и темы 6+ видны, но закрыты, пока администратор не откроет доступ по почте (страница «Доступ к материалам» или chem_grant в SQL) */
+  var FREE_TOPICS = 5;
+  function hasSec(s) { return !!(ME && (ME.role === 'admin' || (ME.chem_access || []).indexOf(s) >= 0)); }
+  function topicOpen(tid) { return isHT(tid) || tid <= FREE_TOPICS || hasSec('A'); }
+  function lockChip() { return '<span class="chip lockc">🔒 ' + __('доступ закрыт') + '</span>'; }
   function inHist() { return location.hash.indexOf('#/h') === 0; }
   function isHT(tid) { return tid >= 600; }               /* id теста по истории = класс*100 + номер темы */
   function hTid(g, n) { return g * 100 + n; }
@@ -59,7 +65,7 @@
     else if (r === 'parent') nav = nvl('#/', __('Главная'), cur);
     else {
       nav = __('<div class="nav-h">Группы</div>') + nvl('#/admin', __('Ученики'), cur) + nvl('#/admin/parents', __('Родители'), cur) + nvl('#/admin/requests', __('Запросы родителей'), cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur);
+      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/access', __('Доступ к материалам'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur);
       nav += __('<div class="nav-h">Материалы</div>') + nvl('#/sections', __('Разделы'), cur) + nvl('#/topics', __('Темы'), cur) + nvl('#/formulas', __('Формулы'), cur);
     }
     if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', __('Группа'), cur);
@@ -205,11 +211,12 @@
   /* ---------- кабинет ученика ---------- */
   function badge(on, ic, t, d) { return '<div class="badge' + (on ? ' on' : '') + '"><span class="m">' + ic + '</span><div><b>' + t + '</b><span>' + d + '</span></div></div>'; }
   function topicCard(t, pr, link) {
+    var lk = link && !topicOpen(t.id);
     var b = pr.best[t.id], inner = (t.combo ? __('<span class="num">РАЗДЕЛ ') : __('<span class="num">ТЕМА ')) + t.num + '</span><h3>' + t.title + '</h3><p>' + t.subtitle + '</p><div class="chips">' +
-      (t.combo ? '<span class="chip brand">' + __('только тест') + '</span>' : (pr.read.indexOf(t.id) >= 0 ? __('<span class="chip ok">прочитано</span>') : __('<span class="chip">не прочитано</span>'))) +
-      (b ? '<span class="chip ' + 'pc-' + TS.band(pct(b.score, b.total)) + __('">тест ') + TS.fmtPct(pct(b.score, b.total)) + '</span>' : __('<span class="chip">теста нет</span>')) + '</div>';
+      (lk ? lockChip() : t.combo ? '<span class="chip brand">' + __('только тест') + '</span>' : (pr.read.indexOf(t.id) >= 0 ? __('<span class="chip ok">прочитано</span>') : __('<span class="chip">не прочитано</span>'))) +
+      (lk ? '' : b ? '<span class="chip ' + 'pc-' + TS.band(pct(b.score, b.total)) + __('">тест ') + TS.fmtPct(pct(b.score, b.total)) + '</span>' : __('<span class="chip">теста нет</span>')) + '</div>';
     var href = '#/topic/' + t.id + (t.combo ? '/test' : '');
-    return link ? '<a class="tcard' + (t.combo ? ' combo' : '') + '" href="' + href + '">' + inner + '</a>' : '<div class="tcard' + (t.combo ? ' combo' : '') + '">' + inner + '</div>';
+    return link ? '<a class="tcard' + (t.combo ? ' combo' : '') + (lk ? ' locked' : '') + '" href="' + href + '">' + inner + '</a>' : '<div class="tcard' + (t.combo ? ' combo' : '') + '">' + inner + '</div>';
   }
   function topicCards(pr, link) {
     return '<div class="tgrid">' + T.map(function (t) { return topicCard(t, pr, link); }).join('') + '</div>';
@@ -217,7 +224,7 @@
   function studentDash(sid, viewing) {
     var s = pById(sid), pr = prog(sid), RN = readable().length, rdN = readable().filter(function (t) { return pr.read.indexOf(t.id) >= 0; }).length, total = RN + N, doneN = rdN + pr.tested, link = !viewing;
     var next = null;
-    for (var i = 0; i < N && !next; i++) { var t = T[i]; if (!t.combo && pr.read.indexOf(t.id) < 0) next = { href: '#/topic/' + t.id, text: __('Прочитайте тему ') + t.num + ': ' + t.title }; else if (!pr.best[t.id]) next = { href: '#/topic/' + t.id + '/test', text: __('Пройдите тест по теме ') + t.id }; }
+    for (var i = 0; i < N && !next; i++) { var t = T[i]; if (!topicOpen(t.id)) continue; if (!t.combo && pr.read.indexOf(t.id) < 0) next = { href: '#/topic/' + t.id, text: __('Прочитайте тему ') + t.num + ': ' + t.title }; else if (!pr.best[t.id]) next = { href: '#/topic/' + t.id + '/test', text: __('Пройдите тест по теме ') + t.id }; }
     var h = '';
     if (pr.done) h += '<div class="celebrate">' + C.icons.trophy + ' ' + (viewing ? esc(shortNm(s)) + __(' прошёл') : __('Вы прошли')) + __(' все темы и тесты. Отличная работа!</div>');
     h += '<section class="hero"><span class="label">' + (viewing ? __('Кабинет ученика') : __('Личный кабинет')) + '</span><h1>' + (viewing ? esc(nm(s)) : __('Здравствуйте, ') + esc(s.first_name || __('друг')) + '!') + '</h1><p>' +
@@ -384,7 +391,10 @@
       '<main class="sec-main"><span class="label sec-kicker">Cheminy · ' + __('Химия') + '</span><h1>' + __('Выберите раздел') + '</h1><p class="muted">' + __('Темы, тесты и статьи. Один раздел пока скрыт.') + '</p><div class="seccards">';
     S.list.forEach(function (x) {
       var cls = 'seccard' + (x.locked ? ' locked' : '') + (x.dark ? ' dark' : '');
-      var foot = x.locked ? '<span class="sc-go muted">🔒 ' + __('Пока недоступно') + '</span>' : '<span class="sc-go">' + __('Открыть') + ' →</span>';
+      var shut = !x.locked && x.id !== 'A' && !hasSec(x.id);
+      if (shut) cls += ' closed';
+      var foot = x.locked ? '<span class="sc-go muted">🔒 ' + __('Пока недоступно') + '</span>' : shut ? '<span class="sc-lock">🔒 ' + __('Доступ закрыт') + '</span>' :
+        (x.id === 'A' && !hasSec('A') ? '<span class="sc-free">' + __('Открыты темы 1–5') + '</span>' : '') + '<span class="sc-go">' + __('Открыть') + ' →</span>';
       var inner = '<div class="sc-art">' + S.art(x.id) + '</div><div class="sc-body"><span class="label">' + __('Раздел') + ' ' + x.id + '</span><h3>' + x.title + '</h3><p>' + x.text + '</p>' + foot + '</div>';
       h += x.locked ? '<div class="' + cls + '" aria-disabled="true">' + inner + '</div>' : '<a class="' + cls + '" href="#/sections" data-act="pickSec" data-s="' + x.id + '">' + inner + '</a>';
     });
@@ -393,7 +403,8 @@
   function pageSecSoon(id) {
     var x = window.SECTIONS.list.filter(function (s) { return s.id === id; })[0]; if (!x || x.locked) return go('#/sections');
     paint(shell('#/sections', '<a class="crumb link" href="#/sections">← ' + __('Все разделы') + '</a><span class="label">' + __('Раздел') + ' ' + x.id + '</span><h1>' + x.title + '</h1><p class="muted" style="margin-top:8px">' + x.text + '</p>' +
-      '<div class="card" style="margin-top:22px"><h3>' + __('Раздел готовится') + '</h3><p class="muted" style="margin:8px 0 16px">' + __('Темы и тесты этого раздела появятся позже. Сейчас открыт раздел A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>'));
+      (!hasSec(x.id) ? '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3><p class="muted" style="margin:8px 0 16px">' + __('Раздел виден в списке, но доступ к нему пока закрыт. Сейчас открыты темы 1–5 раздела A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>' :
+      '<div class="card" style="margin-top:22px"><h3>' + __('Раздел готовится') + '</h3><p class="muted" style="margin:8px 0 16px">' + __('Темы и тесты этого раздела появятся позже. Сейчас открыт раздел A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>')));
   }
   function pageStudentHome() {
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
@@ -523,7 +534,7 @@
     });
     if (open) h += '</div>';
     h = '<span class="label">' + __('Готово: ') + ready + __(' из ') + plan.length + '</span><h1>' + __('Список тем') + '</h1><p class="muted" style="max-width:640px;margin:10px 0 24px">' +
-      __('Темы идут по книге «Оптима — Химия», раздел «Общая химия». Комбинированные разделы — это тесты из задач книги, без конспекта. Неготовые темы появятся по мере готовности.') + '</p>' + h +
+      __('Темы идут по книге «Оптима — Химия», раздел «Общая химия». Комбинированные разделы — это тесты из задач книги, без конспекта. Неготовые темы появятся по мере готовности.') + '</p>' + lockNote(__('Сейчас открыты темы 1–5. Остальные темы видны в списке, но доступ к ним пока закрыт.')) + h +
       __('<p class="foot-note">Тексты тем — черновики, химию ещё проверяет учитель.</p>');
     paint(shell('#/topics', h));
   }
@@ -587,6 +598,7 @@
   }
   function fCard(k, links, cur) {
     var f = window.FORM && FORM.F[k]; if (!f) return '';
+    if (cur ? !f.topics.some(topicOpen) : !hasSec('A')) return '<div class="fcard locked" data-fk="' + k + '" data-tp=",' + f.topics.join(',') + ',"><div class="fc-name">' + f.n + '</div><div class="chips" style="margin:4px 0 0">' + lockChip() + '</div>' + (links || cur ? parLinks(f.topics, cur) : '') + '</div>';
     var h = '<div class="fcard" data-fk="' + k + '" data-tp=",' + f.topics.join(',') + ',"><div class="fc-name">' + f.n + '</div><div class="fc-math">' + fMath(f.f) + '</div>';
     if (f.v && f.v.length) h += '<dl class="fc-vars">' + f.v.map(function (v) { return '<div><dt>' + v[0] + '</dt><dd>' + v[1] + (v[2] && v[2] !== '—' ? ' <span class="fv-u">' + v[2] + '</span>' : '') + '</dd></div>'; }).join('') + '</dl>';
     if (f.alt && f.alt.length) h += '<div class="fc-alt"><span class="fc-k">' + __('Отсюда') + '</span>' + f.alt.map(function (a) { return '<span class="fc-chip">' + fMath(a) + '</span>'; }).join('') + '</div>';
@@ -600,6 +612,7 @@
   }
   function rTable(k, links, cur) {
     var r = window.FORM && FORM.R[k]; if (!r) return '';
+    var rt = tabTopics(k); if (cur ? rt.length && !rt.some(topicOpen) : !hasSec('A')) return '<div class="rtbl locked" data-tp=",' + rt.join(',') + ',"><h3>' + r.h + '</h3><div class="chips" style="margin:4px 0 0">' + lockChip() + '</div>' + (links || cur ? parLinks(rt, cur) : '') + '</div>';
     var h = '<div class="rtbl" data-tp=",' + tabTopics(k).join(',') + ',"><h3>' + r.h + '</h3><div class="figtbl"><table class="tbl fig"><thead><tr>' + r.head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
       r.rows.map(function (row) { return '<tr>' + row.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' + (r.note ? '<p class="muted small" style="margin:8px 0 0">' + r.note + '</p>' : '');
     if (links || cur) h += parLinks(tabTopics(k), cur);
@@ -612,7 +625,7 @@
   }
   function fNum(x) { if (!isFinite(x)) return '—'; var a = Math.abs(x), t = (a !== 0 && (a < 1e-3 || a >= 1e6)) ? x.toExponential(3) : String(+x.toPrecision(5)); return I18N.lang === 'ru' ? t.replace('.', ',') : t; }
   function pageFormulas() {
-    var seen = {}, h = '<span class="label">' + __('Раздел A · Общая химия') + '</span><h1>' + __('Формулы') + '</h1><p class="muted" style="margin-top:8px">' + __('Все формулы общей химии: что означает каждая буква, как выразить нужную величину, пример и калькулятор. Ниже — справочные таблицы.') + '</p>' +
+    var seen = {}, h = '<span class="label">' + __('Раздел A · Общая химия') + '</span><h1>' + __('Формулы') + '</h1><p class="muted" style="margin-top:8px">' + __('Все формулы общей химии: что означает каждая буква, как выразить нужную величину, пример и калькулятор. Ниже — справочные таблицы.') + '</p>' + lockNote(__('Доступ к формулам и справочным таблицам пока закрыт. Сейчас видны только их названия.')) +
       '<div class="fsearch"><input type="search" id="fsearch" placeholder="' + __('Поиск: pH, моль, Фарадей, ω…') + '" autocomplete="off"><select id="fpar"><option value="">' + __('Все параграфы') + '</option>' + (window.PLAN || []).filter(function (p) { var d = FORM.T[p.id]; return d && (d.f.length || (d.r || []).length); }).map(function (p) { var t = T.filter(function (x) { return x.id === p.id; })[0]; return '<option value="' + p.id + '">§ ' + p.num + (t ? ' — ' + t.title : '') + '</option>'; }).join('') + '</select></div><div class="secnav"><button data-act="scroll" data-id="f-list">' + __('Формулы') + '</button><button data-act="scroll" data-id="f-ref">' + __('Справочные таблицы') + '</button></div><section class="sec" id="f-list">';
     var chap = null, buf = '';
     function flush() { if (buf) h += '<div class="fgroup"><h2>' + chap + '</h2><div class="fcards">' + buf + '</div></div>'; buf = ''; }
@@ -644,7 +657,7 @@
   }
   function $app_root() { return document.getElementById('app'); }
   function pageTopic(tid) {
-    var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics'); if (t.combo) return go('#/topic/' + tid + '/test');
+    var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics'); if (!topicOpen(tid)) return pageTopicClosed(t); if (t.combo) return go('#/topic/' + tid + '/test');
     var pr = prog(ME.id), isRead = pr.read.indexOf(tid) >= 0, own = ME.role === 'student';
     var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.num + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') + '<div class="row" style="margin:0 0 10px"><button type="button" class="btn ghost sm" id="allfig">' + __(figsOpen() ? 'Скрыть все рисунки' : 'Показать все рисунки') + '</button><button type="button" class="btn ghost sm" id="all3d">' + __('Показать все 3D-модели') + '</button></div>' +
       '<div class="secnav">' + SECS.filter(function (s) { return s[0] !== 'form' || (window.FORM && FORM.T[tid] && (FORM.T[tid].f.length || (FORM.T[tid].r || []).length)); }).map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
@@ -702,11 +715,24 @@
     }).join('') + '</tbody></table></div>';
   }
 
+  function lockNote(t) { return hasSec('A') ? '' : '<div class="notice info lockn">🔒 ' + t + '</div>'; }
+  /* тема закрыта: видно название, что в ней есть, и что доступ закрыт */
+  function pageTopicClosed(t) {
+    var inside = t.combo ? [__('50 задач из книги'), __('тест: 35 задач')] : [__('определения'), __('формулы'), __('объяснение'), __('примеры с решением'), __('рисунки'), __('тест: 35 вопросов')];
+    var terms = (t.defs || []).map(function (d) { return d.t; }).filter(Boolean).slice(0, 8);
+    var h = '<a class="crumb link" href="#/topics">' + __('← Все темы') + '</a><span class="label">' + (t.combo ? __('Раздел') : __('Тема')) + ' ' + t.num + '</span><h1>' + t.title + '</h1>' + (t.subtitle ? '<p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' : '') +
+      '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3><p class="muted" style="margin:8px 0 14px">' + __('Сейчас открыты темы 1–5. Эта тема видна в списке, но конспект и тест к ней пока закрыты.') + '</p>' +
+      '<span class="fc-k">' + __('Что внутри') + '</span><div class="chips" style="margin:6px 0 14px">' + inside.map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('') + '</div>' +
+      (terms.length ? '<span class="fc-k">' + __('Понятия темы') + '</span><div class="chips" style="margin:6px 0 16px">' + terms.map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="row"><a class="btn" href="#/topics">' + __('К списку тем') + '</a><a class="btn ghost" href="#/topic/1">' + __('Открыть тему 1') + '</a></div></div>';
+    paint(shell(t.combo ? '#/tests' : '#/topics', h));
+  }
   function pageTests() {
     var pr = prog(ME.id);
-    var h = __('<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему: 35 вопросов, ') + testMinutes() + __(' минут. Результат и подробный разбор сохраняются в вашем кабинете.</p><div class="tgrid">') +
+    var h = __('<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">По одному тесту на каждую тему: 35 вопросов, ') + testMinutes() + __(' минут. Результат и подробный разбор сохраняются в вашем кабинете.</p>') + lockNote(__('Сейчас открыты тесты по темам 1–5. Остальные тесты видны, но доступ к ним пока закрыт.')) + '<div class="tgrid">' +
       T.map(function (t) {
         var b = pr.best[t.id], ready = TS.hasBank(t.id), going = !!loadRun(t.id), lock = ME.role === 'student' && !t.combo && pr.read.indexOf(t.id) < 0;
+        if (!topicOpen(t.id)) return '<a class="tcard locked" href="#/topic/' + t.id + '"><span class="num">' + __('ТЕСТ') + ' ' + t.num + '</span><h3>' + t.title + '</h3><p>' + __('35 вопросов') + '</p><div class="chips">' + lockChip() + '</div></a>';
         if (lock) return '<a class="tcard" href="#/topic/' + t.id + '" data-act="needRead" data-id="' + t.id + __('" style="opacity:.8"><span class="num">ТЕСТ ') + t.num + '</span><h3>' + t.title + __('</h3><p>Тест откроется после чтения темы.</p><span class="chip warn">Закрыто: сначала прочитайте тему ') + t.num + '</span></a>';
         return '<a class="tcard" href="#/topic/' + t.id + __('/test"><span class="num">ТЕСТ ') + t.num + '</span><h3>' + t.title + '</h3><p>' + (ready ? __('35 вопросов · ') + testMinutes() + __(' мин') : __('Банк вопросов готовится')) + '</p><div class="chips">' +
           (going ? __('<span class="chip warn">тест начат</span>') : '') + (b ? pctChip(b.score, b.total) + __('<span class="chip">попыток: ') + pr.att[t.id] + '</span>' : (ready ? __('<span class="chip">ещё не проходили</span>') : '')) + '</div></a>';
@@ -717,6 +743,7 @@
   /* страница перед тестом: правила и история попыток */
   function pageTestIntro(tid) {
     var t = topicOf(tid); if (!t) return go(isHT(tid) ? '#/h' : '#/tests');
+    if (!topicOpen(tid)) return pageTopicClosed(t);
     if (isLocked(tid)) { go(tUrl(tid)); needReadToast(tNum(tid)); return; }
     var ready = TS.hasBank(tid), going = loadRun(tid), mins = testMinutes(tid);
     var h = (isCombo(tid) ? '<a class="crumb link" href="#/topics">' + __('← Все темы') + '</a><span class="label">' + __('Раздел ') + tNum(tid) + ' · ' + __('только тест') + '</span>' : '<a class="crumb link" href="' + tUrl(tid) + __('">← К теме ') + tNum(tid) + __('</a><span class="label">Тема ') + tNum(tid) + '</span>') + '<h1>' + t.title + '</h1>' + tabsHtml(tid, 'test');
@@ -758,6 +785,7 @@
   /* Тест в классическом виде: один вопрос на экране, «Назад» и «Дальше», без меню сайта и сетки номеров. */
   function isAnswered(it) { var a = run.answers[it.n]; return it.kind === 'closed' ? (a !== undefined && a !== null) : (a || []).some(function (x) { return String(x || '').trim(); }); }
   function pageRun(tid) {
+    if (!topicOpen(tid)) return go('#/topic/' + tid);
     if (!run || run.tid !== tid) { run = loadRun(tid); if (!run) return go(tUrl(tid, 'test')); }
     if (leftSec(run) <= 0) return finishRun(true);
     var t = topicOf(tid), total = run.items.length, it = run.items[run.cur - 1], a = run.answers[it.n], lv = { 1: __('лёгкий'), 2: __('средний'), 3: __('сложный') }, last = it.n === total;
@@ -1816,6 +1844,27 @@
     paint(shell('#/admin/teachers', h));
   }
 
+  /* доступ к материалам по почте: темы 6+ раздела A, разделы B, C, E */
+  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['E', __('Академическая химия')]]; }
+  function pageAdminAccess() {
+    var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
+      '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 14px">' +
+      __('Сейчас всем, кроме администратора, открыты только темы 1–5 общей химии. Остальные темы и разделы видны, но закрыты. Впишите почту человека и отметьте, что ему открыть. Человек должен быть уже зарегистрирован на сайте; после этого ему достаточно обновить страницу.') + '</p>' +
+      '<form data-form="access"><label class="field"><span>' + __('Почта') + '</span><input type="email" name="email" required placeholder="pochta@example.com"></label>' +
+      '<div class="checks">' + accSecs().map(function (x) { return '<label><input type="checkbox" name="sec" value="' + x[0] + '" checked> ' + x[0] + ' · ' + x[1] + '</label>'; }).join('') + '</div>' +
+      '<button class="btn">' + __('Открыть доступ') + '</button></form><div id="msg" style="margin-top:12px"></div></div>' +
+      '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>';
+    paint(shell('#/admin/access', h));
+    var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
+    API.accessList().then(function (rows) {
+      var el = document.getElementById('acclist'); if (!el) return;
+      el.innerHTML = rows.length ? rows.map(function (p) {
+        var who = ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || p.email;
+        return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + '</span>'; }).join('') + '</div></div>' +
+          '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать доступ') + '</button></div>';
+      }).join('') : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>';
+    }).catch(function (e) { var el = document.getElementById('acclist'); if (el) el.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
+  }
   function activityCard(sid) {
     var s = pById(sid), pr = prog(sid);
     var h = __('<div class="card"><h3>Активность: ') + esc(nm(s)) + '</h3><p class="muted small" style="margin:4px 0 12px">' + esc(s.email) + __(' · последний вход: ') + C.ago(s.last_seen).text + __('</p><div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Открыл</th><th>Прочитал</th><th>Лучший тест</th><th>Попыток</th></tr></thead><tbody>') + T.map(function (t) {
@@ -2222,6 +2271,7 @@
       if (b === 'music' && r === 'admin') return pageAdminMusic();
       if (b === 'groups' && r === 'admin') return pageAdminGroups();
       if (b === 'teachers' && r === 'admin') return pageAdminTeachers();
+      if (b === 'access' && r === 'admin') return pageAdminAccess();
       if (b === 'settings' && r === 'admin') return pageAdminSettings();
       if (b === 'inbox' && r === 'admin') return pageAdminInbox();
       return pageAdminStudents();
@@ -2379,6 +2429,7 @@
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
     removeFromGroup: function (el) { if (confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
     decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? __('Доступ подтверждён') : __('Доступ закрыт')); }).catch(fail); },
+    accessRevoke: function (el) { if (confirm(__('Убрать доступ к материалам у ') + el.dataset.email + '?')) API.accessRevoke(el.dataset.email).then(function () { toast(__('Доступ убран')); route(); }).catch(fail); },
     removeTeacher: function (el) { if (confirm(__('Убрать доступ учителя?'))) API.removeTeacher(el.dataset.email).then(refresh).catch(fail); }
   };
   var forms = {
@@ -2419,6 +2470,11 @@
     fbidea: function (f) { API.sendFeedback({ kind: 'idea', text: f.get('text'), showName: !!f.get('showname') }).then(refresh).then(function () { toast(__('Спасибо! Идея отправлена')); }).catch(function (e) { var m = document.getElementById('msg2'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     fbprop: function (f) { API.addProposal(f.get('text'), f.get('author')).then(refresh).then(function () { toast(__('Предложение опубликовано')); }).catch(function (e) { var m = document.getElementById('msg3'); if (m) m.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; }); },
     group: function (f) { API.createGroup(f.get('name')).then(refresh).then(function () { toast(__('Группа создана')); }).catch(function (e) { msg(esc(API.niceError(e))); }); },
+    access: function (f, form) {
+      var secs = Array.prototype.map.call(form.querySelectorAll('input[name=sec]:checked'), function (x) { return x.value; });
+      if (!secs.length) return msg(esc(__('Отметьте хотя бы один раздел.')));
+      API.accessGrant(f.get('email'), secs).then(function () { toast(__('Доступ открыт')); route(); }).catch(function (e) { msg(esc(API.niceError(e))); });
+    },
     teacher: function (f, form) {
       var gids = Array.prototype.map.call(form.querySelectorAll('input[name=g]:checked'), function (x) { return x.value; }), all = !!form.querySelector('input[name=all]:checked');
       if (!all && !gids.length) return msg(__('Выберите группы или «Все группы».'));

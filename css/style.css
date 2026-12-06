@@ -1068,3 +1068,17 @@ sup .frac{font-size:.85em}
 .fsearch{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 12px}
 .fsearch input{flex:1 1 260px;margin:0}
 .fsearch select{flex:1 1 260px;font:inherit;font-size:15px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);min-width:0}
+
+/* доступ к материалам: закрытые темы, тесты, формулы и разделы видны, но с замком */
+.tcard.locked{opacity:.8;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.tcard.locked h3{color:var(--muted)}
+.chip.lockc{background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--ink);font-weight:700}
+.fcard.locked,.rtbl.locked{opacity:.85;border-style:dashed}
+.fcard.locked .fc-name{margin-bottom:6px}
+.lockn{margin:0 0 22px}
+.sc-lock{margin-top:auto;font-weight:700;font-size:14.5px;color:var(--muted)}
+.sc-free{font-size:13px;font-weight:700;color:var(--brand);margin:0 0 8px}
+.seccard.closed .sc-art{opacity:.6}
+.seccard.dark .sc-lock{color:#cdeee4}
+.seccard.dark .sc-free{color:#9fe0cd}
+@media (max-width:720px){.sc-lock{margin-top:8px}}
