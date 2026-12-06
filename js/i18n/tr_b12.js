@@ -1558,7 +1558,7 @@
 "N and H⁺ in forming NH₄⁺"
 ],
 "Cu²⁺ и NH₃ в комплексе": [
-"komplekslardagi Cu²⁺ va NH₃",
+"kompleksdagi Cu²⁺ va NH₃",
 "Cu²⁺ and NH₃ in the complex"
 ],
 "Укажите молярную массу (г/моль):": [
