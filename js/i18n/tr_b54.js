@@ -310,11 +310,11 @@
 "600 g of CuSO₄ solution → 29.4 g Cu(OH)₂. ω(CuSO₄):"
 ],
 "10,8 г соды + HCl → 2,24 л CO₂. ω(примеси):": [
-"10,8 g soda + HCl → 2,24 l CO₂. ω(aralashma):",
+"10,8 g soda + HCl → 2,24 l CO₂. ω(qoʻshimcha):",
 "10.8 g of soda + HCl → 2.24 L of CO₂. ω(impurity):"
 ],
 "10,8 г соды → 2,24 л CO₂. ω примеси:": [
-"10,8 g soda → 2,24 l CO₂. Aralashmaning ω qiymati:",
+"10,8 g soda → 2,24 l CO₂. Qoʻshimchaning ω qiymati:",
 "10.8 g of soda → 2.24 L CO₂. ω of the impurity:"
 ],
 "ω(Cl) в смеси 0,2 моль KCl и 0,3 моль CaCl₂ (≈):": [
@@ -838,7 +838,7 @@
 "CuSO₄ in 600 g → 29.4 g Cu(OH)₂"
 ],
 "примесь в 10,8 г соды → 2,24 л CO₂ (до сотых)": [
-"10,8 g sodadagi aralashma → 2,24 l CO₂ (yuzdan birgacha)",
+"10,8 g sodadagi qoʻshimcha → 2,24 l CO₂ (yuzdan birgacha)",
 "impurity in 10.8 g of soda → 2.24 L CO₂ (to hundredths)"
 ],
 "Fe в сплаве Fe–Ca 20 г, 0,4 моль H₂": [
