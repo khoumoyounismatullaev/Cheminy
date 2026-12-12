@@ -9,7 +9,7 @@ window.TESTS = (function () {
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function pick(a, n) { return shuffle(a).slice(0, n); }
 
-  X.hasBank = function (tid) { var b = window.BANKS && window.BANKS[tid]; if (b && b.combo) return !!(b.closed && b.closed.length >= 35); return !!(b && b.closed && b.closed.length >= 30 && b.open && b.open.length >= 5); };
+  X.hasBank = function (tid) { var b = window.BANKS && window.BANKS[tid]; if (b && b.fmt === 'c') return !!(b.closed && b.closed.length >= 30 && b.open && b.open.length >= 5); if (b && b.combo) return !!(b.closed && b.closed.length >= 35); return !!(b && b.closed && b.closed.length >= 30 && b.open && b.open.length >= 5); };
   /* Комбинированный раздел: 50 задач из книги, в попытку 35 разных, все закрытые.
      10 лёгких по 1 баллу, 10 средних по 2, 15 сложных: 21–30 по 3 балла, 31–35 по 3, 3, 4, 5, 5. Итого те же 80 баллов. */
   X.COMBO_PLAN = [[1, 10], [2, 10], [3, 15]];
@@ -29,11 +29,35 @@ window.TESTS = (function () {
     return items;
   }
 
+  /* Раздел C (неорганика): банк темы — 70 закрытых и 30 открытых вопросов.
+     В попытке 30 карточек по 2 балла (10 лёгких, 10 средних, 10 сложных; если какого-то уровня мало, добираем из других)
+     и 5 задач по 8 баллов. Всего 100 баллов. */
+  X.C_CLOSED = 2; X.C_OPEN = 8;
+  function buildC(b) {
+    var items = [], n = 0, used = {};
+    [1, 2, 3].forEach(function (lv) {
+      var got = pick(b.closed.filter(function (q) { return q.level === lv && !used[q.id]; }), 10);
+      if (got.length < 10) got = got.concat(pick(b.closed.filter(function (q) { return got.indexOf(q) < 0 && !used[q.id] && q.level !== lv; }), 10 - got.length));
+      got.forEach(function (q) { used[q.id] = 1; });
+      got.forEach(function (q) {
+        n++;
+        var v = Math.floor(Math.random() * q.variants.length), base = [q.correct].concat(q.wrong), ord = shuffle(base.map(function (_, i) { return i; }));
+        items.push({ n: n, kind: 'closed', id: q.id, level: q.level, points: X.C_CLOSED, text: q.variants[v], vi: v, ord: ord, opts: ord.map(function (i) { return base[i]; }), right: ord.indexOf(0), explain: q.explain });
+      });
+    });
+    pick(b.open, 5).forEach(function (q) {
+      n++;
+      items.push({ n: n, kind: 'open', id: q.id, points: X.C_OPEN, text: q.text, unordered: !!q.unordered, loose: false, parts: q.parts.map(function (p) { return { label: p.label, accept: p.accept }; }) });
+    });
+    return items;
+  }
+
   /* Собирает один вариант теста. В нём лежит всё, что нужно для разбора (тексты, ответы, пояснения). */
   X.build = function (tid) {
     if (window.I18N) I18N.need('bank:' + tid);   /* банк переводится на текущий язык только сейчас */
     var b = window.BANKS[tid], items = [], n = 0, per = b.per || 10;
     if (b.combo) return buildCombo(b);
+    if (b.fmt === 'c') return buildC(b);
     [1, 2, 3].forEach(function (lv) {
       pick(b.closed.filter(function (q) { return q.level === lv; }), per).forEach(function (q) {
         var v = Math.floor(Math.random() * q.variants.length);
@@ -124,7 +148,7 @@ window.TESTS = (function () {
   };
 
   /* Цвет результата: от 86% зелёный, 66–85,9 жёлтый, 30–65,9 красный, меньше 30 серый */
-  X.band = function (p) { return p >= 86 ? 'g' : p >= 66 ? 'y' : p >= 30 ? 'r' : 'n'; };
+  X.band = function (p) { p = X.roundPct(p); return p >= 86 ? 'g' : p >= 66 ? 'y' : p >= 30 ? 'r' : 'n'; };
   /* Перевод готового варианта на текущий язык: тексты берутся из банка по id, порядок ответов сохраняется. */
   function findQ(id) {
     var m = /^[th](\d+)/.exec(String(id)); if (m && window.I18N) I18N.need('bank:' + m[1]);
@@ -169,7 +193,10 @@ window.TESTS = (function () {
       return c;
     });
   };
-  X.fmtPct = function (p) { var t = (Math.round(p * 10) / 10).toString(); return (window.I18N && I18N.lang === 'en' ? t : t.replace('.', ',')) + '%'; };
+  /* Округление процентов: сначала до десятых; ровно ,5 оставляем (86,5), ,6 и выше — вверх (87), ,4 и ниже — вниз (86). */
+  X.roundPct = function (p) { var t = Math.round((+p || 0) * 10), f = Math.floor(t / 10), d = t - f * 10; return d === 5 ? f + 0.5 : d > 5 ? f + 1 : f; };
+  X.pctNum = function (p) { var t = String(X.roundPct(p)); return window.I18N && I18N.lang === 'en' ? t : t.replace('.', ','); };
+  X.fmtPct = function (p) { return X.pctNum(p) + '%'; };
   X.fmtDur = function (sec, full) { sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + __(' мин ') + (s < 10 ? '0' : '') + s + (full ? ' ' + __('секунд') : __(' с')); };
   return X;
 })();

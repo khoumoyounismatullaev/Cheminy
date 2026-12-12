@@ -1,7 +1,7 @@
 /* Разделы химии на странице выбора после входа: A общая, B органическая, C неорганическая, D скрыт, E академическая.
    Рисунки — штриховые SVG на клетчатом фоне (цвет берётся из currentColor карточки). */
 I18N.data(function () {
-  function t(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.s || 9) + '" font-family="JetBrains Mono,monospace" fill="currentColor"' + (o.a ? ' text-anchor="' + o.a + '"' : '') + (o.b ? ' font-weight="700"' : '') + (o.o ? ' opacity="' + o.o + '"' : '') + '>' + s + '</text>'; }
+  function t(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.s || 9) + '" font-family="JetBrains Mono,monospace" fill="currentColor" stroke="none"' + (o.a ? ' text-anchor="' + o.a + '"' : '') + (o.b ? ' font-weight="700"' : '') + (o.o ? ' opacity="' + o.o + '"' : '') + '>' + s + '</text>'; }
   function hex(cx, cy, r, ring) {
     var p = [], i; for (i = 0; i < 6; i++) { var a = Math.PI / 3 * i + Math.PI / 6; p.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1)); }
     return '<polygon points="' + p.join(' ') + '"/>' + (ring ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.55).toFixed(1) + '"/>' : '');
@@ -11,41 +11,84 @@ I18N.data(function () {
   }
   function drop(x, y, s) { s = s || 1; return '<path d="M' + x + ' ' + y + ' q' + (6 * s) + ' ' + (9 * s) + ' 0 ' + (13 * s) + ' q' + (-6 * s) + ' ' + (-4 * s) + ' 0 ' + (-13 * s) + 'z"/>'; }
   var G = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  /* бензольное кольцо с двойными связями (формула Кекуле) */
+  function hexK(cx, cy, r) {
+    var p = [], i; for (i = 0; i < 6; i++) { var a = Math.PI / 3 * i - Math.PI / 2; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    var h = '<polygon points="' + p.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>';
+    [0, 2, 4].forEach(function (k) {
+      var a = p[k], b = p[(k + 1) % 6], f = 0.72, s = 0.16;
+      var ax = cx + (a[0] - cx) * f, ay = cy + (a[1] - cy) * f, bx = cx + (b[0] - cx) * f, by = cy + (b[1] - cy) * f;
+      var dx = (bx - ax) * s, dy = (by - ay) * s;
+      h += '<path d="M' + (ax + dx).toFixed(1) + ' ' + (ay + dy).toFixed(1) + 'L' + (bx - dx).toFixed(1) + ' ' + (by - dy).toFixed(1) + '"/>';
+    });
+    return h;
+  }
+  function penta(cx, cy, r) { var p = [], i; for (i = 0; i < 5; i++) { var a = 2 * Math.PI / 5 * i - Math.PI / 2; p.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1)); } return '<polygon points="' + p.join(' ') + '"/>'; }
+  /* клетка элемента, слегка повёрнутая */
+  function tileR(x, y, w, hh, sym, z, m, rot) {
+    var cx = x + w / 2, cy = y + hh / 2;
+    return '<g transform="rotate(' + rot + ' ' + cx + ' ' + cy + ')"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" rx="3" fill="currentColor" fill-opacity=".1"/>' +
+      t(x + 3, y + hh * 0.24, z, { s: hh * 0.17 }) + t(cx, y + hh * 0.66, sym, { s: hh * 0.38, a: 'middle', b: 1 }) + t(cx, y + hh * 0.9, m, { s: hh * 0.14, a: 'middle', o: 0.8 }) + '</g>';
+  }
+  function atom(cx, cy, rx, ry, n) { return '<g transform="translate(' + cx + ' ' + cy + ')"><ellipse rx="' + rx + '" ry="' + ry + '"/><ellipse rx="' + rx + '" ry="' + ry + '" transform="rotate(60)"/><ellipse rx="' + rx + '" ry="' + ry + '" transform="rotate(-60)"/><circle r="' + n + '" fill="currentColor"/></g>'; }
+  function target(cx, cy, r) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.28).toFixed(1) + '" fill="currentColor"/>'; }
+  function cube(x, y, s) { var d = s * 0.42; return '<path d="M' + x + ' ' + (y + d) + 'h' + s + 'v' + s + 'h-' + s + 'z M' + (x + d) + ' ' + y + 'h' + s + 'v' + s + 'h-' + s + 'z M' + x + ' ' + (y + d) + 'l' + d + ' -' + d + 'M' + (x + s) + ' ' + (y + d) + 'l' + d + ' -' + d + 'M' + (x + s) + ' ' + (y + d + s) + 'l' + d + ' -' + d + 'M' + x + ' ' + (y + d + s) + 'l' + d + ' -' + d + '" stroke-width="1.8"/>' +
+    '<g fill="currentColor"><circle cx="' + x + '" cy="' + (y + d) + '" r="2.6"/><circle cx="' + (x + d + s) + '" cy="' + y + '" r="2.6"/><circle cx="' + (x + s) + '" cy="' + (y + d + s) + '" r="2.6"/></g>'; }
+  function peaks(x, y, w, h, dots) {   /* оси и кривая с двумя пиками */
+    var P = function (fx, fy) { return (x + w * fx).toFixed(1) + ' ' + (y + h * fy).toFixed(1); };
+    return '<path d="M' + x + ' ' + y + 'v' + h + 'h' + w + '"/><path d="M' + P(0.04, 0.95) + 'C' + P(0.1, 0.95) + ' ' + P(0.11, 0.08) + ' ' + P(0.2, 0.08) + 'C' + P(0.29, 0.08) + ' ' + P(0.3, 0.78) + ' ' + P(0.4, 0.78) + 'C' + P(0.48, 0.78) + ' ' + P(0.5, 0.34) + ' ' + P(0.6, 0.34) + 'C' + P(0.7, 0.34) + ' ' + P(0.74, 0.92) + ' ' + P(0.97, 0.93) + '" stroke-width="1.7"/>' +
+      (dots ? '<circle cx="' + (x + w * 0.2).toFixed(1) + '" cy="' + (y + h * 0.08).toFixed(1) + '" r="2.4" fill="currentColor"/><circle cx="' + (x + w * 0.6).toFixed(1) + '" cy="' + (y + h * 0.34).toFixed(1) + '" r="2.4" fill="currentColor"/>' : '');
+  }
+  function helix(x, y, h) { return '<path d="M' + x + ' ' + y + 'q12 ' + (h / 4) + ' 0 ' + (h / 2) + 't0 ' + (h / 2) + 'M' + (x + 12) + ' ' + y + 'q-12 ' + (h / 4) + ' 0 ' + (h / 2) + 't0 ' + (h / 2) + '" stroke-width="1.2"/><path d="M' + (x + 2) + ' ' + (y + h * 0.18) + 'h8M' + (x + 2) + ' ' + (y + h * 0.5) + 'h8M' + (x + 2) + ' ' + (y + h * 0.82) + 'h8" stroke-width=".9"/>'; }
+  /* рисунки карточек: ART — компьютер (220×130), ART_M — телефон (узкая полоса 100×140) */
   var ART = {
-    A: '<g ' + G + '>' +
-      '<g transform="translate(110 64)"><ellipse rx="36" ry="13"/><ellipse rx="36" ry="13" transform="rotate(60)"/><ellipse rx="36" ry="13" transform="rotate(-60)"/><circle r="6" fill="currentColor"/></g>' +
-      drop(18, 10) + drop(196, 100, 1.1) + '<circle cx="22" cy="58" r="9"/><circle cx="22" cy="58" r="2.4" fill="currentColor"/>' +
-      '<path d="M152 34v34h44"/><path d="M155 37q6 26 38 29" stroke-width="1.3"/><circle cx="160" cy="50" r="1.3" fill="currentColor"/><circle cx="168" cy="58" r="1.3" fill="currentColor"/>' +
-      '<g stroke-width="1.2">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<rect x="' + (10 + i * 9) + '" y="94" width="8" height="8"' + (i < 6 ? ' fill="currentColor" fill-opacity="' + (0.18 + i * 0.1) + '"' : '') + '/>'; }).join('') + '</g>' +
-      '<circle cx="152" cy="108" r="6"/><circle cx="165" cy="108" r="6"/>' + '<path d="M176 122v-22h36" stroke-width="1.2"/><path d="M178 120h8q4 -16 8 0h14" stroke-width="1.3"/></g>' +
-      t(150, 20, 'pH = −lg[H⁺]', { s: 8.5 }) + t(150, 86, 'v = k·[A]·[B]', { s: 8.5 }) + t(10, 112, '0   pH 7   14', { s: 6.5 }),
-    B: '<g ' + G + '>' + hex(34, 58, 14, 1) + '<path d="M34 44v-9"/>' + hex(97, 60, 16) + hex(124.7, 60, 16) +
-      '<path d="M90 16l9 -6 9 6 9 -6 9 6 9 -6"/>' + '<polygon points="172,8 182,15 178,27 166,27 162,15"/>' +
-      hex(156, 76, 11) + '<path d="M156 87v8"/>' + hex(196, 72, 12) + '<path d="M196 60v-9"/>' +
-      '<path d="M70 106l10 -6 10 6M80 100v-9M90 106l8 -4"/></g>' +
-      t(8, 18, 'CH₃–CH₂–OH', { s: 8.5 }) + t(29, 32, 'CH₃', { s: 7 }) + t(10, 104, 'C₆H₆', { s: 8.5 }) + t(150, 104, 'OH', { s: 7 }) + t(188, 48, 'NH₂', { s: 7 }) + t(148, 122, 'CₙH₂ₙ₊₂', { s: 9 }),
-    C: '<g ' + G + ' stroke-width="1.4">' + tile(10, 10, 'Cl', '17', '35,45') + tile(52, 22, 'O', '8', '16,00') + tile(112, 8, 'N', '7', '14,01') + tile(176, 40, 'Na', '11', '22,99') +
-      tile(10, 64, 'Cu', '29', '63,55') + tile(52, 66, 'Fe', '26', '55,85') + tile(182, 86, 'K', '19', '39,10') + '</g>' +
-      '<g ' + G + '><path d="M112 58l26 -10 22 12 -26 10z"/><path d="M112 58v28l22 12v-28M160 60v28l-26 10M138 48v28M112 86l26 -10 22 12"/>' +
-      '<g fill="currentColor">' + [[112, 58], [138, 48], [160, 60], [134, 70], [112, 86], [138, 76], [160, 88], [134, 98]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.6"/>'; }).join('') + '</g></g>' +
-      t(176, 22, 'H₂SO₄', { s: 8.5 }) + t(10, 118, 'HCl + NaOH', { s: 8 }),
-    D: '<g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="110" cy="64" r="42" stroke-dasharray="2 4"/></g>' +
-      t(110, 84, '?', { s: 58, a: 'middle', b: 1 }) + t(48, 32, '?', { s: 16, a: 'middle', b: 1, o: 0.55 }) + t(168, 42, '?', { s: 14, a: 'middle', b: 1, o: 0.5 }) + t(56, 112, '?', { s: 14, a: 'middle', b: 1, o: 0.5 }) + t(170, 112, '?', { s: 16, a: 'middle', b: 1, o: 0.55 }),
-    E: '<g ' + G + '><circle cx="20" cy="32" r="10"/><circle cx="20" cy="32" r="2.6" fill="currentColor"/>' +
-      '<path d="M62 100v-62M62 100h60"/><path d="M66 96q8 -50 18 -40t14 10q6 -22 12 -2t10 22" stroke-width="1.8"/><circle cx="84" cy="56" r="2.6" fill="currentColor"/><circle cx="108" cy="58" r="2.6" fill="currentColor"/>' +
-      '<path d="M146 76v-28M146 76h40"/><path d="M148 74q10 -30 18 -22t16 20"/><circle cx="168" cy="56" r="2" fill="currentColor"/>' +
-      '<path d="M160 118v-26M160 118h42"/><path d="M162 112q16 -18 38 -20"/>' +
-      '<path d="M14 64q12 8 0 16t0 16q12 8 0 16M28 64q-12 8 0 16t0 16q-12 8 0 16" stroke-width="1.3"/><path d="M16 70h10M16 86h10M16 102h10" stroke-width="1"/></g>' +
-      t(110, 18, 'k = A·e^(−Eₐ/RT)', { s: 9.5, a: 'middle', b: 1 }) + t(176, 36, '∂ψ/∂t', { s: 8 }) + t(118, 112, 'ΔH < 0', { s: 7 }) + t(46, 124, 'ΔG = ΔH − TΔS', { s: 8 })
+    A: '<g ' + G + '>' + drop(20, 10, 1.1) + target(22, 54, 8) + atom(80, 46, 30, 11, 5) +
+      '<path d="M132 30v28h36" stroke-width="1.2"/><path d="M135 32q5 22 30 24" stroke-width="1.3"/><path d="M140 34v24" stroke-width=".8" stroke-dasharray="2 2"/>' +
+      '<g stroke-width="1">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<rect x="' + (12 + i * 8) + '" y="92" width="7" height="7" fill="currentColor" fill-opacity="' + (0.12 + i * 0.09).toFixed(2) + '"/>'; }).join('') + '</g>' +
+      '<ellipse cx="96" cy="112" rx="9" ry="5.5"/><ellipse cx="111" cy="110" rx="9" ry="5.5"/>' +
+      '<path d="M134 92v28h40" stroke-width="1.2"/><path d="M136 116q8 0 12 -10t6 -6q4 6 12 6h6" stroke-width="1.3"/><path d="M152 96v24" stroke-width=".8" stroke-dasharray="2 2"/>' + drop(196, 98, 1.1) + '</g>' +
+      t(126, 18, 'pH = −lg[H⁺]', { s: 8.5 }) + t(128, 76, 'v = k·[A]·[B]', { s: 8 }) + t(12, 112, '0  pH 7  14', { s: 6 }) + t(156, 104, 'Eₐ', { s: 6 }),
+    B: '<g ' + G + '>' + '<path d="M88 22l8 -7 8 7 8 -7 8 7 8 -7 8 7"/>' + penta(168, 22, 9) +
+      hexK(28, 62, 13) + '<path d="M28 49v-10"/>' + hexK(74, 54, 13) + hexK(96.5, 54, 13) +
+      hexK(144, 72, 11) + '<path d="M144 83v8"/>' + hexK(184, 62, 12) + '<path d="M184 74v9"/>' +
+      '<path d="M64 112l10 -6 10 6M74 106v-10M75 106v-10M84 112l8 -4" stroke-width="1.2"/></g>' +
+      t(8, 16, 'CH₃–CH₂–OH', { s: 8 }) + t(22, 36, 'CH₃', { s: 6.5 }) + t(8, 100, 'C₆H₆', { s: 8 }) + t(138, 101, 'OH', { s: 6.5 }) + t(176, 93, 'NH₂', { s: 7 }) +
+      t(48, 116, 'H₃C', { s: 5.5 }) + t(71, 94, 'O', { s: 5.5 }) + t(94, 112, 'OH', { s: 5.5 }) + t(150, 120, 'CₙH₂ₙ₊₂', { s: 10 }),
+    C: '<g ' + G + ' stroke-width="1.4">' + tileR(10, 8, 28, 32, 'Cl', '17', '35,45', -4) + tileR(60, 10, 22, 26, 'O', '8', '16,00', 3) + tileR(112, 4, 22, 26, 'N', '7', '14,01', -3) +
+      tileR(172, 28, 22, 26, 'Na', '11', '22,99', 4) + tileR(10, 62, 26, 30, 'Cu', '29', '63,55', -3) + tileR(62, 62, 24, 28, 'Fe', '26', '55,85', 4) + tileR(170, 70, 28, 32, 'K', '19', '39,10', -4) +
+      cube(112, 60, 28) + '</g>' + t(172, 18, 'H₂SO₄', { s: 8 }) + t(10, 118, 'HCl + NaOH', { s: 8 }),
+    D: '<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="110" cy="64" r="44" stroke-dasharray="2 4"/></g>' +
+      t(110, 84, '?', { s: 58, a: 'middle', b: 1 }) + t(40, 34, '?', { s: 16, a: 'middle', b: 1, o: 0.5 }) + t(162, 42, '?', { s: 15, a: 'middle', b: 1, o: 0.5 }) +
+      t(46, 116, '?', { s: 15, a: 'middle', b: 1, o: 0.5 }) + t(160, 116, '?', { s: 17, a: 'middle', b: 1, o: 0.5 }),
+    E: '<g ' + G + '>' + target(24, 34, 10) + peaks(64, 40, 64, 46, 1) + peaks(158, 52, 36, 26, 0) + helix(24, 64, 30) +
+      '<path d="M160 88l-4 30l44 4" stroke-width="1.2"/><path d="M160 112q14 -2 22 -14t18 -4" stroke-width="1.3"/><circle cx="176" cy="103" r="2.4" fill="currentColor"/></g>' +
+      t(118, 16, 'k = A·e^(−Eₐ/RT)', { s: 9.5, a: 'middle', b: 1 }) + t(162, 34, '∂ψ/∂t', { s: 8 }) + t(104, 106, 'ΔH < 0', { s: 7 }) + t(30, 124, 'ΔG = ΔH − TΔS', { s: 8, b: 1 }) + t(120, 124, 'λ, нм', { s: 7 })
+  };
+  var ART_M = {
+    A: '<g ' + G + '><path d="M8 6v28h34" stroke-width="1.1"/><path d="M11 8q4 20 28 23" stroke-width="1.2"/>' +
+      '<ellipse cx="66" cy="18" rx="9" ry="5.5"/><ellipse cx="80" cy="18" rx="9" ry="5.5"/>' + atom(40, 64, 25, 9, 4.5) + target(84, 50, 7) + drop(82, 82, 1) + drop(14, 106, 1) + '</g>' +
+      t(32, 112, 'v = k·[A]·[B]', { s: 6 }),
+    B: '<g ' + G + ' stroke-width="1.4">' + hexK(22, 22, 10) + '<path d="M22 32v7"/>' + '<path d="M60 36l10 -5 10 5M70 31v-9M71 31v-9" stroke-width="1.1"/>' +
+      hexK(28, 70, 12) + hexK(48.8, 70, 12) + penta(20, 112, 8) + '<path d="M40 124l8 -6 8 6 8 -6" stroke-width="1.2"/></g>' +
+      t(18, 49, 'OH', { s: 5.5 }) + t(52, 40, 'H₃C', { s: 5 }) + t(80, 40, 'OH', { s: 5 }) + t(68, 16, 'O', { s: 5 }) + t(72, 70, 'C₆H₆', { s: 7 }) + t(72, 92, 'R–OH', { s: 7.5 }) +
+      t(26, 128, 'H₂N', { s: 6 }) + t(66, 122, 'COOH', { s: 6.5 }),
+    C: '<g ' + G + ' stroke-width="1.3">' + tileR(66, 8, 22, 26, 'Cl', '17', '35,45', 4) + cube(14, 46, 24) + tileR(70, 52, 18, 22, 'O', '8', '16,00', -4) +
+      tileR(6, 96, 18, 22, 'N', '7', '14,01', 0) + tileR(30, 94, 20, 24, 'Fe', '26', '55,85', 4) + tileR(70, 104, 18, 22, 'Na', '11', '22,99', -2) + '</g>' +
+      t(8, 18, 'HCl + NaOH', { s: 6 }),
+    D: '<g fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="50" cy="72" r="30" stroke-dasharray="2 4"/></g>' + t(50, 88, '?', { s: 42, a: 'middle', b: 1 }) +
+      t(14, 44, '?', { s: 13, a: 'middle', b: 1, o: 0.5 }) + t(86, 52, '?', { s: 12, a: 'middle', b: 1, o: 0.5 }) + t(18, 108, '?', { s: 12, a: 'middle', b: 1, o: 0.5 }) + t(80, 106, '?', { s: 13, a: 'middle', b: 1, o: 0.5 }),
+    E: '<g ' + G + '><g transform="translate(20 26)" stroke-width="1.3"><ellipse cx="-6" cy="-6" rx="4.5" ry="8" transform="rotate(-45 -6 -6)"/><ellipse cx="6" cy="-6" rx="4.5" ry="8" transform="rotate(45 6 -6)"/><ellipse cx="-6" cy="6" rx="4.5" ry="8" transform="rotate(45 -6 6)"/><ellipse cx="6" cy="6" rx="4.5" ry="8" transform="rotate(-45 6 6)"/></g>' +
+      peaks(54, 36, 38, 22, 0) + peaks(8, 72, 52, 34, 1) + helix(72, 78, 26) + '</g>' +
+      t(56, 22, 'ΔE = hν', { s: 8, b: 1 }) + t(10, 130, 'k = A·e^(−Eₐ/RT)', { s: 5.5 })
   };
   window.SECTIONS = {
     list: [
-      { id: 'A', title: __('Общая химия'), text: __('Атомно-молекулярное строение, моль, растворы, кинетика.') },
-      { id: 'B', title: __('Органическая химия'), text: __('Углеводороды, кислородсодержащие и азотсодержащие вещества, белки, углеводы.') },
-      { id: 'C', title: __('Неорганическая химия'), text: __('Периодическая таблица, водород, металлы и неметаллы, оксиды.') },
+      { id: 'A', title: __('Общая химия'), text: __('Атом, моль, растворы, кинетика.') },
+      { id: 'B', title: __('Органическая химия'), text: __('Углеводороды, спирты, кислоты, белки.') },
+      { id: 'C', title: __('Неорганическая химия'), text: __('Неметаллы, кислоты, металлы, осадки.') },
       { id: 'D', title: '? ? ?', text: __('Что здесь появится?'), locked: 1 },
-      { id: 'E', title: __('Академическая химия'), text: __('Научные статьи, обсуждения и задачи повышенного уровня.'), dark: 1 }
+      { id: 'E', title: __('Академическая химия'), text: __('Статьи и задачи повышенного уровня.'), dark: 1 }
     ],
-    art: function (id) { return '<svg viewBox="0 0 220 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + ART[id] + '</svg>'; }
+    art: function (id) { return '<svg class="art-d" viewBox="0 0 220 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + ART[id] + '</svg><svg class="art-m" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + ART_M[id] + '</svg>'; }
   };
 });
