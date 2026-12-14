@@ -1111,10 +1111,10 @@ sup .frac{font-size:.85em}
 .ptinfo{margin-top:14px;padding:14px;border-radius:16px;background:var(--surface2)}
 .elmini{display:flex;gap:14px;align-items:flex-start}
 .elmini-t{min-width:0;flex:1}
-.cblocks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 8px;position:sticky;top:0;z-index:5;padding:8px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px)}
+.cblocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 8px;position:sticky;top:0;z-index:5;padding:8px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px)}
 .cbk{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:16px;padding:10px 14px;cursor:pointer;font:inherit;color:var(--ink)}
 .cbk:hover{border-color:var(--brand)}
-.cbk b{font-size:16px}.cbk small{color:var(--muted);font-size:12px}
+.cbk b{font-size:16px;overflow-wrap:anywhere;hyphens:auto}.cbk small{color:var(--muted);font-size:12px}
 .cbk-n{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
 .cbk-nm{border-left:5px solid #2fa65a}.cbk-ac{border-left:5px solid #2f7de1}.cbk-me{border-left:5px solid #d94f8a}.cbk-pg{border-left:5px solid #e9a020}
 .cbk-hc{border-left:5px solid #e9a020}.cbk-ox{border-left:5px solid #2f7de1}.cbk-nt{border-left:5px solid #2fa65a}.cbk-pl{border-left:5px solid #8a5cd9}
@@ -1172,8 +1172,8 @@ sup .frac{font-size:.85em}
 .copts .opt{min-height:64px;align-items:center;font-family:var(--mono);font-size:16px}
 .cquiz .qhead .chip{background:var(--mint);color:var(--brand-dark)}
 @media (max-width:900px){
-  .cblocks{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;top:60px}
-  .cbk{padding:7px 8px;border-radius:12px}.cbk b{font-size:13px;line-height:1.2}.cbk small{display:none}
+  .cblocks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;top:60px}
+  .cbk{padding:8px 12px;border-radius:12px;min-width:0}.cbk b{font-size:14px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}.cbk small{display:none}
   .cblk,.ctc{scroll-margin-top:150px}
   .elcard{grid-template-columns:1fr}
   .elside{flex-direction:row;justify-content:center;gap:16px}
@@ -1189,7 +1189,7 @@ sup .frac{font-size:.85em}
   .eltile{width:120px;height:130px}.eltile b{font-size:48px}.bohr{width:120px}
 }
 .mobonly{display:none}
-@media (max-width:560px){.mobonly{display:inline}}
+@media (max-width:560px){.mobonly{display:inline}.cblocks{position:static;padding:4px 0 8px}.cblk,.ctc{scroll-margin-top:70px}}
 .elfacts .wide{grid-column:1/-1}
 .molcard{margin-top:14px}
 .moltile{--fh:#0f7a63;width:180px;height:auto;min-height:150px;padding:14px 10px;text-align:center}
@@ -1201,3 +1201,7 @@ sup .frac{font-size:.85em}
 @media (max-width:560px){.moltile{width:170px;height:auto;min-height:110px}.moltile b{font-size:30px}.moltile b.mlong{font-size:20px}.molsvg{width:130px}}
 
 .rowbox{font-family:var(--mono);padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow-x:auto;white-space:nowrap;letter-spacing:.04em}
+
+/* телефон и планшет: прокручивается #app, а не документ — адресная строка браузера не прыгает (см. app.js) */
+html.cscroll,html.cscroll body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.cscroll #app{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}

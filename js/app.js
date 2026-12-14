@@ -408,6 +408,16 @@
     });
     paint(h + '</div></main></div>');
   }
+  /* вход с чужого устройства для аккаунта с открытым доступом */
+  function pageDeviceBlocked() {
+    var lbl = ME.device_label ? ' (' + esc(ME.device_label) + ')' : '';
+    paint(authShell('<div class="card authcard" style="max-width:520px"><span class="label">' + __('Защита аккаунта') + '</span><h1 style="font-size:28px">🔒 ' + __('Другое устройство') + '</h1>' +
+      '<p class="muted" style="margin:10px 0 0">' + __('Этот аккаунт привязан к устройству, с которого вы входили впервые') + lbl + '. ' +
+      __('Аккаунт с открытым доступом работает только на нём — так его нельзя передать другим людям.') + '</p>' +
+      '<div class="notice info" style="margin:14px 0 0">📨 ' + __('Запрос на вход с этого устройства уже отправлен администратору. Если вы сменили телефон или браузер, сообщите ему об этом. Когда он разрешит это устройство, нажмите «Обновить» — старое устройство при этом перестанет работать.') + '</div>' +
+      '<p class="muted small" style="margin:10px 0 0">' + __('Мы храним только необратимый отпечаток (хэш) случайного ключа этого браузера и тип устройства — без IP-адреса, номера и данных телефона.') + '</p>' +
+      '<div class="row" style="margin-top:18px"><button class="btn" onclick="location.reload()">' + __('Обновить') + '</button><button class="btn ghost" data-act="logout">' + __('Выйти') + '</button></div></div>', { noLogin: true }));
+  }
   function pageSecSoon(id) {
     var x = window.SECTIONS.list.filter(function (s) { return s.id === id; })[0]; if (!x || x.locked) return go('#/sections');
     paint(shell('#/sections', '<a class="crumb link" href="#/sections">← ' + __('Все разделы') + '</a><span class="label">' + __('Раздел') + ' ' + x.id + '</span><h1>' + x.title + '</h1><p class="muted" style="margin-top:8px">' + x.text + '</p>' +
@@ -1858,19 +1868,29 @@
     var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
       '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 14px">' +
       __('Сейчас всем, кроме администратора, открыты только темы 1–5 общей химии. Остальные темы и разделы видны, но закрыты. Впишите почту человека и отметьте, что ему открыть. Человек должен быть уже зарегистрирован на сайте; после этого ему достаточно обновить страницу.') + '</p>' +
+      '<p class="notice info small" style="margin:0 0 14px">📱 ' + __('Ученик с открытым доступом может пользоваться сайтом только с одного устройства — того, с которого он вошёл первым (обычно при регистрации). Если он войдёт с другого устройства, здесь появится запрос: «Разрешить это устройство» — новое станет единственным, старое перестанет работать. «Сбросить устройство» — своим станет следующее устройство, с которого он войдёт.') + '</p>' +
       '<form data-form="access"><label class="field"><span>' + __('Почта') + '</span><input type="email" name="email" required placeholder="pochta@example.com"></label>' +
       '<div class="checks">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label' + (only ? ' class="muted"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : ' checked') + '> ' + x[0] + ' · ' + x[1] + (only ? ' — ' + __('пока только для администратора') : '') + '</label>'; }).join('') + '</div>' +
       '<button class="btn">' + __('Открыть доступ') + '</button></form><div id="msg" style="margin-top:12px"></div></div>' +
       '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>';
     paint(shell('#/admin/access', h));
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
-    API.accessList().then(function (rows) {
+    Promise.all([API.accessList(), API.deviceList().catch(function () { return []; })]).then(function (res) {
+      var rows = res[0], dev = {}; (res[1] || []).forEach(function (d) { dev[String(d.email).toLowerCase()] = d; });
       var el = document.getElementById('acclist'); if (!el) return;
-      el.innerHTML = rows.length ? rows.map(function (p) {
+      var pend = function (p) { var x = dev[String(p.email).toLowerCase()]; return p.role === 'student' && x && x.pending_at ? 1 : 0; };
+      rows = rows.slice().sort(function (a, b) { return pend(b) - pend(a); });
+      var np = rows.filter(pend).length;
+      el.innerHTML = (np ? '<div class="notice warn" style="margin:8px 0 4px">🔔 ' + __('Запросов на новое устройство:') + ' ' + np + '</div>' : '') + (rows.length ? rows.map(function (p) {
+        var d = p.role === 'student' ? dev[String(p.email).toLowerCase()] : null;
+        var devTxt = p.role !== 'student' ? '' : '<div class="muted small" style="margin-top:6px">📱 ' + (d ? __('Устройство:') + ' ' + esc(d.label || '?') + ' · ' + __('привязано') + ' ' + C.fmtDate(d.bound_at) : __('устройство ещё не привязано (привяжется при следующем входе)')) + '</div>';
+        if (d && d.pending_at) devTxt += '<div class="notice warn small" style="margin-top:8px">🔔 ' + __('Просит вход с нового устройства:') + ' <b>' + esc(d.pending_label || '?') + '</b> · ' + C.fmtDate(d.pending_at) +
+          '<div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" data-act="deviceApprove" data-email="' + esc(p.email) + '">' + __('Разрешить это устройство') + '</button><button class="btn sm ghost" data-act="deviceReject" data-email="' + esc(p.email) + '">' + __('Отклонить') + '</button></div></div>';
         var who = ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || p.email;
-        return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + '</span>'; }).join('') + '</div></div>' +
-          '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать доступ') + '</button></div>';
-      }).join('') : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>';
+        return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + '</span>'; }).join('') + '</div>' + devTxt + '</div>' +
+          '<div class="acts">' + (d ? '<button class="btn sm ghost" data-act="deviceReset" data-email="' + esc(p.email) + '">' + __('Сбросить устройство') + '</button>' : '') +
+          '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать доступ') + '</button></div></div>';
+      }).join('') : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>');
     }).catch(function (e) { var el = document.getElementById('acclist'); if (el) el.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
   }
   function activityCard(sid) {
@@ -2426,6 +2446,7 @@
       return pageRole();
     }
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
+    if (ME.device_blocked) return pageDeviceBlocked();
     var r = ME.role;
     document.body.classList.toggle('subj-hist', a === 'h' && canHist());
     themeColor(a === 'h' && canHist());
@@ -2639,6 +2660,9 @@
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
     removeFromGroup: function (el) { if (confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
     decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? __('Доступ подтверждён') : __('Доступ закрыт')); }).catch(fail); },
+    deviceApprove: function (el) { if (confirm(__('Разрешить новое устройство для ') + el.dataset.email + '? ' + __('Старое устройство сразу перестанет работать.'))) API.deviceApprove(el.dataset.email).then(function () { toast(__('Новое устройство разрешено')); route(); }).catch(fail); },
+    deviceReject: function (el) { API.deviceReject(el.dataset.email).then(function () { toast(__('Запрос отклонён')); route(); }).catch(fail); },
+    deviceReset: function (el) { if (confirm(__('Сбросить привязку к устройству у ') + el.dataset.email + '? ' + __('Следующее устройство, с которого человек войдёт, станет его устройством.'))) API.deviceReset(el.dataset.email).then(function () { toast(__('Устройство сброшено')); route(); }).catch(fail); },
     accessRevoke: function (el) { if (confirm(__('Убрать доступ к материалам у ') + el.dataset.email + '?')) API.accessRevoke(el.dataset.email).then(function () { toast(__('Доступ убран')); route(); }).catch(fail); },
     removeTeacher: function (el) { if (confirm(__('Убрать доступ учителя?'))) API.removeTeacher(el.dataset.email).then(refresh).catch(fail); }
   };
@@ -2811,6 +2835,42 @@
     if (ph) phoneRender();
     dmPoll();
   });
+
+  /* ---------- телефон: прокрутка внутри #app ----------
+     Если прокручивается сам документ, мобильный Chrome то прячет, то показывает адресную строку,
+     и верх экрана «прыгает». На экранах до 900px прокручиваем контейнер #app — строка браузера стоит на месте.
+     Остальной код по-прежнему пользуется window.scrollY / scrollTo / событием scroll — они перенаправлены сюда. */
+  (function () {
+    var mq = window.matchMedia ? window.matchMedia('(max-width:900px)') : null, el = document.getElementById('app'), on = false;
+    var nativeTo = window.scrollTo.bind(window), nativeBy = window.scrollBy.bind(window);
+    var desc = Object.getOwnPropertyDescriptor(window, 'scrollY') || Object.getOwnPropertyDescriptor(Window.prototype, 'scrollY');
+    var fwd = function () { window.dispatchEvent(new Event('scroll')); };
+    function apply() {
+      var want = !!(mq && mq.matches && el);
+      if (want === on) return;
+      var y = on ? el.scrollTop : (window.scrollY || 0);
+      on = want;
+      document.documentElement.classList.toggle('cscroll', on);
+      try {
+        if (on) {
+          el.addEventListener('scroll', fwd, { passive: true });
+          window.scrollTo = function (a, b) { if (a && typeof a === 'object') el.scrollTo(a); else el.scrollTo(a || 0, b || 0); };
+          window.scrollBy = function (a, b) { if (a && typeof a === 'object') el.scrollBy(a); else el.scrollBy(a || 0, b || 0); };
+          Object.defineProperty(window, 'scrollY', { configurable: true, get: function () { return el.scrollTop; } });
+          Object.defineProperty(window, 'pageYOffset', { configurable: true, get: function () { return el.scrollTop; } });
+          el.scrollTop = y;
+        } else {
+          el.removeEventListener('scroll', fwd);
+          window.scrollTo = nativeTo; window.scrollBy = nativeBy;
+          delete window.scrollY; delete window.pageYOffset;
+          if (desc && !('scrollY' in window)) Object.defineProperty(window, 'scrollY', desc);
+          nativeTo(0, y);
+        }
+      } catch (e) {}
+    }
+    apply();
+    if (mq) { if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply); }
+  })();
 
   /* ---------- запуск ---------- */
   var inited = false;

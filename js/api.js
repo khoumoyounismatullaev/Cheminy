@@ -20,9 +20,50 @@
     if (/CHEM_NOUSER|не найден/i.test(m)) return __('Пользователь с такой почтой не найден. Попросите его сначала зарегистрироваться на сайте.');
     if (/CHEM_ADMIN/.test(m)) return __('Это может делать только администратор.');
     if (/Failed to fetch|NetworkError|network/i.test(m)) return __('Нет связи с сервером. Проверьте интернет.');
+    if (/topic_ok|violates check constraint/i.test(m)) return __('База сайта ещё не готова для этого раздела: администратору нужно один раз запустить обновление базы (supabase/organic.sql).');
+    if (/CHEM_NOREQ/.test(m)) return __('У этого ученика нет запроса на новое устройство: пусть сначала войдёт с него.');
+    if (/CHEM_DEVICE/.test(m)) return __('Этот аккаунт привязан к другому устройству. Сохранить результат с этого устройства нельзя.');
+    if (/Доступ к теме/.test(m)) return __('Доступ к этой теме закрыт.');
     return m || __('Что-то пошло не так. Попробуйте ещё раз.');
   }
   API.niceError = niceError;
+
+  /* ---------- привязка аккаунта с доступом к одному устройству ----------
+     Конфиденциальность: в браузере хранится только случайный ключ (не связан с телефоном, номером, IP);
+     на сервер уходит лишь его SHA-256 и грубая подпись «Android · Chrome». Ни IP, ни модели, ни отпечатка браузера. */
+  var DEV_KEY = 'cheminy_dev';
+  function devToken() {
+    var t = null; try { t = localStorage.getItem(DEV_KEY); } catch (e) {}
+    if (!t || !/^[0-9a-f]{32,64}$/.test(t)) {
+      var a = new Uint8Array(24);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+      t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      try { localStorage.setItem(DEV_KEY, t); } catch (e) {}
+    }
+    return t;
+  }
+  function devHash() {
+    var t = devToken();
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve(t);
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('cheminy-device:' + t)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    }, function () { return t; });
+  }
+  function devLabel() {
+    var u = navigator.userAgent || '';
+    var os = /Android/.test(u) ? 'Android' : /iPhone|iPad|iPod/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac OS X|Macintosh/.test(u) ? 'Mac' : /Linux|CrOS/.test(u) ? 'Linux' : '?';
+    var br = /YaBrowser/.test(u) ? 'Яндекс' : /Edg\//.test(u) ? 'Edge' : /OPR\/|Opera/.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : '?';
+    return os + ' · ' + br;
+  }
+  API.devLabel = devLabel;
+  /* правило одно для демо и базы: админ и учитель — без привязки; ученик привязывается при первом входе;
+     закрываем вход с чужого устройства, только если ему открыт доступ к материалам */
+  function devDecide(p, bound, hash) {
+    if (!p || p.role !== 'student') return { st: 'ok' };
+    if (!bound) return { st: 'bind' };
+    if (bound.device_hash === hash) return { st: 'ok' };
+    return (p.chem_access || []).length ? { st: 'blocked', label: bound.label } : { st: 'ok' };
+  }
 
   /* ====================== ДЕМО ====================== */
   function demoApi() {
@@ -203,6 +244,11 @@
     A.loadAll = function () {
       var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [], changes: [] };
       if (!m) return ok(out);
+      if (!db.devices) db.devices = {};
+      var dv = devDecide(m, db.devices[m.id], devToken());
+      if (dv.st === 'bind') { db.devices[m.id] = { device_hash: devToken(), label: devLabel(), bound_at: new Date().toISOString(), last_seen: new Date().toISOString() }; save(); }
+      else if (dv.st === 'ok' && db.devices[m.id] && db.devices[m.id].device_hash === devToken()) db.devices[m.id].last_seen = new Date().toISOString();
+      if (dv.st === 'blocked') { var bd = db.devices[m.id]; if (bd.pending_hash !== devToken()) { bd.pending_hash = devToken(); bd.pending_label = devLabel(); bd.pending_at = new Date().toISOString(); save(); } out.me = JSON.parse(JSON.stringify(m)); out.me.device_blocked = true; out.me.device_label = dv.label; return ok(out); }
       out.changes = m.role === 'admin' ? db.changes : db.changes.filter(function (c) { return c.user_id === m.id; });
       out.feedback = m.role === 'admin' ? db.feedback : db.feedback.filter(function (f) { return f.user_id === m.id || f.proposal; });
       out.votes = db.votes;
@@ -641,6 +687,27 @@
       var p = db.profiles.filter(function (x) { return x.email === email; })[0]; if (!p) return fail('CHEM_NOUSER');
       p.chem_access = accSecs((p.chem_access || []).concat(secs)); save(); return ok();
     };
+    A.deviceList = function () {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      var dv = db.devices || {};
+      return ok(db.profiles.filter(function (p) { return dv[p.id]; }).map(function (p) { var d = dv[p.id]; return { email: p.email, label: d.label, bound_at: d.bound_at, last_seen: d.last_seen, pending_label: d.pending_hash ? d.pending_label : null, pending_at: d.pending_hash ? d.pending_at : null }; }));
+    };
+    function devOf(db, email) { var p = db.profiles.filter(function (x) { return x.email === String(email || '').trim().toLowerCase(); })[0]; return p && db.devices && db.devices[p.id]; }
+    A.deviceApprove = function (email) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      var d = devOf(db, email); if (!d || !d.pending_hash) return fail('CHEM_NOREQ');
+      d.device_hash = d.pending_hash; d.label = d.pending_label; d.bound_at = d.last_seen = new Date().toISOString(); d.pending_hash = d.pending_label = d.pending_at = null; save(); return ok();
+    };
+    A.deviceReject = function (email) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      var d = devOf(db, email); if (d) { d.pending_hash = d.pending_label = d.pending_at = null; save(); } return ok();
+    };
+    A.deviceReset = function (email) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      email = String(email || '').trim().toLowerCase();
+      var p = db.profiles.filter(function (x) { return x.email === email; })[0]; if (!p) return fail('CHEM_NOUSER');
+      if (db.devices) delete db.devices[p.id]; save(); return ok();
+    };
     A.accessRevoke = function (email, secs) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       email = String(email || '').trim().toLowerCase(); secs = secs && secs.length ? accSecs(secs) : ['A', 'B', 'C', 'E'];
@@ -672,8 +739,12 @@
     function chk(r) { if (r.error) throw r.error; return r.data; }
     function authCallbackUrl() { return location.origin + location.pathname; }
 
+    var devH = '', devSt = null;
     A.init = function () {
       return loadLib().then(function () {
+        return devHash();
+      }).then(function (h) {
+        devH = h;
         sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
         sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY' && API.onRecovery) API.onRecovery(); });
       });
@@ -686,7 +757,12 @@
         return sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle().then(function (q) {
           if (q.error || !q.data) return null;
           sb.rpc('touch_seen').then(function () {});
-          return q.data;
+          var p = q.data;
+          if (devSt && devSt.uid === p.id) return devApply(p, devSt.res);
+          /* проверка устройства один раз за загрузку страницы; если функции в базе ещё нет — не мешаем входу */
+          return sb.rpc('device_check', { p_hash: devH, p_label: devLabel() }).then(function (r) {
+            var res = r.error ? 'ok' : String(r.data || 'ok'); devSt = { uid: p.id, res: res }; return devApply(p, res);
+          }, function () { return p; });
         });
       });
     };
@@ -875,6 +951,11 @@
       return sb.rpc('request_child', { p_code: code }).then(function (r) { if (chk(r) !== 'ok') throw new Error(__('Код ребёнка не найден.')); });
     };
     A.addTeacher = function (email, all, gids) { return sb.rpc('add_teacher', { p_email: email, p_all: !!all, p_groups: gids }).then(function (r) { chk(r); }); };
+    function devApply(p, res) { if (/^blocked/.test(res)) { p.device_blocked = true; p.device_label = res.replace(/^blocked:?/, ''); } return p; }
+    A.deviceList = function () { return sb.rpc('device_list').then(function (r) { return chk(r) || []; }); };
+    A.deviceApprove = function (email) { return sb.rpc('device_approve', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
+    A.deviceReject = function (email) { return sb.rpc('device_reject', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
+    A.deviceReset = function (email) { return sb.rpc('device_reset', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
     A.accessList = function () { return sb.rpc('chem_access_list').then(function (r) { return chk(r) || []; }); };
     A.accessGrant = function (email, secs) { return sb.rpc('chem_grant', { p_email: String(email || '').trim(), p_secs: (secs || []).join('') }).then(function (r) { return chk(r); }); };
     A.accessRevoke = function (email, secs) { return sb.rpc('chem_revoke', { p_email: String(email || '').trim(), p_secs: secs && secs.length ? secs.join('') : 'ABCE' }).then(function (r) { return chk(r); }); };
