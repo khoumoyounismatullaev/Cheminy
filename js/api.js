@@ -22,6 +22,8 @@
     if (/Failed to fetch|NetworkError|network/i.test(m)) return __('Нет связи с сервером. Проверьте интернет.');
     if (/Could not find the function|schema cache/i.test(m)) return __('База сайта ещё не обновлена: администратору нужно один раз запустить в Supabase файл supabase/setup_access.sql.');
     if (/topic_ok|violates check constraint/i.test(m)) return __('База сайта ещё не готова для этого раздела: администратору нужно один раз запустить обновление базы (supabase/setup_access.sql).');
+    if (/PASS_DENY/.test(m)) return __('Менять пароль можно только ученикам своих групп.');
+    if (/PASS_SHORT/.test(m)) return __('Пароль должен быть не короче 8 символов.');
     if (/CHEM_NOREQ/.test(m)) return __('У этого ученика нет запроса на новое устройство: пусть сначала войдёт с него.');
     if (/CHEM_DEVICE/.test(m)) return __('Этот аккаунт привязан к другому устройству. Сохранить результат с этого устройства нельзя.');
     if (/Доступ к теме/.test(m)) return __('Доступ к этой теме закрыт.');
@@ -688,6 +690,12 @@
       var p = db.profiles.filter(function (x) { return x.email === email; })[0]; if (!p) return fail('CHEM_NOUSER');
       p.chem_access = accSecs((p.chem_access || []).concat(secs)); save(); return ok();
     };
+    A.staffSetPassword = function (sid, pw) {
+      var db = load(), m = me(db); if (!m || (m.role !== 'admin' && m.role !== 'teacher')) return fail(__('Только администратор или учитель.'));
+      var s = db.profiles.filter(function (x) { return x.id === sid && x.role === 'student'; })[0]; if (!s) return fail(__('Ученик не найден.'));
+      if (String(pw || '').length < 8) return fail(__('Пароль должен быть не короче 8 символов.'));
+      return ok();
+    };
     A.deviceList = function () {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       var dv = db.devices || {};
@@ -954,6 +962,7 @@
     A.addTeacher = function (email, all, gids) { return sb.rpc('add_teacher', { p_email: email, p_all: !!all, p_groups: gids }).then(function (r) { chk(r); }); };
     function devApply(p, res) { if (/^blocked/.test(res)) { p.device_blocked = true; p.device_label = res.replace(/^blocked:?/, ''); } return p; }
     A.deviceList = function () { return sb.rpc('device_list').then(function (r) { return chk(r) || []; }); };
+    A.staffSetPassword = function (sid, pw) { return sb.rpc('staff_set_password', { p_user: sid, p_pass: String(pw || '') }).then(function (r) { return chk(r); }); };
     A.deviceApprove = function (email) { return sb.rpc('device_approve', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
     A.deviceReject = function (email) { return sb.rpc('device_reject', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
     A.deviceReset = function (email) { return sb.rpc('device_reset', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };

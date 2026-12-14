@@ -561,6 +561,8 @@
   var SECS = mkSecs();
   /* автоотметка «прочитано»: пролистать до конца, провести на странице время, ответить на 2 контрольных вопроса */
   var rd = null, rdTimer = null, READ_SECS = 45;
+  function localGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function localSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function pickQs(t) { var idx = t.test.map(function (_, i) { return i; }).sort(function () { return Math.random() - 0.5; }); return idx.slice(0, Math.min(2, idx.length)); }
   function readState() { return rd ? { scroll: rd.scrolled, time: rd.secs >= READ_SECS, ctl: rd.qs.every(function (_, k) { return rd.ok[k]; }) } : null; }
@@ -727,9 +729,9 @@
   function topicOf(tid) { if (isCT(tid)) { var ct0 = cById(tid); return ct0 ? { id: tid, n: ct0.n, num: ct0.n, title: ct0.title } : null; } if (isHT(tid)) { var o = hOf(tid), ht = hTopic(o.g, o.n); var ct = H.contents[o.g] && H.contents[o.g][o.n - 1]; return ht || ct ? { id: tid, n: o.n, g: o.g, title: __(ht ? ht.title : ct) } : null; } return T.filter(function (x) { return x.id === tid; })[0]; }
   function attemptsOf(uid, tid) { return D.results.filter(function (r) { return r.user_id === uid && (!tid || r.topic_id === tid); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); }
   function attemptRows(list, showTopic) {
-    return '<div class="tblwrap"><table class="tbl"><thead><tr>' + (showTopic ? __('<th>Тема</th>') : '') + __('<th>Начало</th><th>Время</th><th>Баллы</th><th>Результат</th><th></th></tr></thead><tbody>') + list.map(function (r) {
+    return '<div class="tblwrap"><table class="tbl' + (showTopic ? ' stack' : '') + '"><thead><tr>' + (showTopic ? __('<th>Тема</th>') : '') + __('<th>Начало</th><th>Время</th><th>Баллы</th><th>Результат</th><th></th></tr></thead><tbody>') + list.map(function (r) {
       var t = topicOf(r.topic_id);
-      return '<tr>' + (showTopic ? '<td>' + (isHT(r.topic_id) ? __('История') + ' · ' : '') + tNum(r.topic_id) + '. ' + esc(t ? t.title : '') + '</td>' : '') + '<td>' + (r.started_at ? C.fmtDate(r.started_at) : C.fmtDate(r.created_at)) + '</td><td>' + (r.duration_sec != null ? TS.fmtDur(r.duration_sec) : '—') + '</td><td>' + r.score + __(' из ') + r.total + '</td><td>' + pctChip(r.score, r.total) + '</td><td><a class="btn sm ghost" href="' + resUrl(r.id, r.topic_id) + __('">Разбор</a></td></tr>');
+      return '<tr>' + (showTopic ? '<td class="sttl">' + (isHT(r.topic_id) ? __('История') + ' · ' : isCT(r.topic_id) ? secOf(r.topic_id) + ' · ' : '') + tNum(r.topic_id) + '. ' + esc(t ? t.title : '') + '</td>' : '') + '<td data-l="' + __('Начало') + '">' + (r.started_at ? C.fmtDate(r.started_at) : C.fmtDate(r.created_at)) + '</td><td data-l="' + __('Время') + '">' + (r.duration_sec != null ? TS.fmtDur(r.duration_sec) : '—') + '</td><td data-l="' + __('Баллы') + '">' + r.score + __(' из ') + r.total + '</td><td data-l="' + __('Результат') + '">' + pctChip(r.score, r.total) + '</td><td><a class="btn sm ghost" href="' + resUrl(r.id, r.topic_id) + __('">Разбор</a></td></tr>');
     }).join('') + '</tbody></table></div>';
   }
 
@@ -1896,17 +1898,70 @@
   }
   function activityCard(sid) {
     var s = pById(sid), pr = prog(sid);
-    var h = __('<div class="card"><h3>Активность: ') + esc(nm(s)) + '</h3><p class="muted small" style="margin:4px 0 12px">' + esc(s.email) + __(' · последний вход: ') + C.ago(s.last_seen).text + __('</p><div class="tblwrap"><table class="tbl"><thead><tr><th>Тема</th><th>Открыл</th><th>Прочитал</th><th>Лучший тест</th><th>Попыток</th></tr></thead><tbody>') + T.map(function (t) {
-      var r = pr.rs.filter(function (x) { return x.topic_id === t.id; })[0], b = pr.best[t.id];
-      return '<tr><td>' + t.num + '. ' + t.title + '</td><td>' + (r ? C.fmtDate(r.opened_at) : '—') + '</td><td>' + (r && r.read_at ? C.fmtDate(r.read_at) : '—') + '</td><td>' + (b ? pctChip(b.score, b.total) + ' <span class="muted small">' + b.score + __(' из ') + b.total + '</span>' : '—') + '</td><td>' + (pr.att[t.id] || 0) + '</td></tr>';
-    }).join('') + '</tbody></table></div>';
-    if (pr.res.length) h += __('<h3 style="margin-top:18px">Тесты: подробный разбор</h3><div style="margin-top:8px">') + attemptRows(pr.res, true) + '</div>';
-    return h + '</div>';
+    var reads = D.reads.filter(function (r) { return r.user_id === sid; }), res = D.results.filter(function (r) { return r.user_id === sid; });
+    var allRes = res.filter(function (r) { return !isHT(r.topic_id); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+    function stat(tid) {
+      var r = reads.filter(function (x) { return x.topic_id === tid; })[0], rr = res.filter(function (x) { return x.topic_id === tid; }), best = null;
+      rr.forEach(function (x) { if (!best || pct(x.score, x.total) > pct(best.score, best.total)) best = x; });
+      return { r: r, best: best, n: rr.length, any: !!(r || rr.length) };
+    }
+    function row(label, st) {
+      return '<tr><td data-l="">' + label + '</td><td data-l="' + esc(__('Открыл')) + '">' + (st.r && st.r.opened_at ? C.fmtDate(st.r.opened_at) : '—') + '</td><td data-l="' + esc(__('Прочитал')) + '">' + (st.r && st.r.read_at ? C.fmtDate(st.r.read_at) : '—') + '</td><td data-l="' + esc(__('Лучший тест')) + '">' + (st.best ? pctChip(st.best.score, st.best.total) + ' <span class="muted small">' + st.best.score + __(' из ') + st.best.total + '</span>' : '—') + '</td><td data-l="' + esc(__('Попыток')) + '">' + st.n + '</td></tr>';
+    }
+    function table(rows) { return '<div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Тема') + '</th><th>' + __('Открыл') + '</th><th>' + __('Прочитал') + '</th><th>' + __('Лучший тест') + '</th><th>' + __('Попыток') + '</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'; }
+    /* разделы химии: A — общие темы, C — неорганика (201+), B — органика (301+) */
+    var cl = function (g, base) { return g && g.topics ? g.topics.map(function (t) { return { tid: base + t.n, label: t.n + '. ' + esc(t.title) }; }) : []; };
+    var secs = [
+      { k: 'A', name: __('Общая химия'), list: T.map(function (t) { return { tid: t.id, label: t.num + '. ' + t.title }; }) },
+      { k: 'B', name: __('Органическая химия'), list: cl(window.ORG, 300) },
+      { k: 'C', name: __('Неорганическая химия'), list: cl(window.INORG, 200) },
+      { k: 'D', name: __('скоро'), list: [] },
+      { k: 'E', name: __('Академическая химия'), list: [] }
+    ];
+    var tot = { o: 0, r: 0, t: 0 };
+    reads.forEach(function (r) { if (!isHT(r.topic_id)) { tot.o++; if (r.read_at) tot.r++; } });
+    tot.t = allRes.length;
+    var openAct = localGet('cheminy_act_open') === '1';
+    var h = '<details class="card actcard" data-act-card' + (openAct ? ' open' : '') + '><summary><span class="actsum"><b>' + __('Активность: ') + esc(nm(s)) + '</b><span class="muted small">' +
+      __('открыто тем: ') + tot.o + ' · ' + __('прочитано: ') + tot.r + ' · ' + __('тестов: ') + tot.t + ' · ' + __('последний вход: ') + C.ago(s.last_seen).text + '</span></span><span class="actbtn">' + __('Показать') + '</span></summary>' +
+      '<p class="muted small" style="margin:10px 0 0">' + esc(s.email) + '</p>';
+    var cur = localGet('cheminy_act_sec') || 'A'; if (!secs.some(function (x) { return x.k === cur; })) cur = 'A';
+    h += '<div class="acttabs" role="tablist">' + secs.map(function (sc) {
+      return '<button type="button" role="tab" class="acttab' + (sc.k === cur ? ' on' : '') + '" data-act="actTab" data-sec="' + sc.k + '" title="' + esc(sc.name) + '"><b>' + sc.k + '</b><span>' + sc.name + '</span></button>';
+    }).join('') + '</div>';
+    secs.forEach(function (sc) {
+      var sts = sc.list.map(function (x) { var st = stat(x.tid); st.label = x.label; return st; });
+      var touched = sts.filter(function (x) { return x.any; }), nRead = sts.filter(function (x) { return x.r && x.r.read_at; }).length, nTest = sts.filter(function (x) { return x.n; }).length;
+      h += '<div class="actsec" data-sec="' + sc.k + '"' + (sc.k === cur ? '' : ' hidden') + '><h4>' + __('Раздел') + ' ' + sc.k + ' · ' + sc.name + '</h4>' + (!sts.length ? '' : '<p class="muted small" style="margin:2px 0 8px">' +
+        __('Открыто тем: ') + touched.length + __(' из ') + sts.length + ' · ' + __('прочитано: ') + nRead + ' · ' + __('с тестом: ') + nTest + '</p>') +
+        (!sts.length ? '<p class="muted small" style="margin:0">' + __('В этом разделе пока нет тем.') + '</p>' :
+          (touched.length ? table(touched.map(function (x) { return row(x.label, x); })) : '<p class="muted small" style="margin:0">' + __('Пока ни одной темы не открыто.') + '</p>') +
+          '<details class="actall"><summary>' + __('Показать все темы раздела') + ' (' + sts.length + ')</summary>' + table(sts.map(function (x) { return row(x.label, x); })) + '</details>') +
+        (function () { var rs = allRes.filter(function (r) { return (isCT(r.topic_id) ? secOf(r.topic_id) : 'A') === sc.k; });
+          return rs.length ? '<h4 style="margin-top:16px">' + __('Тесты раздела ') + sc.k + ': ' + __('подробный разбор') + '</h4><div style="margin-top:6px">' + attemptRows(rs, true) + '</div>' : ''; })() + '</div>';
+    });
+    return h + '</details>';
+  }
+  /* карточка ученика для администратора и учителя: телефон, почта, новый пароль */
+  function studentInfoCard(s) {
+    var ps = phoneState(s);
+    var phone = ps === 'ok' ? esc(phoneFmt(s.phone)) + ' <span class="chip ok">' + __('подтверждён') + '</span>'
+      : ps === 'manual' && s.phone_pending ? esc(phoneFmt(s.phone_pending)) + ' <span class="chip warn">' + __('ждёт подтверждения') + '</span>'
+      : s.phone ? esc(phoneFmt(s.phone)) + ' <span class="chip warn">' + __('не подтверждён') + '</span>' : '<span class="muted">' + __('не указан') + '</span>';
+    var tel = (ps === 'ok' ? s.phone : s.phone_pending || s.phone || '').replace(/[^\d+]/g, '');
+    return '<div class="card"><h3>' + __('Данные ученика') + '</h3>' +
+      '<div class="listrow"><span class="muted">' + __('Телефон') + '</span><b>' + phone + (tel ? ' <a class="btn sm ghost" href="tel:' + esc(tel) + '">' + __('Позвонить') + '</a>' : '') + '</b></div>' +
+      '<div class="listrow"><span class="muted">' + __('Почта (логин)') + '</span><b>' + esc(s.email) + '</b></div>' +
+      '<div class="listrow"><span class="muted">' + __('Пароль') + '</span><span><button class="btn sm" data-act="staffPass" data-id="' + s.id + '">' + __('Задать новый пароль') + '</button></span></div>' +
+      '<p class="muted small" style="margin:8px 0 0">' + __('Старый пароль увидеть нельзя ни вам, ни нам: сайт хранит его только в зашифрованном виде. Если ученик забыл пароль — задайте новый и передайте ему; потом он сможет сменить его в профиле.') + '</p>' +
+      '<div id="passres"></div></div>';
   }
   function pageViewStudent(sid) {
     var s = pById(sid); if (!s) return go('#/admin');
     var banner = __('<div class="banner"><span>Просмотр кабинета ученика: ') + esc(nm(s)) + __('. Только чтение.</span><span class="acts" style="display:flex;gap:8px">') + (ME.role === 'admin' && s.group_id ? '<button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + __('">Убрать из группы</button>') : '') + (s.history_access ? '<a class="btn sm ghost" href="#/h/student/' + s.id + '">' + __('История') + '</a>' : '') + __('<a class="btn sm" href="#/admin">Закрыть</a></span></div>');
-    paint(shell('#/admin', activityCard(sid) + '<div style="height:22px"></div>' + (s.group_id ? studentDash(sid, true) : pendingViewNote(s)), banner));
+    paint(shell('#/admin', studentInfoCard(s) + '<div style="height:16px"></div>' + activityCard(sid) + '<div style="height:22px"></div>' + (s.group_id ? studentDash(sid, true) : pendingViewNote(s)), banner));
+    var dc = document.querySelector('[data-act-card]'); if (dc) dc.addEventListener('toggle', function () { localSet('cheminy_act_open', dc.open ? '1' : '0'); var b = dc.querySelector('.actbtn'); if (b) b.textContent = dc.open ? __('Скрыть') : __('Показать'); });
+    if (dc && dc.open) { var bb = dc.querySelector('.actbtn'); if (bb) bb.textContent = __('Скрыть'); }
   }
   function pendingViewNote(s) { return __('<div class="card flat">Ученик пока без группы и видит общий раздел «') + esc(GENERAL.title) + __('». Код для родителя: <b class="mono">') + esc(s.parent_code || '') + '</b></div>'; }
   function pageViewParent(pid) {
@@ -2661,6 +2716,22 @@
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
     removeFromGroup: function (el) { if (confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
     decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? __('Доступ подтверждён') : __('Доступ закрыт')); }).catch(fail); },
+    actTab: function (el) {
+      var k = el.dataset.sec, card = el.closest('.actcard'); localSet('cheminy_act_sec', k);
+      card.querySelectorAll('.acttab').forEach(function (b) { b.classList.toggle('on', b.dataset.sec === k); });
+      card.querySelectorAll('.actsec').forEach(function (d) { d.hidden = d.dataset.sec !== k; });
+    },
+    staffPass: function (el) {
+      var sid = el.dataset.id, s = pById(sid), al = 'abcdefghjkmnpqrstuvwxyz23456789', sug = '';
+      for (var i = 0; i < 8; i++) sug += al.charAt(Math.floor(Math.random() * al.length));
+      var pw = prompt(__('Новый пароль для ') + nm(s) + __(' (минимум 8 символов). Можно оставить предложенный:'), sug);
+      if (pw == null) return; pw = String(pw).trim();
+      if (pw.length < 8) return toast(__('Пароль должен быть не короче 8 символов.'));
+      API.staffSetPassword(sid, pw).then(function () {
+        var box = document.getElementById('passres');
+        if (box) box.innerHTML = '<div class="notice ok" style="margin-top:12px">' + __('Новый пароль для') + ' <b>' + esc(s.email) + '</b>: <code style="font-size:18px;user-select:all">' + esc(pw) + '</code><br><span class="small">' + __('Запишите и передайте ученику — после обновления страницы он больше не покажется.') + '</span></div>';
+      }).catch(fail);
+    },
     deviceApprove: function (el) { if (confirm(__('Разрешить новое устройство для ') + el.dataset.email + '? ' + __('Старое устройство сразу перестанет работать.'))) API.deviceApprove(el.dataset.email).then(function () { toast(__('Новое устройство разрешено')); route(); }).catch(fail); },
     deviceReject: function (el) { API.deviceReject(el.dataset.email).then(function () { toast(__('Запрос отклонён')); route(); }).catch(fail); },
     deviceReset: function (el) { if (confirm(__('Сбросить привязку к устройству у ') + el.dataset.email + '? ' + __('Следующее устройство, с которого человек войдёт, станет его устройством.'))) API.deviceReset(el.dataset.email).then(function () { toast(__('Устройство сброшено')); route(); }).catch(fail); },

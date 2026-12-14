@@ -1207,3 +1207,26 @@ html.cscroll,html.cscroll body{height:100%;overflow:hidden;overscroll-behavior:n
 html.cscroll #app{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
 
 .chipx{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;line-height:1;padding:0 2px 0 4px;margin-left:2px;cursor:pointer;opacity:.7}.chipx:hover{opacity:1}
+
+/* активность ученика: разделы и компактные строки на телефоне */
+.actsec{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.actsec:first-of-type{border-top:0;padding-top:0}
+.actsec h4{margin:0;font-size:16px}
+.actall{margin-top:8px}.actall summary{cursor:pointer;color:var(--brand-dark);font-weight:600;font-size:14px;padding:6px 0}
+@media (max-width:640px){
+  .tbl.stack{min-width:0;font-size:14px}.tbl.stack thead{display:none}
+  .tbl.stack tr{display:block;padding:10px 4px;border-bottom:1px solid var(--line)}.tbl.stack tr:last-child{border-bottom:0}
+  .tbl.stack td{display:flex;justify-content:space-between;gap:12px;padding:2px 6px;border:0}
+  .tbl.stack td:first-child{display:block;font-weight:700;padding-bottom:4px}
+  .tbl.stack td[data-l]:not(:first-child)::before{content:attr(data-l);color:var(--muted);font-size:13px}
+}
+
+.actcard>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer}
+.actcard>summary::-webkit-details-marker{display:none}
+.actsum{display:flex;flex-direction:column;gap:2px;min-width:0}.actsum b{font-size:18px}
+.actbtn{flex:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;background:var(--surface)}
+
+.acttabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 4px}
+.acttab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;color:inherit;font:inherit;min-width:0}
+.acttab b{font-size:18px}.acttab span{font-size:11px;color:var(--muted);line-height:1.2;text-align:center;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.acttab.on{background:var(--brand);border-color:transparent;color:var(--brand-ink)}.acttab.on span{color:inherit;opacity:.85}
+.actsec[hidden]{display:none}
