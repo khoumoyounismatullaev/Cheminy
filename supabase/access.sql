@@ -1,3 +1,4 @@
+-- ВНИМАНИЕ: проще запустить один файл supabase/setup_access.sql — в нём этот файл и остальные нужные части в правильном порядке.
 -- Доступ к материалам химии (будущие платные разделы).
 -- Запустить один раз в Supabase → SQL Editor (после остальных файлов, в том числе history.sql).
 --
@@ -41,16 +42,16 @@ $$;
 
 create or replace function public.chem_secs(p_secs text) returns text[]
 language sql immutable as $$
-  select coalesce(array_agg(distinct x order by x), '{}') from regexp_split_to_table(upper(coalesce(p_secs, '')), '') x where x in ('A', 'B', 'C', 'E');
+  select coalesce(array_agg(distinct x order by x), '{}') from regexp_split_to_table(upper(coalesce(p_secs, '')), '') x where x in ('A', 'B', 'C', 'D', 'E');
 $$;
 
 -- 3. команды
-create or replace function public.chem_grant(p_email text, p_secs text default 'ABCE')
+create or replace function public.chem_grant(p_email text, p_secs text default 'ABCDE')
 returns text language plpgsql security definer set search_path = public as $$
 declare n int; s text[] := public.chem_secs(p_secs);
 begin
   if not public.chem_can_manage() then raise exception 'CHEM_ADMIN: только администратор'; end if;
-  if cardinality(s) = 0 then raise exception 'Укажите разделы: A, B, C или E'; end if;
+  if cardinality(s) = 0 then raise exception 'Укажите разделы: A, B, C, D или E'; end if;
   perform set_config('cheminy.acc_ok', '1', true);
   update public.profiles
      set chem_access = (select array_agg(distinct y order by y) from unnest(chem_access || s) y)
@@ -60,7 +61,7 @@ begin
   return 'Доступ открыт: ' || trim(p_email) || ' — ' || array_to_string(s, ', ');
 end $$;
 
-create or replace function public.chem_revoke(p_email text, p_secs text default 'ABCE')
+create or replace function public.chem_revoke(p_email text, p_secs text default 'ABCDE')
 returns text language plpgsql security definer set search_path = public as $$
 declare n int; s text[] := public.chem_secs(p_secs);
 begin

@@ -20,7 +20,8 @@
     if (/CHEM_NOUSER|не найден/i.test(m)) return __('Пользователь с такой почтой не найден. Попросите его сначала зарегистрироваться на сайте.');
     if (/CHEM_ADMIN/.test(m)) return __('Это может делать только администратор.');
     if (/Failed to fetch|NetworkError|network/i.test(m)) return __('Нет связи с сервером. Проверьте интернет.');
-    if (/topic_ok|violates check constraint/i.test(m)) return __('База сайта ещё не готова для этого раздела: администратору нужно один раз запустить обновление базы (supabase/organic.sql).');
+    if (/Could not find the function|schema cache/i.test(m)) return __('База сайта ещё не обновлена: администратору нужно один раз запустить в Supabase файл supabase/setup_access.sql.');
+    if (/topic_ok|violates check constraint/i.test(m)) return __('База сайта ещё не готова для этого раздела: администратору нужно один раз запустить обновление базы (supabase/setup_access.sql).');
     if (/CHEM_NOREQ/.test(m)) return __('У этого ученика нет запроса на новое устройство: пусть сначала войдёт с него.');
     if (/CHEM_DEVICE/.test(m)) return __('Этот аккаунт привязан к другому устройству. Сохранить результат с этого устройства нельзя.');
     if (/Доступ к теме/.test(m)) return __('Доступ к этой теме закрыт.');
@@ -675,7 +676,7 @@
       save(); return ok();
     };
     /* доступ к материалам (темы 6+ раздела A, разделы B, C, E) */
-    function accSecs(secs) { return (secs || []).filter(function (x, i, a) { return 'ABCE'.indexOf(x) >= 0 && a.indexOf(x) === i; }).sort(); }
+    function accSecs(secs) { return (secs || []).filter(function (x, i, a) { return 'ABCDE'.indexOf(x) >= 0 && a.indexOf(x) === i; }).sort(); }
     A.accessList = function () {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       return ok(db.profiles.filter(function (p) { return (p.chem_access || []).length; }).sort(function (a, b) { return a.email < b.email ? -1 : 1; })
@@ -710,7 +711,7 @@
     };
     A.accessRevoke = function (email, secs) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
-      email = String(email || '').trim().toLowerCase(); secs = secs && secs.length ? accSecs(secs) : ['A', 'B', 'C', 'E'];
+      email = String(email || '').trim().toLowerCase(); secs = secs && secs.length ? accSecs(secs) : ['A', 'B', 'C', 'D', 'E'];
       var p = db.profiles.filter(function (x) { return x.email === email; })[0]; if (!p) return fail('CHEM_NOUSER');
       p.chem_access = (p.chem_access || []).filter(function (x) { return secs.indexOf(x) < 0; }); save(); return ok();
     };
@@ -958,7 +959,7 @@
     A.deviceReset = function (email) { return sb.rpc('device_reset', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
     A.accessList = function () { return sb.rpc('chem_access_list').then(function (r) { return chk(r) || []; }); };
     A.accessGrant = function (email, secs) { return sb.rpc('chem_grant', { p_email: String(email || '').trim(), p_secs: (secs || []).join('') }).then(function (r) { return chk(r); }); };
-    A.accessRevoke = function (email, secs) { return sb.rpc('chem_revoke', { p_email: String(email || '').trim(), p_secs: secs && secs.length ? secs.join('') : 'ABCE' }).then(function (r) { return chk(r); }); };
+    A.accessRevoke = function (email, secs) { return sb.rpc('chem_revoke', { p_email: String(email || '').trim(), p_secs: secs && secs.length ? secs.join('') : 'ABCDE' }).then(function (r) { return chk(r); }); };
     A.removeTeacher = function (email) { return sb.rpc('remove_teacher', { p_email: email }).then(function (r) { chk(r); }); };
     return A;
   }

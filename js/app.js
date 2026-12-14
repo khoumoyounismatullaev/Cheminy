@@ -17,8 +17,8 @@
   /* Доступ к материалам химии: администратор видит всё. Остальным (ученикам, учителям) открыты только темы 1–5 раздела A;
      разделы B, C, E и темы 6+ видны, но закрыты, пока администратор не откроет доступ по почте (страница «Доступ к материалам» или chem_grant в SQL) */
   var FREE_TOPICS = 5;
-  /* разделы B и C пока открыты только администратору (ученикам и учителям — список тем без содержания); чтобы открыть по почте, убрать букву из ADMIN_ONLY */
-  var ADMIN_ONLY = ['B', 'C'];
+  /* разделы, которые открыты только администратору (выдать по почте нельзя). Сейчас пусто: B, C, D выдаются в «Доступ к материалам». */
+  var ADMIN_ONLY = [];
   function hasSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ADMIN_ONLY.indexOf(s) >= 0) return false; return (ME.chem_access || []).indexOf(s) >= 0; }
   function topicOpen(tid) { if (isCT(tid)) return hasSec(secOf(tid)); return isHT(tid) || tid <= FREE_TOPICS || hasSec('A'); }
   function lockChip() { return '<span class="chip lockc">🔒 ' + __('доступ закрыт') + '</span>'; }
@@ -1863,15 +1863,16 @@
   }
 
   /* доступ к материалам по почте: темы 6+ раздела A, разделы B, C, E */
-  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['E', __('Академическая химия')]]; }
+  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Раздел D (пока без тем)')], ['E', __('Академическая химия')]]; }
   function pageAdminAccess() {
     var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
       '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 14px">' +
       __('Сейчас всем, кроме администратора, открыты только темы 1–5 общей химии. Остальные темы и разделы видны, но закрыты. Впишите почту человека и отметьте, что ему открыть. Человек должен быть уже зарегистрирован на сайте; после этого ему достаточно обновить страницу.') + '</p>' +
       '<p class="notice info small" style="margin:0 0 14px">📱 ' + __('Ученик с открытым доступом может пользоваться сайтом только с одного устройства — того, с которого он вошёл первым (обычно при регистрации). Если он войдёт с другого устройства, здесь появится запрос: «Разрешить это устройство» — новое станет единственным, старое перестанет работать. «Сбросить устройство» — своим станет следующее устройство, с которого он войдёт.') + '</p>' +
       '<form data-form="access"><label class="field"><span>' + __('Почта') + '</span><input type="email" name="email" required placeholder="pochta@example.com"></label>' +
-      '<div class="checks">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label' + (only ? ' class="muted"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : ' checked') + '> ' + x[0] + ' · ' + x[1] + (only ? ' — ' + __('пока только для администратора') : '') + '</label>'; }).join('') + '</div>' +
-      '<button class="btn">' + __('Открыть доступ') + '</button></form><div id="msg" style="margin-top:12px"></div></div>' +
+      '<div class="checks">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label' + (only ? ' class="muted"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '> ' + x[0] + ' · ' + x[1] + (only ? ' — ' + __('пока только для администратора') : '') + '</label>'; }).join('') + '</div>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn">' + __('Открыть доступ') + '</button><button type="button" class="btn ghost" data-act="accessRevokeForm">' + __('Убрать доступ') + '</button></div>' +
+      '<p class="muted small" style="margin:8px 0 0">' + __('«Убрать доступ» убирает отмеченные разделы у этой почты. Убрать один раздел можно и в списке ниже — крестиком на нём.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
       '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>';
     paint(shell('#/admin/access', h));
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
@@ -1887,9 +1888,9 @@
         if (d && d.pending_at) devTxt += '<div class="notice warn small" style="margin-top:8px">🔔 ' + __('Просит вход с нового устройства:') + ' <b>' + esc(d.pending_label || '?') + '</b> · ' + C.fmtDate(d.pending_at) +
           '<div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" data-act="deviceApprove" data-email="' + esc(p.email) + '">' + __('Разрешить это устройство') + '</button><button class="btn sm ghost" data-act="deviceReject" data-email="' + esc(p.email) + '">' + __('Отклонить') + '</button></div></div>';
         var who = ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || p.email;
-        return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + '</span>'; }).join('') + '</div>' + devTxt + '</div>' +
+        return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + ' <button type="button" class="chipx" data-act="accessRevokeSec" data-email="' + esc(p.email) + '" data-sec="' + esc(s) + '" aria-label="' + esc(__('Убрать раздел') + ' ' + s) + '" title="' + esc(__('Убрать этот раздел')) + '">×</button></span>'; }).join('') + '</div>' + devTxt + '</div>' +
           '<div class="acts">' + (d ? '<button class="btn sm ghost" data-act="deviceReset" data-email="' + esc(p.email) + '">' + __('Сбросить устройство') + '</button>' : '') +
-          '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать доступ') + '</button></div></div>';
+          '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать весь доступ') + '</button></div></div>';
       }).join('') : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>');
     }).catch(function (e) { var el = document.getElementById('acclist'); if (el) el.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
   }
@@ -2663,6 +2664,19 @@
     deviceApprove: function (el) { if (confirm(__('Разрешить новое устройство для ') + el.dataset.email + '? ' + __('Старое устройство сразу перестанет работать.'))) API.deviceApprove(el.dataset.email).then(function () { toast(__('Новое устройство разрешено')); route(); }).catch(fail); },
     deviceReject: function (el) { API.deviceReject(el.dataset.email).then(function () { toast(__('Запрос отклонён')); route(); }).catch(fail); },
     deviceReset: function (el) { if (confirm(__('Сбросить привязку к устройству у ') + el.dataset.email + '? ' + __('Следующее устройство, с которого человек войдёт, станет его устройством.'))) API.deviceReset(el.dataset.email).then(function () { toast(__('Устройство сброшено')); route(); }).catch(fail); },
+    accessRevokeSec: function (el) {
+      var e = el.dataset.email, sc = el.dataset.sec;
+      if (confirm(__('Убрать у ') + e + __(' раздел ') + sc + '?')) API.accessRevoke(e, [sc]).then(function () { toast(__('Раздел убран')); route(); }).catch(fail);
+    },
+    accessRevokeForm: function (el) {
+      var form = el.closest('form'), em = String(form.querySelector('input[name=email]').value || '').trim(), box = document.getElementById('msg');
+      var secs = Array.prototype.map.call(form.querySelectorAll('input[name=sec]:checked'), function (x) { return x.value; });
+      var say = function (t, cls) { if (box) box.innerHTML = '<div class="notice ' + (cls || 'err') + '">' + esc(t) + '</div>'; };
+      if (!/^\S+@\S+\.\S+$/.test(em)) return say(__('Впишите почту.'));
+      if (!secs.length) return say(__('Отметьте разделы, которые нужно убрать.'));
+      if (!confirm(__('Убрать у ') + em + __(' разделы: ') + secs.join(', ') + '?')) return;
+      API.accessRevoke(em, secs).then(function () { toast(__('Доступ убран')); route(); }).catch(function (e) { say(API.niceError(e)); });
+    },
     accessRevoke: function (el) { if (confirm(__('Убрать доступ к материалам у ') + el.dataset.email + '?')) API.accessRevoke(el.dataset.email).then(function () { toast(__('Доступ убран')); route(); }).catch(fail); },
     removeTeacher: function (el) { if (confirm(__('Убрать доступ учителя?'))) API.removeTeacher(el.dataset.email).then(refresh).catch(fail); }
   };

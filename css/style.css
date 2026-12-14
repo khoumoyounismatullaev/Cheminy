@@ -1205,3 +1205,5 @@ sup .frac{font-size:.85em}
 /* телефон и планшет: прокручивается #app, а не документ — адресная строка браузера не прыгает (см. app.js) */
 html.cscroll,html.cscroll body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.cscroll #app{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+
+.chipx{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;line-height:1;padding:0 2px 0 4px;margin-left:2px;cursor:pointer;opacity:.7}.chipx:hover{opacity:1}

@@ -1,3 +1,4 @@
+-- ВНИМАНИЕ: проще запустить один файл supabase/setup_access.sql — в нём этот файл и остальные нужные части в правильном порядке.
 -- Привязка аккаунта к одному устройству (для учеников, которым открыт доступ к материалам).
 -- Запустить один раз в Supabase → SQL Editor ПОСЛЕ access.sql и organic.sql.
 --
@@ -131,19 +132,20 @@ grant execute on function public.device_check(text, text) to authenticated;
 grant execute on function public.device_list() to authenticated;
 grant execute on function public.device_reset(text) to authenticated;
 
--- 3. замок в базе (заменяет функцию из organic.sql): доступ + своё устройство.
---    Сессия входа считается «своей», если device_check подтвердил её на привязанном устройстве.
+-- 3. замок в базе (заменяет функцию из organic.sql): нужный раздел + своё устройство.
+--    темы 6–63 — раздел A, 201–299 — раздел C, 301–399 — раздел B. Администратор без ограничений.
+--    Сессия входа ученика считается «своей», если device_check подтвердил её на привязанном устройстве.
 create or replace function public.require_chem_access() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare p public.profiles; sid text := coalesce(auth.jwt() ->> 'session_id', '');
+declare p public.profiles; sid text := coalesce(auth.jwt() ->> 'session_id', ''); need text;
 begin
-  if not (new.topic_id between 6 and 63 or new.topic_id between 201 and 399) then return new; end if;
+  need := case when new.topic_id between 6 and 63 then 'A'
+               when new.topic_id between 201 and 299 then 'C'
+               when new.topic_id between 301 and 399 then 'B' end;
+  if need is null then return new; end if;
   select * into p from public.profiles where id = new.user_id;
   if p.role::text = 'admin' then return new; end if;
-  if new.topic_id between 201 and 399 then   -- разделы C и B пока только для администратора
-    raise exception 'Доступ к теме % закрыт', new.topic_id;
-  end if;
-  if not ('A' = any(p.chem_access)) then raise exception 'Доступ к теме % закрыт', new.topic_id; end if;
+  if not (need = any(p.chem_access)) then raise exception 'Доступ к теме % закрыт', new.topic_id; end if;
   if p.role::text = 'student' and not exists (
        select 1 from public.user_devices d where d.user_id = p.id and sid <> '' and sid = any(d.session_ids)) then
     raise exception 'CHEM_DEVICE: аккаунт привязан к другому устройству';
