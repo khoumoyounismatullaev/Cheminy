@@ -27,10 +27,11 @@
   function isCT(tid) { return tid > 200 && tid < 400; }   /* разделы C (неорганика, id = 200 + n) и B (органика, id = 300 + n) — темы одного устройства */
   function secOf(tid) { return tid > 300 ? 'B' : 'C'; }
   function secBase(tid) { return tid > 300 ? 300 : 200; }
-  function isAT(tid) { return !isHT(tid) && !isCT(tid); }
+  function isET(tid) { return tid > 400 && tid < 500; }   /* раздел E: статья n академической химии = 400 + n */
+  function isAT(tid) { return !isHT(tid) && !isCT(tid) && !isET(tid); }
   function hTid(g, n) { return g * 100 + n; }
   function hOf(tid) { return { g: Math.floor(tid / 100), n: tid % 100 }; }
-  function tNum(tid) { return isCT(tid) ? (tid - secBase(tid)) : isHT(tid) ? tid % 100 : (window.topicNum ? topicNum(tid) : tid); }
+  function tNum(tid) { return isET(tid) ? tid - 400 : isCT(tid) ? (tid - secBase(tid)) : isHT(tid) ? tid % 100 : (window.topicNum ? topicNum(tid) : tid); }
   function isCombo(tid) { var t = isAT(tid) && T.filter(function (x) { return x.id === tid; })[0]; return !!(t && t.combo); }
   function readable() { return T.filter(function (t) { return !t.combo; }); }
   function tUrl(tid, kind) { if (isCT(tid)) return '#/' + secOf(tid).toLowerCase() + '/t/' + (tid - secBase(tid)) + (kind ? '/' + kind : ''); if (!isHT(tid)) return '#/topic/' + tid + (kind ? '/' + kind : ''); var o = hOf(tid); return '#/h/' + o.g + '/t/' + o.n + (kind ? '/' + kind : ''); }
@@ -696,6 +697,7 @@
         var q = t.test[qi]; return '<div class="card" style="margin-bottom:10px"><b>' + q.q + '</b><div class="ctlopts" style="margin-top:8px">' + q.o.map(function (o, j) { return '<label class="check" style="margin:4px 0"><input type="radio" name="ctl' + k + '" data-ctl="' + k + '" data-j="' + j + '"> <span>' + o + '</span></label>'; }).join('') + '</div><div class="small" id="ctlmsg' + k + '" style="margin-top:6px"></div></div>';
       }).join('') + '</section>';
     }
+    h += deeperCard(tid);
     h += '<div class="done-bar"><div>' + (own ? (isRead ? __('<span class="chip ok">Тема отмечена как прочитанная</span>') : __('<b>Дочитали до конца?</b><div class="muted small" id="readchk"></div>')) : __('<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>')) +
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') +
       __('<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>');
@@ -726,12 +728,12 @@
   function leftSec(r) { return Math.max(0, Math.round((new Date(r.started).getTime() + r.limitMin * 60000 - Date.now()) / 1000)); }
   function clock(sec) { var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function fullDt(iso) { var d = new Date(iso); return d.toLocaleDateString(I18N.loc, { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + d.toLocaleTimeString(I18N.loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
-  function topicOf(tid) { if (isCT(tid)) { var ct0 = cById(tid); return ct0 ? { id: tid, n: ct0.n, num: ct0.n, title: ct0.title } : null; } if (isHT(tid)) { var o = hOf(tid), ht = hTopic(o.g, o.n); var ct = H.contents[o.g] && H.contents[o.g][o.n - 1]; return ht || ct ? { id: tid, n: o.n, g: o.g, title: __(ht ? ht.title : ct) } : null; } return T.filter(function (x) { return x.id === tid; })[0]; }
+  function topicOf(tid) { if (isET(tid)) { var ea = window.ACAD && ACAD.byN[tid - 400]; return ea ? { id: tid, n: ea.n, num: ea.n, title: ea.title } : null; } if (isCT(tid)) { var ct0 = cById(tid); return ct0 ? { id: tid, n: ct0.n, num: ct0.n, title: ct0.title } : null; } if (isHT(tid)) { var o = hOf(tid), ht = hTopic(o.g, o.n); var ct = H.contents[o.g] && H.contents[o.g][o.n - 1]; return ht || ct ? { id: tid, n: o.n, g: o.g, title: __(ht ? ht.title : ct) } : null; } return T.filter(function (x) { return x.id === tid; })[0]; }
   function attemptsOf(uid, tid) { return D.results.filter(function (r) { return r.user_id === uid && (!tid || r.topic_id === tid); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); }
   function attemptRows(list, showTopic) {
     return '<div class="tblwrap"><table class="tbl' + (showTopic ? ' stack' : '') + '"><thead><tr>' + (showTopic ? __('<th>Тема</th>') : '') + __('<th>Начало</th><th>Время</th><th>Баллы</th><th>Результат</th><th></th></tr></thead><tbody>') + list.map(function (r) {
       var t = topicOf(r.topic_id);
-      return '<tr>' + (showTopic ? '<td class="sttl">' + (isHT(r.topic_id) ? __('История') + ' · ' : isCT(r.topic_id) ? secOf(r.topic_id) + ' · ' : '') + tNum(r.topic_id) + '. ' + esc(t ? t.title : '') + '</td>' : '') + '<td data-l="' + __('Начало') + '">' + (r.started_at ? C.fmtDate(r.started_at) : C.fmtDate(r.created_at)) + '</td><td data-l="' + __('Время') + '">' + (r.duration_sec != null ? TS.fmtDur(r.duration_sec) : '—') + '</td><td data-l="' + __('Баллы') + '">' + r.score + __(' из ') + r.total + '</td><td data-l="' + __('Результат') + '">' + pctChip(r.score, r.total) + '</td><td><a class="btn sm ghost" href="' + resUrl(r.id, r.topic_id) + __('">Разбор</a></td></tr>');
+      return '<tr>' + (showTopic ? '<td class="sttl">' + (isHT(r.topic_id) ? __('История') + ' · ' : isET(r.topic_id) ? 'E · ' : isCT(r.topic_id) ? secOf(r.topic_id) + ' · ' : '') + tNum(r.topic_id) + '. ' + esc(t ? t.title : '') + '</td>' : '') + '<td data-l="' + __('Начало') + '">' + (r.started_at ? C.fmtDate(r.started_at) : C.fmtDate(r.created_at)) + '</td><td data-l="' + __('Время') + '">' + (r.duration_sec != null ? TS.fmtDur(r.duration_sec) : '—') + '</td><td data-l="' + __('Баллы') + '">' + r.score + __(' из ') + r.total + '</td><td data-l="' + __('Результат') + '">' + pctChip(r.score, r.total) + '</td><td>' + (isET(r.topic_id) ? '<a class="btn sm ghost" href="#/e/' + (window.ACAD && ACAD.byN[r.topic_id - 400] && ACAD.byN[r.topic_id - 400].track ? 't/' : 'a/') + (r.topic_id - 400) + '">' + __('Открыть') + '</a>' : '<a class="btn sm ghost" href="' + resUrl(r.id, r.topic_id) + __('">Разбор</a>')) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }
 
@@ -1916,7 +1918,7 @@
       { k: 'B', name: __('Органическая химия'), list: cl(window.ORG, 300) },
       { k: 'C', name: __('Неорганическая химия'), list: cl(window.INORG, 200) },
       { k: 'D', name: __('скоро'), list: [] },
-      { k: 'E', name: __('Академическая химия'), list: [] }
+      { k: 'E', name: __('Академическая химия'), list: (window.ACAD ? ACAD.items() : []).map(function (a) { return { tid: 400 + a.n, label: (a.track ? ACAD.tracks[a.track].code + ' · ' + a.k : a.n) + '. ' + a.title }; }) }
     ];
     var tot = { o: 0, r: 0, t: 0 };
     reads.forEach(function (r) { if (!isHT(r.topic_id)) { tot.o++; if (r.read_at) tot.r++; } });
@@ -1937,7 +1939,7 @@
         (!sts.length ? '<p class="muted small" style="margin:0">' + __('В этом разделе пока нет тем.') + '</p>' :
           (touched.length ? table(touched.map(function (x) { return row(x.label, x); })) : '<p class="muted small" style="margin:0">' + __('Пока ни одной темы не открыто.') + '</p>') +
           '<details class="actall"><summary>' + __('Показать все темы раздела') + ' (' + sts.length + ')</summary>' + table(sts.map(function (x) { return row(x.label, x); })) + '</details>') +
-        (function () { var rs = allRes.filter(function (r) { return (isCT(r.topic_id) ? secOf(r.topic_id) : 'A') === sc.k; });
+        (function () { var rs = allRes.filter(function (r) { return (isET(r.topic_id) ? 'E' : isCT(r.topic_id) ? secOf(r.topic_id) : 'A') === sc.k; });
           return rs.length ? '<h4 style="margin-top:16px">' + __('Тесты раздела ') + sc.k + ': ' + __('подробный разбор') + '</h4><div style="margin-top:6px">' + attemptRows(rs, true) + '</div>' : ''; })() + '</div>';
     });
     return h + '</details>';
@@ -2465,6 +2467,48 @@
     }
     return go(CS.h);
   }
+  /* кнопка «Глубже»: материалы раздела E, привязанные к теме раздела A */
+  function deeperCard(tid) {
+    if (!window.ACAD) return '';
+    var L = ACAD.items().filter(function (a) { var h = '#/topic/' + tid; return (a.topic && a.topic.href === h) || (a.also || []).indexOf(h) >= 0; }); if (!L.length) return '';
+    var open = hasSec('E') || isStaff();
+    return '<section class="deeper-e"><span class="dk">' + __('Раздел E · Глубже') + '</span><h3>' + __('Хотите понять, почему это так?') + '</h3>' + L.map(function (a) {
+      return '<a href="#/e/' + (a.track ? 't/' : 'a/') + a.n + '"><b>' + a.title + '</b><small>' + (open ? a.mins + ' ' + __('мин · академический разбор') : '🔒 ' + __('откроется вместе с разделом «Академическая химия»')) + '</small><span>→</span></a>';
+    }).join('') + '</section>';
+  }
+  /* раздел E — академическая химия (js/acad) */
+  function routeAcad(parts) {
+    if (!window.ACAD) return go('#/sections');
+    if (!(hasSec('E') || isStaff())) return pageSecSoon('E');
+    var own = ME.role === 'student', n = parseInt(parts[2], 10), h = null;
+    var ctx = {
+      me: ME, toast: toast, fail: fail,
+      reads: D.reads.filter(function (x) { return x.user_id === ME.id; }), results: D.results.filter(function (x) { return x.user_id === ME.id; }),
+      save: function (tid, score, total, wrong) {
+        if (!own) return toast(__('Результат сотрудника не сохраняется — так проверяют ученики.'));
+        API.saveResult(tid, score, total, wrong).then(function () { return API.markRead(tid); }).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(fail);
+      }
+    };
+    if (!parts[1]) h = ACAD.home(ctx);
+    else if (parts[1] === 'b') h = ACAD.block(ctx, parts[2]);
+    else if (parts[1] === 'a' || parts[1] === 't') h = ACAD.article(ctx, n);
+    else if (parts[1] === 'c') h = ACAD.track(ctx, parts[2]);
+    else if (parts[1] === 'myths') h = ACAD.myths(ctx);
+    else if (parts[1] === 'terms') h = ACAD.terms(ctx);
+    else if (parts[1] === 'lib') h = ACAD.library(ctx);
+    else if (parts[1] === 'm' && ACAD.models) h = ACAD.models(ctx);
+    else if (parts[1] === 'lab' && ACAD.lab) h = ACAD.lab(ctx);
+    else if (parts[1] === 'x' && ACAD.problems) h = ACAD.problems(ctx);
+    else if (parts[1] === 'w' && ACAD.week) h = ACAD.week(ctx);
+    else if (parts[1] === 'q' && ACAD.qweek) h = ACAD.qweek(ctx, parts[2] == null ? null : parseInt(parts[2], 10));
+    else if (parts[1] === 'au' && ACAD.authors) h = ACAD.authors(ctx, parts[2] || '', parts[3] || '');
+    if (!h) return go('#/e');
+    ACAD.rerender = function () { routeAcad(parts); };
+    paint(shell('#/sections', h));
+    ACAD.mount(ctx);
+    var anc = (location.hash.split('#')[2] || ''); if (anc) setTimeout(function () { var el = document.getElementById(anc); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
+    if (own && (parts[1] === 'a' || parts[1] === 't') && ACAD.byN[n]) API.openTopic(400 + n).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
+  }
   function routeHist(parts) {
     if (!canHist()) return go('#/');
     try { localStorage.setItem('cheminy_subj', 'hist'); } catch (e) {}
@@ -2510,7 +2554,8 @@
     if (a === 'h') return routeHist(parts);
     if (!a && canHist()) { var sv = null; try { sv = localStorage.getItem('cheminy_subj'); } catch (e) {} if (sv === 'hist') return go('#/h'); }
     if (a === 'sections' && r !== 'parent') return pageSections();
-    if (a === 'sec' && r !== 'parent') return parts[1] === 'C' ? go('#/c') : parts[1] === 'B' ? go('#/b') : pageSecSoon(parts[1]);
+    if (a === 'sec' && r !== 'parent') return parts[1] === 'C' ? go('#/c') : parts[1] === 'B' ? go('#/b') : parts[1] === 'E' ? go('#/e') : pageSecSoon(parts[1]);
+    if (a === 'e' && r !== 'parent') return routeAcad(parts);
     if ((a === 'c' || a === 'b') && r !== 'parent') return routeInorg(parts);
     if (!a && r === 'student' && !secChosen()) return pageSections();
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
@@ -2584,7 +2629,7 @@
       empty[0].value = fNum(r); empty[0].classList.add('got'); out.innerHTML = '<b>' + empty[0].parentNode.querySelector('span').textContent + ' = ' + fNum(r) + '</b>';
     },
     fclear: function (el) { var box = el.closest('.fcalc'); [].forEach.call(box.querySelectorAll('input'), function (i) { i.value = ''; i.classList.remove('got'); }); box.querySelector('.fc-out').textContent = ''; },
-    pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : id === 'C' ? '#/c' : id === 'B' ? '#/b' : '#/sec/' + id); },
+    pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : id === 'C' ? '#/c' : id === 'B' ? '#/b' : id === 'E' ? '#/e' : '#/sec/' + id); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     subjMenu: function () { menuClose(); var o = document.querySelector('.subjov'); if (o) return o.remove(); document.body.insertAdjacentHTML('beforeend', subjMenuHtml()); var f = document.querySelector('.subjitem'); if (f) f.focus(); },

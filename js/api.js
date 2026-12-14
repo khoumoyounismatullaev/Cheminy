@@ -165,6 +165,8 @@
       if (!mem.exams) { mem.exams = []; mem.exam_keys = {}; mem.exam_attempts = []; }
       if (!mem.exam_events) mem.exam_events = [];
       if (!mem.exam_live) mem.exam_live = {};
+      if (!mem.acad_posts) mem.acad_posts = [{ id: 'ap1', author_id: 'tch', author: 'Нодира Каримова', blk: 'inorg', title: 'Почему медный купорос синий, а безводный сульфат меди белый', dek: 'Разбираем на уроке: вода как лиганд, расщепление d-орбиталей и опыт с нагреванием кристаллов.', body: '## Опыт\nНагрейте в пробирке несколько кристаллов CuSO₄·5H₂O. Синие кристаллы белеют, на стенках появляются капли воды. Добавьте каплю воды к белому порошку — снова синий цвет и **нагревание**.\n\n## Объяснение\nВ медном купоросе ион Cu²⁺ окружён молекулами воды. Они расщепляют d-орбитали, и ион поглощает оранжево-красный свет — мы видим синий. Без воды окружение — сульфат-ионы, расщепление меньше, поглощение уходит в инфракрасную область.\n\n- Тот же опыт — тест на воду в IGCSE.\n- Подробнее — статья о кристаллическом поле.', sources: 'Housecroft, Sharpe — Inorganic Chemistry.', status: 'approved', review_note: '', reviewed_by: 'adm', published_at: ago(3), created_at: ago(5), updated_at: ago(3) }];
+      if (!mem.acad_comments) mem.acad_comments = [];
       mem.exams.forEach(exNorm);
       return mem;
     }
@@ -579,6 +581,72 @@
       if (f) { if (patch.status) f.status = patch.status; if (patch.proposal !== undefined) f.proposal = !!patch.proposal; }
       save(); return ok();
     };
+    /* ---- раздел E: статьи учителей и «Вопрос недели» ---- */
+    function acadReader(m) { return !!m && (m.role === 'admin' || m.role === 'teacher' || (m.chem_access || []).indexOf('E') >= 0); }
+    function acadName(m) { return ((m.first_name || '') + ' ' + (m.last_name || '')).trim(); }
+    function acadCheck(o) {
+      var t = String(o.title || '').trim(), b = String(o.body || '').trim();
+      if (t.length < 5 || t.length > 200) return __('Заголовок — от 5 до 200 знаков.');
+      if (b.length < 50) return __('Текст статьи — хотя бы 50 знаков.');
+      if (b.length > 40000 || String(o.dek || '').length > 600 || String(o.sources || '').length > 4000) return __('Слишком длинный текст.');
+      if (['phys', 'inorg', 'org', 'anal'].indexOf(o.blk) < 0) return __('Выберите блок.');
+      return '';
+    }
+    A.acadPosts = function () {
+      var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.'));
+      return ok(JSON.parse(JSON.stringify(db.acad_posts.filter(function (p) { return (p.status === 'approved' && acadReader(m)) || p.author_id === m.id || m.role === 'admin'; }))).sort(function (a, b) { return a.updated_at < b.updated_at ? 1 : -1; }));
+    };
+    A.acadSavePost = function (o) {
+      var db = load(), m = me(db), e = acadCheck(o), now = new Date().toISOString();
+      if (!m || (m.role !== 'teacher' && m.role !== 'admin')) return fail(__('Статьи пишут учителя и администратор.'));
+      if (e) return fail(e);
+      var st = o.status === 'pending' ? 'pending' : 'draft', f = { title: String(o.title).trim(), dek: String(o.dek || '').trim(), body: String(o.body).trim(), sources: String(o.sources || '').trim(), blk: o.blk, status: st, updated_at: now };
+      if (o.id) {
+        var p = db.acad_posts.filter(function (x) { return x.id === o.id; })[0];
+        if (!p || (p.author_id !== m.id && m.role !== 'admin') || (p.status === 'approved' && m.role !== 'admin')) return fail(__('Эту статью нельзя изменить.'));
+        Object.assign(p, f); if (m.role === 'admin' && o.status === 'approved') { p.status = 'approved'; p.published_at = now; }
+        save(); return ok(p.id);
+      }
+      var id = uid(); db.acad_posts.push(Object.assign(f, { id: id, author_id: m.id, author: acadName(m), review_note: '', reviewed_by: null, published_at: null, created_at: now }));
+      save(); return ok(id);
+    };
+    A.acadReview = function (id, status, note) {
+      var db = load(), m = me(db), p = db.acad_posts.filter(function (x) { return x.id === id; })[0];
+      if (!m || m.role !== 'admin') return fail(__('Проверяет статьи администратор.'));
+      if (!p || ['approved', 'rejected', 'draft'].indexOf(status) < 0) return fail(__('Статья не найдена.'));
+      p.status = status; p.review_note = String(note || '').slice(0, 2000); p.reviewed_by = m.id; p.published_at = status === 'approved' ? new Date().toISOString() : null; p.updated_at = new Date().toISOString();
+      save(); return ok();
+    };
+    A.acadDeletePost = function (id) {
+      var db = load(), m = me(db), p = db.acad_posts.filter(function (x) { return x.id === id; })[0];
+      if (!p || !m || !((p.author_id === m.id && p.status !== 'approved') || m.role === 'admin')) return fail(__('Эту статью нельзя удалить.'));
+      db.acad_posts = db.acad_posts.filter(function (x) { return x !== p; }); save(); return ok();
+    };
+    A.acadComments = function (week) {
+      var db = load(), m = me(db); if (!acadReader(m)) return ok([]);
+      var staff = m.role !== 'student';
+      return ok(JSON.parse(JSON.stringify(db.acad_comments.filter(function (c) { return c.week === week && (!c.hidden || staff || c.user_id === m.id); }))));
+    };
+    A.acadAddComment = function (week, body) {
+      var db = load(), m = me(db); body = String(body || '').trim();
+      if (!acadReader(m)) return fail(__('Обсуждение доступно с разделом E.'));
+      if (body.length < 10) return fail(__('Напишите хотя бы одно полное предложение (от 10 знаков).'));
+      if (body.length > 2000) return fail(__('Не больше 2000 знаков.'));
+      if (db.acad_comments.filter(function (c) { return c.user_id === m.id && c.week === week; }).length >= 5) return fail(__('Не больше 5 ответов в неделю.'));
+      db.acad_comments.push({ id: uid(), week: week, user_id: m.id, author: acadName(m), author_role: m.role, body: body, hidden: false, pinned: false, created_at: new Date().toISOString() });
+      save(); return ok();
+    };
+    A.acadModComment = function (id, patch) {
+      var db = load(), m = me(db), c = db.acad_comments.filter(function (x) { return x.id === id; })[0];
+      if (!m || (m.role !== 'teacher' && m.role !== 'admin') || !c) return fail(__('Только учитель или администратор.'));
+      if (patch.hidden !== undefined) c.hidden = !!patch.hidden; if (patch.pinned !== undefined) c.pinned = !!patch.pinned;
+      save(); return ok();
+    };
+    A.acadDelComment = function (id) {
+      var db = load(), m = me(db), c = db.acad_comments.filter(function (x) { return x.id === id; })[0];
+      if (!c || !m || !(c.user_id === m.id || m.role === 'admin')) return fail(__('Нельзя удалить.'));
+      db.acad_comments = db.acad_comments.filter(function (x) { return x !== c; }); save(); return ok();
+    };
     A.vote = function (id, v) {
       var db = load(), m = me(db), f = db.feedback.filter(function (x) { return x.id === id && x.proposal; })[0];
       if (!m || !f) return fail(__('Голосование недоступно.'));
@@ -852,6 +920,19 @@
       return A.session().then(function (m) { return sb.from('feedback').insert({ user_id: m.id, kind: 'idea', text: String(text || '').trim().slice(0, 3000), author: String(author || '').trim().slice(0, 80), proposal: true, status: 'done' }).then(function (r) { chk(r); }); });
     };
     A.updateFeedback = function (id, patch) { return sb.from('feedback').update(patch).eq('id', id).then(function (r) { chk(r); }); };
+    /* ---- раздел E: статьи учителей и «Вопрос недели» (права проверяет база: acad_posts, acad_comments) ---- */
+    A.acadPosts = function () { return sb.from('acad_posts').select('*').order('updated_at', { ascending: false }).limit(300).then(chk); };
+    A.acadSavePost = function (o) {
+      var row = { title: String(o.title || '').trim(), dek: String(o.dek || '').trim(), body: String(o.body || '').trim(), sources: String(o.sources || '').trim(), blk: o.blk, status: o.status === 'pending' ? 'pending' : 'draft' };
+      if (o.id) return sb.from('acad_posts').update(row).eq('id', o.id).select('id').maybeSingle().then(function (r) { var d = chk(r); if (!d) throw new Error(__('Эту статью нельзя изменить.')); return d.id; });
+      return A.session().then(function (m) { return sb.from('acad_posts').insert(Object.assign(row, { author_id: m.id })).select('id').single().then(function (r) { return chk(r).id; }); });
+    };
+    A.acadReview = function (id, status, note) { return sb.from('acad_posts').update({ status: status, review_note: String(note || '').slice(0, 2000) }).eq('id', id).then(function (r) { chk(r); }); };
+    A.acadDeletePost = function (id) { return sb.from('acad_posts').delete().eq('id', id).then(function (r) { chk(r); }); };
+    A.acadComments = function (week) { return sb.from('acad_comments').select('*').eq('week', week).order('created_at').limit(500).then(chk); };
+    A.acadAddComment = function (week, body) { return A.session().then(function (m) { return sb.from('acad_comments').insert({ week: week, body: String(body || '').trim(), user_id: m.id }).then(function (r) { chk(r); }); }); };
+    A.acadModComment = function (id, patch) { return sb.from('acad_comments').update(patch).eq('id', id).then(function (r) { chk(r); }); };
+    A.acadDelComment = function (id) { return sb.from('acad_comments').delete().eq('id', id).then(function (r) { chk(r); }); };
     A.vote = function (id, v) {
       return A.session().then(function (m) {
         return sb.from('feedback_votes').select('v').eq('idea_id', id).eq('user_id', m.id).maybeSingle().then(function (r) {
