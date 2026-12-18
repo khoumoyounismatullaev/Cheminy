@@ -1,6 +1,8 @@
 /* Переводы (billing): менеджер, оплаты, одобрение, активность, заметки, короткие правила. Ключ — русская строка, значение — [uz, en]. */
 (function () {
   var T = {
+    "Сюда придут напоминания об оплате ребёнка: за 5, 3 и 1 день до конца оплаченного периода и каждый день, если оплата просрочена.": ["Bu yerga farzandingiz toʻlovi haqida eslatmalar keladi: toʻlangan davr tugashidan 5, 3 va 1 kun oldin hamda toʻlov kechiksa har kuni.", "Reminders about your child's payment will come here: 5, 3 and 1 day before the paid period ends, and every day if the payment is overdue."],
+    "Сюда придут напоминания об оплате: за 5, 3 и 1 день до конца оплаченного периода и каждый день, если оплата просрочена.": ["Bu yerga toʻlov eslatmalari keladi: toʻlangan davr tugashidan 5, 3 va 1 kun oldin hamda toʻlov kechiksa har kuni.", "Payment reminders will come here: 5, 3 and 1 day before the paid period ends, and every day if the payment is overdue."],
     "Укажите номер телефона: код придёт в Telegram. Через этого же бота будут приходить напоминания об оплате.": ["Telefon raqamingizni kiriting: kod Telegramga keladi. Toʻlov eslatmalari ham shu bot orqali keladi.", "Enter your phone number: the code will come in Telegram. Payment reminders will come through the same bot."],
     "Подключите Telegram: туда придут напоминания об оплате и важные сообщения.": ["Telegramni ulang: u yerga toʻlov eslatmalari va muhim xabarlar keladi.", "Connect Telegram: payment reminders and important messages will come there."],
     "Позже": ["Keyinroq", "Later"],

@@ -8,7 +8,7 @@ const SB = (fn, args) => fetch(process.env.SUPABASE_URL + '/rest/v1/rpc/' + fn, 
 async function send(m) {
   const r = await fetch('https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: m.chat, text: m.text, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: '✅ Прочитал(а) / Oʻqidim', callback_data: 'ack:' + m.d }]] } })
+    body: JSON.stringify({ chat_id: m.chat, text: m.text, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: ({ uz: '✅ Oʻqidim', en: '✅ I have read it' })[m.l] || '✅ Прочитал(а)', callback_data: 'ack:' + m.d }]] } })
   });
   if (r.ok) return null;
   let j = {}; try { j = await r.json(); } catch (e) {}

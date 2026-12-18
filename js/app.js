@@ -322,7 +322,7 @@
       { k: 'avatar', ic: PS_IC.avatar, t: __('Аватар'), st: curAv ? curAv.label : '', inner: avInner },
       { k: 'data', ic: PS_IC.data, t: __('Мои данные'), st: pend ? __('запрос отправлен') : nm(ME), inner: cardInner(dataCard) },
       hasPhone ? { k: 'phone', ic: PS_IC.phone, t: __('Телефон'), st: ps === 'ok' ? phoneFmt(ME.phone) + ' · ' + __('подтверждён') : ps === 'manual' ? __('ждём подтверждения') : __('не добавлен'), inner: cardInner(phoneCard()) } : null,
-      ME.role !== 'teacher' && ME.acc ? { k: 'tg', ic: PS_IC.contact, t: __('Уведомления в Telegram'), st: ME.acc.tg ? __('подключены') : __('не подключены'), inner: '<p class="muted small" style="margin:0 0 10px">' + (ME.role === 'parent' ? __('Сюда придут напоминания об оплате ребёнка: за 5, 3 и 1 день до конца оплаченного периода.') : canBill() ? __('Сюда придут напоминания об оплатах, новые покупки и предупреждения о нарушениях.') : __('Сюда придут напоминания об оплате: за 5, 3 и 1 день до конца оплаченного периода.')) + '</p>' + (ME.acc.tg ? '<span class="chip ok">✓ ' + __('подключены') + '</span> ' : '') + '<button class="btn sm' + (ME.acc.tg ? ' ghost' : '') + '" data-act="tgLink">' + (ME.acc.tg ? __('Подключить заново') : __('Подключить')) + '</button>' } : null,
+      ME.role !== 'teacher' && ME.acc ? { k: 'tg', ic: PS_IC.contact, t: __('Уведомления в Telegram'), st: ME.acc.tg ? __('подключены') : __('не подключены'), inner: '<p class="muted small" style="margin:0 0 10px">' + (ME.role === 'parent' ? __('Сюда придут напоминания об оплате ребёнка: за 5, 3 и 1 день до конца оплаченного периода и каждый день, если оплата просрочена.') : canBill() ? __('Сюда придут напоминания об оплатах, новые покупки и предупреждения о нарушениях.') : __('Сюда придут напоминания об оплате: за 5, 3 и 1 день до конца оплаченного периода и каждый день, если оплата просрочена.')) + '</p>' + (ME.acc.tg ? '<span class="chip ok">✓ ' + __('подключены') + '</span> ' : '') + '<button class="btn sm' + (ME.acc.tg ? ' ghost' : '') + '" data-act="tgLink">' + (ME.acc.tg ? __('Подключить заново') : __('Подключить')) + '</button>' } : null,
       ME.role === 'student' && ME.acc && accCard() ? { k: 'pay', ic: PS_IC.data, t: __('Оплата и доступ'), st: accSum(), inner: cardInner(accCard()) } : null,
       { k: 'pass', ic: PS_IC.pass, t: __('Пароль'), st: '••••••••', inner: cardInner(passCard) },
       { k: 'online', ic: PS_IC.online, t: __('Статус «Онлайн»'), st: ME.hide_online ? __('скрыт') : __('показывается'), inner: cardInner(onlineCard) },
@@ -1772,6 +1772,8 @@
     paint(shell('#/journal', h));
   }
 
+  /* язык, выбранный кнопками UZ/RU/EN, становится и языком сообщений бота */
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lang]'); if (b && ME && /^(ru|uz|en)$/.test(b.dataset.lang)) API.setLang(b.dataset.lang); });
   /* чат на всю высоту экрана, как в Telegram: список сообщений растягивается до низа, поле ввода — внизу */
   var fitFn = null;
   function fitChat(id) {

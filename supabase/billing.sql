@@ -78,6 +78,7 @@ create table if not exists public.tuition_payments (
   deleted_at timestamptz,
   warned_5d timestamptz, warned_3d timestamptz, warned_1d timestamptz, warned_end timestamptz
 );
+alter table public.tuition_payments add column if not exists overdue_last date;   -- последний день, когда писали «оплата просрочена»
 create index if not exists tuition_user_period on public.tuition_payments (user_id, ends_at desc);
 alter table public.tuition_payments enable row level security;
 do $$ declare c record; begin   -- бесплатное обучение: сумма 0 (для базы, где таблица уже была)
@@ -277,6 +278,38 @@ grant execute on function public.my_access() to authenticated;
 -- 4. действия администратора и менеджера
 create or replace function public.bill_need_staff() returns void language plpgsql stable as $$
 begin if not public.bill_staff() then raise exception 'BILL_STAFF: только администратор или менеджер'; end if; end $$;
+-- языки уведомлений: у каждого человека свой язык (сайт или бот), сообщения хранятся сразу на трёх языках
+alter table public.profiles add column if not exists lang text;
+do $$ begin
+  alter table public.profiles add constraint profiles_lang_chk check (lang is null or lang in ('ru', 'uz', 'en'));
+exception when duplicate_object then null; end $$;
+create table if not exists public.tg_prefs (chat bigint primary key, lang text not null check (lang in ('ru', 'uz', 'en')), updated_at timestamptz not null default now());
+alter table public.tg_prefs enable row level security;   -- политик нет: читает только бот
+create or replace function public.t3(ru text, uz text, en text) returns jsonb language sql immutable as $$ select jsonb_build_object('ru', ru, 'uz', uz, 'en', en) $$;
+create or replace function public.bill_secname_l(s text, l text) returns text language sql immutable as $$
+  select case l
+    when 'uz' then case s when 'A' then 'Umumiy kimyo' when 'B' then 'Organik kimyo' when 'C' then 'Anorganik kimyo' when 'D' then 'D boʻlimi' when 'E' then 'Pedagogik kimyo' else s end
+    when 'en' then case s when 'A' then 'General chemistry' when 'B' then 'Organic chemistry' when 'C' then 'Inorganic chemistry' when 'D' then 'Section D' when 'E' then 'Pedagogical chemistry' else s end
+    else public.bill_secname(s) end $$;
+create or replace function public.bill_sum_l(n int, l text) returns text language sql immutable as $$
+  select replace(to_char(n, 'FM999,999,999'), ',', ' ') || case l when 'uz' then ' soʻm' when 'en' then ' UZS' else ' сум' end $$;
+create or replace function public.set_my_lang(p_lang text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or p_lang not in ('ru', 'uz', 'en') then return; end if;
+  update public.profiles set lang = p_lang where id = auth.uid();
+  update public.tg_prefs set lang = p_lang, updated_at = now() where chat = (select tg_chat_id from public.profiles where id = auth.uid());
+end $$;
+-- бот: выбор языка в чате (и в профиле, если чат уже привязан)
+create or replace function public.bot_set_lang(p_tg bigint, p_lang text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_lang not in ('ru', 'uz', 'en') then return; end if;
+  insert into public.tg_prefs(chat, lang) values (p_tg, p_lang) on conflict (chat) do update set lang = excluded.lang, updated_at = now();
+  perform set_config('cheminy.bill_ok', '1', true);
+  update public.profiles set lang = p_lang where tg_chat_id = p_tg;
+end $$;
+create or replace function public.bot_get_lang(p_tg bigint) returns text language sql stable security definer set search_path = public as $$
+  select coalesce((select lang from public.tg_prefs where chat = p_tg), (select lang from public.profiles where tg_chat_id = p_tg and lang is not null limit 1)) $$;
+
 create or replace function public.bill_secname(s text) returns text language sql immutable as $$
   select case s when 'A' then 'Общая химия' when 'B' then 'Органическая химия' when 'C' then 'Неорганическая химия' when 'D' then 'Раздел D' when 'E' then 'Педагогическая химия' else s end $$;
 create or replace function public.bill_nm(p uuid) returns text language sql stable security definer set search_path = public as $$
@@ -292,7 +325,6 @@ begin
    where id = p_user and role::text = 'student';
   if not found then raise exception 'Ученик не найден'; end if;
   insert into public.billing_log(actor, user_id, action) values (auth.uid(), p_user, case when p_on then 'approve' else 'unapprove' end);
-  if p_on then insert into public.notify_queue(to_user, text) values (p_user, 'Ваш аккаунт Cheminy одобрен. Учебные разделы открыты.'); end if;
 end $$;
 
 -- менеджер, как и администратор, подтверждает телефон вручную (когда ученик просит ручное подтверждение)
@@ -327,7 +359,7 @@ create or replace function public.bill_sum(n int) returns text language sql immu
 -- оплата обучения за месяц: задаёт период доступа — 30 дней с даты начала
 create or replace function public.tuition_add(p_user uuid, p_start date, p_amount int, p_method text default 'cash', p_note text default null) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare i uuid; st date := coalesce(p_start, (now() at time zone 'Asia/Tashkent')::date);
+declare i uuid; st date := coalesce(p_start, (now() at time zone 'Asia/Tashkent')::date); pr text;
 begin
   perform public.bill_need_staff();
   if not exists (select 1 from public.profiles where id = p_user and role::text = 'student') then raise exception 'Ученик не найден'; end if;
@@ -336,9 +368,14 @@ begin
     values (p_user, st, public.bill_end_ts(st), p_amount, case when p_method in ('cash', 'card', 'transfer', 'uzum', 'other') then p_method else 'other' end,
             nullif(trim(coalesce(p_note, '')), ''), auth.uid()) returning id into i;
   insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), p_user, 'tuition_add', jsonb_build_object('id', i, 'amount', p_amount, 'start', st));
-  insert into public.notify_queue(to_role, text) values ('staff', '🧾 ' || public.bill_nm(auth.uid()) || ' отметил(а) оплату: ' || public.bill_nm(p_user) || ' — ' || public.bill_sum(p_amount) ||
-    ', период ' || to_char(st, 'DD.MM.YYYY') || ' – ' || public.bill_last(public.bill_end_ts(st)) || '.');
-  insert into public.notify_queue(to_user, text) values (p_user, '🧾 Оплата отмечена: ' || public.bill_sum(p_amount) || ', период ' || to_char(st, 'DD.MM.YYYY') || ' – ' || public.bill_last(public.bill_end_ts(st)) || '.');
+  pr := to_char(st, 'DD.MM.YYYY') || ' – ' || public.bill_last(public.bill_end_ts(st));
+  perform public.bill_remind(p_user,
+    public.t3('🧾 Оплата отмечена: ' || public.bill_sum_l(p_amount, 'ru') || ', период ' || pr || '.',
+              '🧾 Toʻlov qayd etildi: ' || public.bill_sum_l(p_amount, 'uz') || ', davr ' || pr || '.',
+              '🧾 Payment recorded: ' || public.bill_sum_l(p_amount, 'en') || ', period ' || pr || '.'),
+    public.t3('🧾 ' || public.bill_nm(auth.uid()) || ' отметил(а) оплату: ' || public.bill_nm(p_user) || ' — ' || public.bill_sum_l(p_amount, 'ru') || ', период ' || pr || '.',
+              '🧾 ' || public.bill_nm(auth.uid()) || ' toʻlovni belgiladi: ' || public.bill_nm(p_user) || ' — ' || public.bill_sum_l(p_amount, 'uz') || ', davr ' || pr || '.',
+              '🧾 ' || public.bill_nm(auth.uid()) || ' recorded a payment: ' || public.bill_nm(p_user) || ' — ' || public.bill_sum_l(p_amount, 'en') || ', period ' || pr || '.'));
   return i;
 end $$;
 
@@ -356,7 +393,8 @@ begin
          method = case when p_method in ('cash', 'card', 'transfer', 'uzum', 'other') then p_method else method end, note = nullif(trim(coalesce(p_note, '')), ''),
          updated_by = auth.uid(), updated_at = now(),
          warned_5d = case when en = t.ends_at then warned_5d end, warned_3d = case when en = t.ends_at then warned_3d end,
-         warned_1d = case when en = t.ends_at then warned_1d end, warned_end = case when en = t.ends_at then warned_end end
+         warned_1d = case when en = t.ends_at then warned_1d end, warned_end = case when en = t.ends_at then warned_end end,
+         overdue_last = case when en = t.ends_at then overdue_last end
    where id = p_id;
   update public.subscriptions set ends_at = en, starts_at = least(starts_at, en) where tuition_id = p_id and canceled_at is null;
   insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), t.user_id, 'tuition_update', jsonb_build_object('id', p_id, 'old', to_jsonb(t), 'amount', p_amount, 'start', p_start));
@@ -421,15 +459,17 @@ begin
   insert into public.section_orders(user_id, tuition_id, secs, days, per, total, created_by)
     values (p_user, t.id, need, days, per, per * cardinality(need), auth.uid()) returning id into i;
   insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), p_user, 'order_create', jsonb_build_object('id', i, 'secs', to_jsonb(need), 'total', per * cardinality(need)));
-  insert into public.notify_queue(to_role, text) values ('admin', '🛒 Заказ ждёт оплаты: ' || public.bill_nm(p_user) || ' — ' ||
-    (select string_agg(public.bill_secname(x), ', ') from unnest(need) x) || ', ' || public.bill_sum(per * cardinality(need)) || ' (' || days || ' дн.). Оформил(а): ' || public.bill_nm(auth.uid()) || '.');
+  insert into public.notify_queue(to_role, text, texts) values ('admin', '🛒 Заказ ждёт оплаты: ' || public.bill_nm(p_user),
+    public.t3('🛒 Заказ ждёт оплаты: ' || public.bill_nm(p_user) || ' — ' || (select string_agg(public.bill_secname_l(x, 'ru'), ', ') from unnest(need) x) || ', ' || public.bill_sum_l(per * cardinality(need), 'ru') || ' (' || days || ' дн.). Оформил(а): ' || public.bill_nm(auth.uid()) || '.',
+              '🛒 Buyurtma toʻlovni kutmoqda: ' || public.bill_nm(p_user) || ' — ' || (select string_agg(public.bill_secname_l(x, 'uz'), ', ') from unnest(need) x) || ', ' || public.bill_sum_l(per * cardinality(need), 'uz') || ' (' || days || ' kun). Rasmiylashtirdi: ' || public.bill_nm(auth.uid()) || '.',
+              '🛒 Order awaiting payment: ' || public.bill_nm(p_user) || ' — ' || (select string_agg(public.bill_secname_l(x, 'en'), ', ') from unnest(need) x) || ', ' || public.bill_sum_l(per * cardinality(need), 'en') || ' (' || days || ' days). Created by: ' || public.bill_nm(auth.uid()) || '.'));
   return jsonb_build_object('id', i, 'total', per * cardinality(need), 'days', days, 'per', per, 'secs', to_jsonb(need));
 end $$;
 
 -- оплата получена: открыть разделы до конца периода. Вызывает только сервер (обработчик Uzum Bank) — вручную подтверждать не нужно
 create or replace function public.order_pay(p_id uuid, p_provider text default 'manual', p_ext text default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare o public.section_orders; t public.tuition_payments; s text; lines text := '';
+declare o public.section_orders; t public.tuition_payments; s text; lines text := ''; lu text := ''; le text := ''; d text;
 begin
   select * into o from public.section_orders where id = p_id for update;
   if not found or o.status <> 'pending' then raise exception 'Заказ не найден или уже обработан'; end if;
@@ -439,12 +479,16 @@ begin
     if exists (select 1 from public.subscriptions where user_id = o.user_id and sec = s and canceled_at is null and ends_at >= t.ends_at) then continue; end if;
     insert into public.subscriptions(user_id, sec, starts_at, ends_at, amount, source, tuition_id, method, note, created_by)
       values (o.user_id, s, greatest(now(), public.bill_start_ts(t.starts_on)), t.ends_at, o.per, case when p_provider = 'uzum' then 'uzum' else 'admin' end, t.id, 'card', 'заказ ' || left(o.id::text, 8), coalesce(auth.uid(), o.created_by));
-    lines := lines || E'\n• ' || public.bill_secname(s);
+    lines := lines || E'\n• ' || public.bill_secname_l(s, 'ru'); lu := lu || E'\n• ' || public.bill_secname_l(s, 'uz'); le := le || E'\n• ' || public.bill_secname_l(s, 'en');
   end loop;
   update public.section_orders set status = 'paid', paid_at = now(), confirmed_by = auth.uid(), provider = coalesce(p_provider, 'manual'), ext_id = p_ext where id = p_id;
   insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), o.user_id, 'order_pay', jsonb_build_object('id', p_id, 'provider', p_provider));
-  insert into public.notify_queue(to_role, text) values ('staff', '💳 Оплачено ' || public.bill_sum(o.total) || ': ' || public.bill_nm(o.user_id) || ', доступ до ' || public.bill_last(t.ends_at) || ':' || lines);
-  insert into public.notify_queue(to_user, text) values (o.user_id, '✅ Открыт доступ до ' || public.bill_last(t.ends_at) || ':' || lines);
+  d := public.bill_last(t.ends_at);
+  perform public.bill_remind(o.user_id,
+    public.t3('✅ Открыт доступ до ' || d || ':' || lines, '✅ ' || d || ' gacha kirish ochildi:' || lu, '✅ Access opened until ' || d || ':' || le),
+    public.t3('💳 Оплачено ' || public.bill_sum_l(o.total, 'ru') || ': ' || public.bill_nm(o.user_id) || ', доступ до ' || d || ':' || lines,
+              '💳 ' || public.bill_sum_l(o.total, 'uz') || ' toʻlandi: ' || public.bill_nm(o.user_id) || ', kirish ' || d || ' gacha:' || lu,
+              '💳 Paid ' || public.bill_sum_l(o.total, 'en') || ': ' || public.bill_nm(o.user_id) || ', access until ' || d || ':' || le));
 end $$;
 create or replace function public.order_cancel(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
@@ -647,7 +691,10 @@ begin
   delete from public.phone_verifications where user_id = v.user_id;
   -- номер подтверждён через бота — значит, Telegram подключён сам; сообщаем об этом в боте
   if v.tg_id is not null then
-    insert into public.notify_queue(to_user, text, about) values (v.user_id, '✅ Номер подтверждён, Telegram подключён к Cheminy. Сюда будут приходить напоминания об оплате и важные сообщения.', v.user_id);
+    insert into public.notify_queue(to_user, text, about, texts) values (v.user_id, '✅ Номер подтверждён', v.user_id,
+      public.t3('✅ Номер подтверждён, Telegram подключён к Cheminy. Сюда будут приходить напоминания об оплате и важные сообщения.',
+                '✅ Raqam tasdiqlandi, Telegram Cheminy bilan ulandi. Bu yerga toʻlov eslatmalari va muhim xabarlar keladi.',
+                '✅ Number confirmed, Telegram is connected to Cheminy. Payment reminders and important messages will come here.'));
   end if;
 end $$;
 
@@ -658,8 +705,10 @@ declare n int; l int;
 begin
   begin n := (new.detail #>> '{proc,strikes}')::int; l := coalesce((new.detail #>> '{proc,limit}')::int, 3); exception when others then return new; end;
   if n is not null and n >= 2 then
-    insert into public.notify_queue(to_role, text) values ('staff', '⚠️ ' || public.bill_nm(new.user_id) || ': тест ' || new.topic_id || ', нарушения ' || n || ' из ' || l ||
-      case when n >= l then ' — тест завершён автоматически' else '' end || '. Результат: ' || new.score || ' / ' || new.total || '.');
+    insert into public.notify_queue(to_role, text, texts) values ('staff', '⚠️ ' || public.bill_nm(new.user_id),
+      public.t3('⚠️ ' || public.bill_nm(new.user_id) || ': тест ' || new.topic_id || ', нарушения ' || n || ' из ' || l || case when n >= l then ' — тест завершён автоматически' else '' end || '. Результат: ' || new.score || ' / ' || new.total || '.',
+                '⚠️ ' || public.bill_nm(new.user_id) || ': ' || new.topic_id || '-test, qoidabuzarliklar ' || n || '/' || l || case when n >= l then ' — test avtomatik yakunlandi' else '' end || '. Natija: ' || new.score || ' / ' || new.total || '.',
+                '⚠️ ' || public.bill_nm(new.user_id) || ': test ' || new.topic_id || ', violations ' || n || ' of ' || l || case when n >= l then ' — the test was ended automatically' else '' end || '. Result: ' || new.score || ' / ' || new.total || '.'));
   end if;
   return new;
 end $$;
@@ -688,11 +737,18 @@ alter table public.notify_queue add column if not exists about uuid;
 
 -- бот забирает сообщения (раз в 10 минут); перед этим добавляются напоминания за 5, 3 и 1 день и в день окончания периода —
 -- ученику, его родителям (подтверждённая связь) и администратору с менеджером
-create or replace function public.bill_remind(p_user uuid, p_text text, p_staff text) returns void
+alter table public.notify_queue add column if not exists texts jsonb;
+alter table public.notify_deliveries add column if not exists lang text;
+drop function if exists public.bill_remind(uuid, text, text);
+-- одно сообщение: ученику, его подтверждённым родителям (с именем ребёнка) и копия администратору и менеджеру
+create or replace function public.bill_remind(p_user uuid, p_texts jsonb, p_staff jsonb) returns void
 language sql security definer set search_path = public as $$
-  insert into public.notify_queue(to_user, text, about) values (p_user, p_text, p_user);
-  insert into public.notify_queue(to_user, text, about) select l.parent_id, '👨‍👩‍👧 ' || public.bill_nm(p_user) || ': ' || p_text, p_user from public.parent_links l where l.student_id = p_user and l.status = 'approved';
-  insert into public.notify_queue(to_role, text, about) values ('staff', p_staff, p_user);
+  insert into public.notify_queue(to_user, text, about, texts) values (p_user, p_texts->>'ru', p_user, p_texts);
+  insert into public.notify_queue(to_user, text, about, texts)
+    select l.parent_id, '👨‍👩‍👧 ' || public.bill_nm(p_user) || ': ' || (p_texts->>'ru'), p_user,
+           (select jsonb_object_agg(k, '👨‍👩‍👧 ' || public.bill_nm(p_user) || ': ' || v) from jsonb_each_text(p_texts) e(k, v))
+      from public.parent_links l where l.student_id = p_user and l.status = 'approved';
+  insert into public.notify_queue(to_role, text, about, texts) values ('staff', p_staff->>'ru', p_user, p_staff);
 $$;
 -- регистрация, одобрение и перевод в другую группу: сообщения ученику и копия администратору и менеджеру
 create or replace function public.notify_profile() returns trigger
@@ -702,16 +758,23 @@ begin
   if new.role::text <> 'student' then return new; end if;
   nm := coalesce(nullif(trim(coalesce(new.first_name, '') || ' ' || coalesce(new.last_name, '')), ''), new.email);
   if tg_op = 'INSERT' then
-    insert into public.notify_queue(to_role, text, about) values ('staff', '🆕 Новая регистрация: ' || nm || '. Ждёт одобрения на сайте.', new.id);
+    insert into public.notify_queue(to_role, text, about, texts) values ('staff', '🆕 ' || nm, new.id,
+      public.t3('🆕 Новая регистрация: ' || nm || '. Ждёт одобрения на сайте.', '🆕 Yangi roʻyxatdan oʻtish: ' || nm || '. Saytda tasdiqni kutmoqda.', '🆕 New registration: ' || nm || '. Awaiting approval on the site.'));
     return new;
   end if;
   select name into g from public.groups where id = new.group_id;
   if old.approved_at is null and new.approved_at is not null then
-    insert into public.notify_queue(to_user, text, about) values (new.id, '✅ Ваша регистрация одобрена' || coalesce('. Группа: ' || g, '') || '. Можно заниматься на сайте.', new.id);
-    insert into public.notify_queue(to_role, text, about) values ('staff', '✅ ' || nm || ' одобрен(а)' || coalesce(', группа ' || g, '') || coalesce('. Одобрил(а): ' || nullif(public.bill_nm(new.approved_by), ''), '') || '.', new.id);
+    perform public.bill_remind(new.id,
+      public.t3('✅ Ваша регистрация одобрена' || coalesce('. Группа: ' || g, '') || '. Можно заниматься на сайте.',
+                '✅ Roʻyxatdan oʻtishingiz tasdiqlandi' || coalesce('. Guruh: ' || g, '') || '. Saytda shugʻullanishingiz mumkin.',
+                '✅ Your registration has been approved' || coalesce('. Group: ' || g, '') || '. You can study on the site.'),
+      public.t3('✅ ' || nm || ' одобрен(а)' || coalesce(', группа ' || g, '') || coalesce('. Одобрил(а): ' || nullif(public.bill_nm(new.approved_by), ''), '') || '.',
+                '✅ ' || nm || ' tasdiqlandi' || coalesce(', guruh ' || g, '') || coalesce('. Tasdiqladi: ' || nullif(public.bill_nm(new.approved_by), ''), '') || '.',
+                '✅ ' || nm || ' was approved' || coalesce(', group ' || g, '') || coalesce('. Approved by: ' || nullif(public.bill_nm(new.approved_by), ''), '') || '.'));
   elsif old.approved_at is not null and new.group_id is not null and new.group_id is distinct from old.group_id then
-    insert into public.notify_queue(to_user, text, about) values (new.id, '👥 Вы переведены в группу ' || coalesce(g, '—') || '.', new.id);
-    insert into public.notify_queue(to_role, text, about) values ('staff', '👥 ' || nm || ' переведён(а) в группу ' || coalesce(g, '—') || '.', new.id);
+    perform public.bill_remind(new.id,
+      public.t3('👥 Вы переведены в группу ' || coalesce(g, '—') || '.', '👥 Siz ' || coalesce(g, '—') || ' guruhiga oʻtkazildingiz.', '👥 You have been moved to group ' || coalesce(g, '—') || '.'),
+      public.t3('👥 ' || nm || ' переведён(а) в группу ' || coalesce(g, '—') || '.', '👥 ' || nm || ' ' || coalesce(g, '—') || ' guruhiga oʻtkazildi.', '👥 ' || nm || ' was moved to group ' || coalesce(g, '—') || '.'));
   end if;
   return new;
 exception when others then return new;   -- уведомление никогда не мешает регистрации и одобрению
@@ -719,39 +782,70 @@ end $$;
 drop trigger if exists profiles_notify on public.profiles;
 create trigger profiles_notify after insert or update of approved_at, group_id on public.profiles for each row execute function public.notify_profile();
 
+-- тексты напоминаний о периоде оплаты на трёх языках
+create or replace function public.bill_pmsg(p_kind text, p_n int, p_last text, l text) returns text language sql immutable as $$
+  select case p_kind
+    when '5d' then case l when 'uz' then '📅 ' || p_n || ' kun qoldi.' when 'en' then '📅 ' || p_n || ' days left.' else '📅 Осталось ' || p_n || ' дн.' end
+    when '3d' then case l when 'uz' then '⏰ ' || p_n || ' kun qoldi.' when 'en' then '⏰ ' || p_n || ' days left.' else '⏰ Осталось ' || p_n || ' дн.' end
+    when '1d' then case l when 'uz' then '⏰ 1 kun qoldi.' when 'en' then '⏰ 1 day left.' else '⏰ Остался 1 день.' end
+    when 'end' then case l when 'uz' then '🔒 Toʻlov davri tugadi, kirish yopildi.' when 'en' then '🔒 The paid period has ended, access is closed.' else '🔒 Период оплаты закончился, доступ закрыт.' end
+    else case l when 'uz' then '⛔ Toʻlov ' || p_n || ' kunga kechikdi (' || p_last || ' gacha toʻlangan edi), kirish yopiq.'
+                when 'en' then '⛔ Payment is ' || p_n || ' days overdue (paid until ' || p_last || '), access is closed.'
+                else '⛔ Оплата просрочена на ' || p_n || ' дн. (оплачено было по ' || p_last || '), доступ закрыт.' end
+  end $$;
+create or replace function public.bill_pinfo(p_id uuid, l text) returns text language sql stable security definer set search_path = public as $$
+  select case l when 'uz' then ' Toʻlov ' when 'en' then ' Payment ' else ' Оплата ' end || to_char(t.paid_on, 'DD.MM.YYYY') || ': ' || public.bill_sum_l(t.amount, l) ||
+         case l when 'uz' then ', davr ' when 'en' then ', period ' else ', период ' end || to_char(t.starts_on, 'DD.MM.YYYY') || ' – ' || public.bill_last(t.ends_at) || '.' ||
+         coalesce((select case l when 'uz' then ' Boʻlimlar: ' when 'en' then ' Sections: ' else ' Разделы: ' end || string_agg(public.bill_secname_l(x.sec, l), ', ' order by x.sec) || '.'
+                     from (select distinct sec from public.subscriptions where tuition_id = t.id and canceled_at is null) x having count(*) > 0), '')
+    from public.tuition_payments t where t.id = p_id $$;
 create or replace function public.notify_take(p_limit int default 100) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r record; out jsonb := '[]'::jsonb; q record; d numeric; secs text; info text; head text; nm text;
+declare r record; out jsonb := '[]'::jsonb; q record; d numeric; k text; n int; lst text; nm text;
+        loc timestamp := now() at time zone 'Asia/Tashkent'; today date := (now() at time zone 'Asia/Tashkent')::date;
 begin
-  -- напоминания по периоду оплаты: за 5, 3 и 1 день и в день окончания (берётся последний период каждого ученика)
-  for r in select distinct on (t.user_id) t.* from public.tuition_payments t join public.profiles p on p.id = t.user_id
-            where t.deleted_at is null and p.role::text = 'student' and t.ends_at > now() - interval '7 days' order by t.user_id, t.ends_at desc loop
+  -- напоминания по периоду оплаты: за 5, 3 и 1 день, в день окончания и потом каждый день, пока не оплатят (до 30 дней).
+  -- Берётся последний период каждого ученика; новая оплата сама останавливает напоминания. Пишем только с 9:00 до 20:00 по Ташкенту.
+  if extract(hour from loc) between 9 and 19 then
+  for r in select distinct on (t.user_id) t.*, p.group_id from public.tuition_payments t join public.profiles p on p.id = t.user_id
+            where t.deleted_at is null and p.role::text = 'student' and t.ends_at > now() - interval '31 days' order by t.user_id, t.ends_at desc loop
     d := extract(epoch from (r.ends_at - now())) / 86400.0;
-    head := null;
-    if d <= 0 then if r.warned_end is null then head := '🔒 Период оплаты закончился, доступ закрыт.'; update public.tuition_payments set warned_end = now(), warned_1d = coalesce(warned_1d, now()), warned_3d = coalesce(warned_3d, now()), warned_5d = coalesce(warned_5d, now()) where id = r.id; end if;
-    elsif d <= 1 then if r.warned_1d is null then head := '⏰ Остался 1 день.'; update public.tuition_payments set warned_1d = now(), warned_3d = coalesce(warned_3d, now()), warned_5d = coalesce(warned_5d, now()) where id = r.id; end if;
-    elsif d <= 3 then if r.warned_3d is null then head := '⏰ Осталось ' || ceil(d)::int || ' дн.'; update public.tuition_payments set warned_3d = now(), warned_5d = coalesce(warned_5d, now()) where id = r.id; end if;
-    elsif d <= 5 then if r.warned_5d is null then head := '📅 Осталось ' || ceil(d)::int || ' дн.'; update public.tuition_payments set warned_5d = now() where id = r.id; end if;
+    k := null; n := ceil(d)::int;
+    if d <= 0 then
+      if r.warned_end is null then k := 'end'; update public.tuition_payments set warned_end = now(), overdue_last = today, warned_1d = coalesce(warned_1d, now()), warned_3d = coalesce(warned_3d, now()), warned_5d = coalesce(warned_5d, now()) where id = r.id;
+      elsif r.group_id is not null and r.overdue_last is distinct from today and today > (r.ends_at at time zone 'Asia/Tashkent')::date then
+        k := 'over'; n := today - (r.ends_at at time zone 'Asia/Tashkent')::date;
+        update public.tuition_payments set overdue_last = today where id = r.id;
+      end if;
+    elsif d <= 1 then if r.warned_1d is null then k := '1d'; update public.tuition_payments set warned_1d = now(), warned_3d = coalesce(warned_3d, now()), warned_5d = coalesce(warned_5d, now()) where id = r.id; end if;
+    elsif d <= 3 then if r.warned_3d is null then k := '3d'; update public.tuition_payments set warned_3d = now(), warned_5d = coalesce(warned_5d, now()) where id = r.id; end if;
+    elsif d <= 5 then if r.warned_5d is null then k := '5d'; update public.tuition_payments set warned_5d = now() where id = r.id; end if;
     end if;
-    if head is null then continue; end if;
-    select string_agg(public.bill_secname(x.sec), ', ' order by x.sec) into secs from (select distinct sec from public.subscriptions where tuition_id = r.id and canceled_at is null) x;
-    info := ' Оплата ' || to_char(r.paid_on, 'DD.MM.YYYY') || ': ' || public.bill_sum(r.amount) || ', период ' || to_char(r.starts_on, 'DD.MM.YYYY') || ' – ' || public.bill_last(r.ends_at) || '.' ||
-            case when secs is null then '' else ' Разделы: ' || secs || '.' end;
-    nm := public.bill_nm(r.user_id);
-    perform public.bill_remind(r.user_id, head || info || case when d > 0 then ' Чтобы продлить, обратитесь к менеджеру.' else '' end, head || ' ' || nm || '.' || info);
+    if k is null then continue; end if;
+    lst := public.bill_last(r.ends_at); nm := public.bill_nm(r.user_id);
+    perform public.bill_remind(r.user_id,
+      public.t3(public.bill_pmsg(k, n, lst, 'ru') || public.bill_pinfo(r.id, 'ru') || ' Чтобы продлить, обратитесь к менеджеру.',
+                public.bill_pmsg(k, n, lst, 'uz') || public.bill_pinfo(r.id, 'uz') || ' Uzaytirish uchun menejerga murojaat qiling.',
+                public.bill_pmsg(k, n, lst, 'en') || public.bill_pinfo(r.id, 'en') || ' To renew, contact the manager.'),
+      public.t3(nm || ': ' || public.bill_pmsg(k, n, lst, 'ru') || public.bill_pinfo(r.id, 'ru'),
+                nm || ': ' || public.bill_pmsg(k, n, lst, 'uz') || public.bill_pinfo(r.id, 'uz'),
+                nm || ': ' || public.bill_pmsg(k, n, lst, 'en') || public.bill_pinfo(r.id, 'en')));
   end loop;
+  end if;
   -- раздаём каждому получателю отдельную доставку; у кого нет Telegram — доставка сразу с ошибкой «бот не запущен»
   for q in select * from public.notify_queue where sent_at is null order by id limit greatest(1, least(coalesce(p_limit, 100), 500)) loop
-    insert into public.notify_deliveries(queue_id, user_id, about, chat, text, error, sent_at)
-      select q.id, p.id, coalesce(q.about, q.to_user), p.tg_chat_id, q.text,
-             case when p.tg_chat_id is null then 'no_telegram' end, case when p.tg_chat_id is null then now() end
+    insert into public.notify_deliveries(queue_id, user_id, about, chat, text, error, sent_at, lang)
+      select q.id, p.id, coalesce(q.about, q.to_user), p.tg_chat_id,
+             coalesce(q.texts->>coalesce(p.lang, (select tp.lang from public.tg_prefs tp where tp.chat = p.tg_chat_id), 'ru'), q.text),
+             case when p.tg_chat_id is null then 'no_telegram' end, case when p.tg_chat_id is null then now() end,
+             coalesce(p.lang, (select tp.lang from public.tg_prefs tp where tp.chat = p.tg_chat_id), 'ru')
         from public.profiles p
        where (q.to_user is not null and p.id = q.to_user)
           or (q.to_role = 'admin' and p.role::text = 'admin') or (q.to_role = 'manager' and p.role::text = 'manager')
           or (q.to_role = 'staff' and p.role::text in ('admin', 'manager'));
     update public.notify_queue set sent_at = now() where id = q.id;
   end loop;
-  select coalesce(jsonb_agg(jsonb_build_object('d', d.id, 'chat', d.chat, 'text', d.text) order by d.id), '[]'::jsonb) into out
+  select coalesce(jsonb_agg(jsonb_build_object('d', d.id, 'chat', d.chat, 'text', d.text, 'l', coalesce(d.lang, 'ru')) order by d.id), '[]'::jsonb) into out
     from public.notify_deliveries d where d.sent_at is null and d.error is null and d.chat is not null and d.created_at > now() - interval '2 days';
   update public.notify_deliveries set sent_at = now() where sent_at is null and error is null and chat is not null;
   delete from public.notify_deliveries where created_at < now() - interval '120 days';
@@ -812,9 +906,12 @@ revoke all on function public.notify_report(jsonb) from public, anon, authentica
 revoke all on function public.bot_ack(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.notify_report(jsonb), public.bot_ack(bigint, bigint) to service_role;
 grant execute on function public.bot_link(text, bigint) to service_role;
+revoke all on function public.bot_set_lang(bigint, text) from public, anon, authenticated;
+revoke all on function public.bot_get_lang(bigint) from public, anon, authenticated;
+grant execute on function public.bot_set_lang(bigint, text), public.bot_get_lang(bigint) to service_role;
 grant execute on function public.approve_student(uuid, boolean), public.mgr_set_group(uuid, uuid), public.order_create(uuid, text), public.order_cancel(uuid),
   public.sub_cancel(uuid), public.tuition_add(uuid, date, int, text, text), public.tuition_update(uuid, date, int, text, text), public.tuition_delete(uuid), public.trial_set(uuid, date, text),
   public.set_section_price(int), public.set_manager(text, boolean), public.lock_set(uuid[], text, date, text), public.lock_lift(uuid), public.bill_overview(), public.act_session(text), public.act_push(uuid, jsonb),
-  public.act_end(uuid), public.act_event(uuid, text), public.act_get(uuid), public.tg_link_start(), public.phone_confirm(text), public.note_add(uuid, text), public.note_delete(uuid) to authenticated;
+  public.act_end(uuid), public.act_event(uuid, text), public.act_get(uuid), public.set_my_lang(text), public.tg_link_start(), public.phone_confirm(text), public.note_add(uuid, text), public.note_delete(uuid) to authenticated;
 
 notify pgrst, 'reload schema';

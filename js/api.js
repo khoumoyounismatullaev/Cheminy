@@ -455,6 +455,7 @@
       var ss = db.sessions.filter(function (x) { return x.id === sess && x.user_id === m.id; })[0]; if (ss) { ss.last_at = new Date().toISOString(); ss.active_sec += tot; }
       save(); return ok();
     };
+    A.setLang = function () { return ok(); };
     A.actEvent = function (sess, page) {
       var db = load(), m = me(db); if (!m || !page) return ok(); if (!db.events) db.events = [];
       var l = db.events.filter(function (x) { return x.user_id === m.id; }).slice(-1)[0], now = Date.now();
@@ -1067,6 +1068,8 @@
           ((r[7] && r[7].data) || []).forEach(function (st) { if (st.key === 'test_minutes') out.settings.test_minutes = parseInt(st.value, 10) || 70; if (st.key === 'test_offline') out.settings.test_offline = st.value !== false && st.value !== 'false'; });
           /* оплаты (billing.sql): что открыто мне; администратору и менеджеру — всё для страницы «Оплаты» */
           var staffB = me.role === 'admin' || me.role === 'manager';
+          /* язык уведомлений в Telegram: при первом входе берём язык сайта (потом меняется кнопками UZ/RU/EN или в боте) */
+          if (me.lang === null && window.I18N) sb.rpc('set_my_lang', { p_lang: I18N.lang }).then(function () {}, function () {});
           return Promise.all([sb.rpc('my_access').then(function (x) { return x.error ? null : x.data; }, function () { return null; }),
             staffB ? sb.rpc('bill_overview').then(function (x) { return x.error ? null : x.data; }, function () { return null; }) : null,
             me.role === 'student' ? sb.from('tuition_payments').select('*').is('deleted_at', null).order('starts_on', { ascending: false }).limit(24).then(function (x) { return x.error ? [] : x.data; }, function () { return []; }) : []]).then(function (b) {
@@ -1253,6 +1256,7 @@
     A.noteDelete = function (id) { return BILL('note_delete', { p_id: id }); };
     A.actSession = function (dev) { return sb.rpc('act_session', { p_device: dev || '' }).then(function (r) { return r.error ? null : r.data; }, function () { return null; }); };
     A.actPush = function (sess, items) { return sb.rpc('act_push', { p_session: sess, p_items: items }).then(function () {}, function () {}); };
+    A.setLang = function (l) { return sb.rpc('set_my_lang', { p_lang: l }).then(function () {}, function () {}); };
     A.actEvent = function (sess, page) { return sb.rpc('act_event', { p_session: sess, p_page: page }).then(function () {}, function () {}); };
     A.actEnd = function (sess) { return sb.rpc('act_end', { p_session: sess }).then(function () {}, function () {}); };
     A.actGet = function (sid) { return BILL('act_get', { p_user: sid }); };
