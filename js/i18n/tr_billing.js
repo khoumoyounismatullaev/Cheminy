@@ -1,6 +1,10 @@
 /* Переводы (billing): менеджер, оплаты, одобрение, активность, заметки, короткие правила. Ключ — русская строка, значение — [uz, en]. */
 (function () {
   var T = {
+    "Последние темы, с которыми вы работали": ["Siz oxirgi ishlagan mavzular", "Topics you worked on recently"],
+    "Последние темы, с которыми работал(а) ученик": ["Oʻquvchi oxirgi ishlagan mavzular", "Topics the student worked on recently"],
+    "Первые темы": ["Birinchi mavzular", "First topics"],
+    "нажмите, чтобы открыть": ["ochish uchun bosing", "tap to open"],
     "подключён": ["ulangan", "connected"],
     "не подключён": ["ulanmagan", "not connected"],
     "напоминания не придут": ["eslatmalar kelmaydi", "reminders will not arrive"],

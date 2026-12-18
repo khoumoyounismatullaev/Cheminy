@@ -248,6 +248,19 @@
   function topicCards(pr, link) {
     return '<div class="tgrid">' + T.map(function (t) { return topicCard(t, pr, link); }).join('') + '</div>';
   }
+  /* в кабинете ученика не весь длинный список: 4 последние темы (с чем ученик работал), остальные — по нажатию */
+  var dashAll = false;
+  function topicCardsShort(sid, pr, link) {
+    var last = {}, put = function (id, at) { if (at && (!last[id] || at > last[id])) last[id] = at; };
+    D.reads.forEach(function (r) { if (r.user_id === sid) { put(r.topic_id, r.read_at); put(r.topic_id, r.opened_at); } });
+    D.results.forEach(function (r) { if (r.user_id === sid) put(r.topic_id, r.created_at); });
+    var act = T.filter(function (t) { return last[t.id]; }).sort(function (a, b) { return last[a.id] < last[b.id] ? 1 : -1; });
+    var top = (act.length ? act : T.filter(function (t) { return topicOpen(t.id); })).slice(0, 4);
+    if (T.length <= 6) return topicCards(pr, link);
+    return '<p class="muted small" style="margin:-4px 0 10px">' + (act.length ? (link ? __('Последние темы, с которыми вы работали') : __('Последние темы, с которыми работал(а) ученик')) : __('Первые темы')) + '</p>' +
+      '<div class="tgrid">' + top.map(function (t) { return topicCard(t, pr, link); }).join('') + '</div>' +
+      '<details class="fold alltopics"' + (dashAll ? ' open' : '') + '><summary data-act="dashAll"><b>' + __('Все темы') + ' (' + T.length + ')</b><span class="muted small">' + __('нажмите, чтобы открыть') + '</span></summary>' + topicCards(pr, link) + '</details>';
+  }
   function studentDash(sid, viewing) {
     var s = pById(sid), pr = prog(sid), RN = readable().length, rdN = readable().filter(function (t) { return pr.read.indexOf(t.id) >= 0; }).length, total = RN + N, doneN = rdN + pr.tested, link = !viewing;
     var next = null;
@@ -259,7 +272,7 @@
       (next && !viewing ? '<p style="margin:18px 0 0"><a class="btn" style="background:#fff;color:#075e51" href="' + next.href + __('">Продолжить ') + C.icons.arrow + '</a></p>' : '') + '</section>';
     h += '<div class="stats"><div class="stat"><div class="n">' + rdN + __(' <small>из ') + RN + __('</small></div><div class="t">Тем прочитано</div></div><div class="stat"><div class="n">') + pr.tested + __(' <small>из ') + N + __('</small></div><div class="t">Тестов пройдено</div></div>') +
       '<div class="stat"><div class="n">' + (pr.tested ? TS.pctNum(pr.avg) + '<small>%</small>' : '—') + __('</div><div class="t">Средний результат</div></div><div class="stat"><div class="n" style="font-size:24px;padding-top:8px">') + C.ago(s.last_seen).text + __('</div><div class="t">Последний вход</div></div></div>');
-    h += __('<div class="cols"><div><div class="sec-h"><h2>Мои темы</h2>') + (link ? __('<a class="link" href="#/topics">Все темы</a>') : '') + '</div>' + topicCards(pr, link) +
+    h += __('<div class="cols"><div><div class="sec-h"><h2>Мои темы</h2>') + (link ? __('<a class="link" href="#/topics">Все темы</a>') : '') + '</div>' + topicCardsShort(sid, pr, link) +
       __('<div class="sec-h"><h2>Достижения</h2></div><div class="ach">') +
       badge(pr.read.length >= 1, C.icons.book, __('Первый шаг'), __('прочитана первая тема')) +
       badge(pr.tested >= 1, C.icons.flask, __('Первый тест'), __('пройден хотя бы один тест')) +
@@ -3283,6 +3296,7 @@
     phoneCheck: function () { var c = document.getElementById('phcode'); API.phoneConfirm(c ? c.value : '').then(function () { ph.step = 'done'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneManual: function () { phoneVal(); API.phoneManual(ph.phone).then(function () { ph.step = 'manual'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneApprove: function (el) { API.phoneApprove(el.dataset.id, el.dataset.v === '1').then(refresh).then(function () { toast(__('Готово')); }).catch(fail); },
+    dashAll: function () { dashAll = !dashAll; },
     billNoTg: function () { bf.tg = !bf.tg; route(); },
     stGroup: function (el) {
       var s = pById(el.dataset.id), sel = document.getElementById('stgrp'); if (!s || !sel) return;
