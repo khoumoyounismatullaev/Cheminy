@@ -2094,6 +2094,7 @@
     return '<div class="card"><h3>' + __('Данные ученика') + '</h3>' +
       '<div class="listrow"><span class="muted">' + __('Телефон') + '</span><b>' + phone + (tel ? ' <a class="btn sm ghost" href="tel:' + esc(tel) + '">' + __('Позвонить') + '</a>' : '') + '</b></div>' +
       '<div class="listrow"><span class="muted">' + __('Почта (логин)') + '</span><b>' + esc(s.email) + '</b></div>' +
+      (canBill() && D.bill && D.bill.tgUsers ? '<div class="listrow"><span class="muted">Telegram</span><b>' + (tgOn(s.id) ? '<span class="chip ok">✈️ ' + __('подключён') + '</span>' : '<span class="chip">' + __('не подключён') + '</span> <span class="muted small">' + __('напоминания не придут') + '</span>') + '</b></div>' : '') +
       (canBill() ? '<div class="listrow"><span class="muted">' + __('Группа') + '</span><span class="stgrp"><select id="stgrp" aria-label="' + esc(__('Группа')) + '"><option value="">' + __('Без группы') + '</option>' + D.groups.map(function (g) { return '<option value="' + g.id + '"' + (g.id === s.group_id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select><button class="btn sm" data-act="stGroup" data-id="' + s.id + '">' + __('Сохранить') + '</button></span></div>' : '') +
       (ps === 'manual' && canBill() ? '<div class="listrow"><span class="muted">' + __('Телефон') + '</span><span class="row" style="gap:8px"><button class="btn sm" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button><button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="0">' + __('Отклонить') + '</button></span></div>' : '') +
       (isMgr() ? '</div>' : '<div class="listrow"><span class="muted">' + __('Пароль') + '</span><span><button class="btn sm" data-act="staffPass" data-id="' + s.id + '">' + __('Задать новый пароль') + '</button></span></div>' +
@@ -2207,22 +2208,26 @@
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
     return '<div class="card hl" style="margin:18px 0"><h3>' + __('Ждут одобрения') + ' (' + w.length + ')</h3>' + w.map(function (s) {
       var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
-      return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + ' · ' + __('регистрация') + ' ' + dmy(s.created_at) + '</div><div style="margin-top:6px">' + chip + '</div></div><div class="acts">' +
+      return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + ' · ' + __('регистрация') + ' ' + dmy(s.created_at) + '</div><div style="margin-top:6px">' + chip + tgChip(s.id) + '</div></div><div class="acts">' +
         (ps === 'manual' ? '<button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button>' : '') +
         (D.groups.length ? '<select aria-label="' + __('Группа') + '">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '">' + __('Одобрить и в группу') + '</button>' : '') +
         '<button class="btn sm ghost" data-act="approveSt" data-id="' + s.id + '">' + (D.groups.length ? __('Одобрить без группы') : __('Одобрить')) + '</button></div></div>';
     }).join('') + '</div>';
   }
+  /* подключён ли Telegram (бот подключается сам, когда ученик подтверждает номер через бота) */
+  function tgOn(id) { return !!(D.bill && (D.bill.tgUsers || []).indexOf(id) >= 0); }
+  function tgChip(id) { return D.bill && D.bill.tgUsers ? ' <span class="chip tgc' + (tgOn(id) ? ' ok' : '') + '">' + (tgOn(id) ? '✈️ Telegram' : __('нет Telegram')) + '</span>' : ''; }
   function billRows() {
     var q = bf.q.trim().toLowerCase();
     var rows = studentsOnly().filter(function (p) {
       if (q) return (nm(p) + ' ' + p.email + ' ' + (p.phone || '')).toLowerCase().indexOf(q) >= 0;
+      if (bf.tg && D.bill && D.bill.tgUsers && tgOn(p.id)) return false;
       return bf.g === 'none' ? !p.group_id : p.group_id === bf.g;
     }).sort(function (a, b) { return nm(a).localeCompare(nm(b)); });
     if (!rows.length) return '<tr><td colspan="6" class="muted">' + __('Никого не найдено.') + '</td></tr>';
     return rows.map(function (p) {
       var tel = (p.phone || '').replace(/[^\d+]/g, ''), t = periodFor(p.id) || lastTu(p.id), left = t ? Math.ceil((tms(t.ends_at) - Date.now()) / 864e5) : null, ag = C.ago(p.last_seen), sl = secLetters(accFor(p.id), p.chem_access);
-      return '<tr class="rowlink" data-href="#/view/student/' + p.id + '"><td data-l=""><a href="#/view/student/' + p.id + '"><b>' + esc(nm(p)) + '</b></a>' + (isApproved(p) ? '' : ' <span class="chip warn">' + __('ждёт одобрения') + '</span>') + '<div class="muted small">' + (tel ? '<a href="tel:' + esc(tel) + '">' + esc(phoneFmt(p.phone)) + '</a>' : esc(p.email)) + '</div></td>' +
+      return '<tr class="rowlink" data-href="#/view/student/' + p.id + '"><td data-l=""><a href="#/view/student/' + p.id + '"><b>' + esc(nm(p)) + '</b></a>' + (isApproved(p) ? '' : ' <span class="chip warn">' + __('ждёт одобрения') + '</span>') + tgChip(p.id) + '<div class="muted small">' + (tel ? '<a href="tel:' + esc(tel) + '">' + esc(phoneFmt(p.phone)) + '</a>' : esc(p.email)) + '</div></td>' +
         '<td data-l="' + esc(__('Оплачено')) + '"><span class="cellin">' + (t ? '<span>' + dmy(t.paid_on + 'T12:00:00') + '</span><span class="muted">' + sumF(t.amount) + '</span>' : '<span class="chip">' + __('нет оплат') + '</span>') + '</span></td>' +
         '<td data-l="' + esc(__('Доступ до')) + '"><span class="cellin">' + (t ? '<span>' + lastDay(t.ends_at) + '</span>' + (left > 0 ? '<span class="chip ' + (left <= 5 ? 'warn' : 'ok') + '">' + left + ' ' + __('дн.') + '</span>' : '<span class="chip bad">' + __('закончился') + '</span>') : '—') + '</span></td>' +
         '<td data-l="' + esc(__('Разделы')) + '">' + (sl || '—') + '</td>' +
@@ -2242,7 +2247,9 @@
     if (!bf.g || (bf.g !== 'none' && !D.groups.some(function (g) { return g.id === bf.g; }))) bf.g = D.groups.length ? D.groups[0].id : 'none';
     h += '<div class="grpchips">' + D.groups.map(function (g) { return '<button type="button" class="grpchip' + (bf.g === g.id ? ' on' : '') + '" data-act="billGroup" data-g="' + g.id + '"><b>' + esc(g.name) + '</b><span>' + cnt(g.id) + '</span></button>'; }).join('') +
       '<button type="button" class="grpchip' + (bf.g === 'none' ? ' on' : '') + '" data-act="billGroup" data-g="none"><b>' + __('Без группы') + '</b><span>' + cnt('none') + '</span></button></div>';
-    h += '<div class="card" style="margin-top:14px"><div class="toolbar"><input id="bq" type="search" placeholder="' + esc(__('Поиск по всем: имя, почта, телефон')) + '" value="' + esc(bf.q) + '"></div>' +
+    var inG = st.filter(function (p) { return bf.g === 'none' ? !p.group_id : p.group_id === bf.g; }), noTg = inG.filter(function (p) { return !tgOn(p.id); }).length, hasTg = !!(B.tgUsers);
+    h += '<div class="card" style="margin-top:14px"><div class="toolbar"><input id="bq" type="search" placeholder="' + esc(__('Поиск по всем: имя, почта, телефон')) + '" value="' + esc(bf.q) + '">' +
+      (hasTg ? '<button type="button" class="btn sm ' + (bf.tg ? '' : 'ghost') + '" data-act="billNoTg">✈️ ' + __('Без Telegram') + ': ' + noTg + ' / ' + inG.length + '</button>' : '') + '</div>' +
       '<div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Ученик') + '</th><th>' + __('Оплачено') + '</th><th>' + __('Доступ до') + '</th><th>' + __('Разделы') + '</th><th>' + __('Заходил') + '</th><th></th></tr></thead><tbody id="btb">' + billRows() + '</tbody></table></div></div>';
     if (adm) {
       var trials = (B.trials || []).map(function (t) { return '<div class="listrow"><span><b>' + esc(grpName(t.group_id)) + '</b> · ' + (t.secs || []).join(', ') + '</span><span>' + __('бесплатно по') + ' ' + dmy(String(t.until).slice(0, 10) + 'T12:00:00') + ' <button class="btn sm ghost" data-act="trialDel" data-g="' + t.group_id + '">' + __('Убрать') + '</button></span></div>'; }).join('');
@@ -3276,6 +3283,7 @@
     phoneCheck: function () { var c = document.getElementById('phcode'); API.phoneConfirm(c ? c.value : '').then(function () { ph.step = 'done'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneManual: function () { phoneVal(); API.phoneManual(ph.phone).then(function () { ph.step = 'manual'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneApprove: function (el) { API.phoneApprove(el.dataset.id, el.dataset.v === '1').then(refresh).then(function () { toast(__('Готово')); }).catch(fail); },
+    billNoTg: function () { bf.tg = !bf.tg; route(); },
     stGroup: function (el) {
       var s = pById(el.dataset.id), sel = document.getElementById('stgrp'); if (!s || !sel) return;
       var g = sel.value || null; if (g === (s.group_id || null)) return toast(__('Группа не изменилась.'));

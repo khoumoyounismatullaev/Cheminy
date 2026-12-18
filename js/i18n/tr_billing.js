@@ -1,6 +1,11 @@
 /* Переводы (billing): менеджер, оплаты, одобрение, активность, заметки, короткие правила. Ключ — русская строка, значение — [uz, en]. */
 (function () {
   var T = {
+    "подключён": ["ulangan", "connected"],
+    "не подключён": ["ulanmagan", "not connected"],
+    "напоминания не придут": ["eslatmalar kelmaydi", "reminders will not arrive"],
+    "нет Telegram": ["Telegram yoʻq", "no Telegram"],
+    "Без Telegram": ["Telegramsiz", "Without Telegram"],
     "отметил(а) оплату": ["toʻlovni belgiladi", "recorded a payment"],
     "исправил(а) оплату": ["toʻlovni tuzatdi", "edited a payment"],
     "удалил(а) оплату": ["toʻlovni oʻchirdi", "deleted a payment"],

@@ -192,6 +192,8 @@
         { id: 'sb3', user_id: 's3', sec: 'C', starts_at: d(-5), ends_at: db.tuition[2].ends_at, amount: 60000, source: 'manager', tuition_id: 'tu3', method: 'card', note: '', created_by: 'mgr', created_at: d(-5), canceled_at: null }
       ];
       db.trials = []; db.price = 60000; db.sessions = []; db.pages = []; db.bill_log = [];
+      /* у кого в демо подключён Telegram (подтвердили номер через бота) */
+      db.profiles.forEach(function (p, i) { if (['s1', 's3', 'mgr', 'p1'].indexOf(p.id) >= 0) p.tg_chat_id = 9000 + i; });
       /* пример хронологии ученика s1: вчера два входа */
       var at = function (dayAgo, h, m) { var x = new Date(); x.setDate(x.getDate() - dayAgo); x.setHours(h, m, 0, 0); return x.toISOString(); };
       db.sessions = [{ id: 'as1', user_id: 's1', started_at: at(1, 15, 2), last_at: at(1, 15, 41), ended_at: at(1, 15, 41), active_sec: 2100, device: 'iPhone · Safari' }, { id: 'as2', user_id: 's1', started_at: at(1, 20, 10), last_at: at(1, 20, 33), ended_at: null, active_sec: 1200, device: 'Windows · Chrome' }];
@@ -365,7 +367,7 @@
       });
       out.me = Object.assign({}, out.me, { acc: accOf(db, m) });
       if (m.role === 'student') out.tuition = (db.tuition || []).filter(function (t) { return t.user_id === m.id && !t.deleted_at; }).sort(function (a, b) { return a.starts_on < b.starts_on ? 1 : -1; });
-      if (billStaff(m)) out.bill = { subs: db.subs, tuition: db.tuition.filter(function (t) { return !t.deleted_at; }), trials: db.trials, price: db.price, notes: (db.notes || []).filter(function (n) { return !n.deleted_at; }), orders: db.orders || [], locks: (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)); }), pay: !!db.pay, deliveries: db.deliveries || [], tg: !!m.tg_chat_id,
+      if (billStaff(m)) out.bill = { subs: db.subs, tuition: db.tuition.filter(function (t) { return !t.deleted_at; }), trials: db.trials, price: db.price, notes: (db.notes || []).filter(function (n) { return !n.deleted_at; }), orders: db.orders || [], locks: (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)); }), pay: !!db.pay, deliveries: db.deliveries || [], tg: !!m.tg_chat_id, tgUsers: db.profiles.filter(function (p) { return p.tg_chat_id; }).map(function (p) { return p.id; }),
         log: m.role === 'admin' ? db.bill_log.map(function (l, i) { var a = db.profiles.filter(function (p) { return p.id === l.actor; })[0], u = db.profiles.filter(function (p) { return p.id === l.user_id; })[0]; return Object.assign({ id: i + 1, actor_name: a ? (a.first_name + ' ' + a.last_name).trim() : '', actor_role: a ? a.role : null, user_name: u ? (u.first_name + ' ' + u.last_name).trim() : '' }, l); }).reverse().slice(0, 400) : [],
         tuition_del: m.role === 'admin' ? db.tuition.filter(function (t) { return t.deleted_at; }).map(function (t) { var a = db.profiles.filter(function (p) { return p.id === t.deleted_by; })[0]; return Object.assign({ deleted_by_name: a ? (a.first_name + ' ' + a.last_name).trim() : '' }, t); }) : [] };
       return ok(JSON.parse(JSON.stringify(out)));
@@ -1092,7 +1094,7 @@
             out.tuition = b[2] || [];
             var o = b[1];
             if (o) {
-              out.bill = { subs: o.subs || [], tuition: o.tuition || [], trials: o.trials || [], notes: o.notes || [], orders: o.orders || [], locks: o.locks || [], pay: !!o.pay, deliveries: o.deliveries || [], price: o.price || 60000, tg: !!o.tg, log: o.log || [], tuition_del: o.tuition_del || [] };
+              out.bill = { subs: o.subs || [], tuition: o.tuition || [], trials: o.trials || [], notes: o.notes || [], orders: o.orders || [], locks: o.locks || [], pay: !!o.pay, deliveries: o.deliveries || [], price: o.price || 60000, tg: !!o.tg, log: o.log || [], tuition_del: o.tuition_del || [], tgUsers: o.tg_users || null };
               if (me.role === 'manager') { out.profiles = o.profiles || []; out.groups = o.groups || []; out.links = o.links || []; out.reads = o.reads || []; out.results = o.results || []; }
             }
             return out;

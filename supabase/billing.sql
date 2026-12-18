@@ -622,6 +622,7 @@ begin
     'notes', coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at desc) from public.student_notes n where n.deleted_at is null), '[]'::jsonb),
     'price', coalesce((select (value #>> '{}')::int from public.settings where key = 'section_price'), 60000),
     'tg', (select tg_chat_id is not null from public.profiles where id = auth.uid()),
+    'tg_users', coalesce((select jsonb_agg(id) from public.profiles where tg_chat_id is not null), '[]'::jsonb),
     'tuition_del', case when public.bill_role() = 'admin' then coalesce((select jsonb_agg(to_jsonb(t) || jsonb_build_object('deleted_by_name', public.bill_nm(t.deleted_by)) order by t.deleted_at desc)
                      from public.tuition_payments t where t.deleted_at is not null and t.deleted_at > now() - interval '13 months'), '[]'::jsonb) else '[]'::jsonb end,
     'log', case when public.bill_role() = 'admin' then coalesce((select jsonb_agg(x order by (x->>'id')::bigint desc) from (
