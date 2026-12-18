@@ -3180,6 +3180,21 @@
     },
     rxTrain: function (el) { var w = document.getElementById('rxwrap'), on = !w.classList.contains('train'); w.classList.toggle('train', on); [].forEach.call(w.querySelectorAll('.rx.shown'), function (x) { x.classList.remove('shown'); }); el.setAttribute('aria-pressed', on); el.textContent = on ? __('Показать все продукты') : __('Тренажёр: скрыть продукты'); },
     rxShow: function (el) { if (el.closest('.train')) el.classList.toggle('shown'); },
+    lkPick: function (el) {
+      var q = el.closest('.lk-q'); if (!q || q.classList.contains('done')) return;
+      var a = +q.dataset.a, j = +el.dataset.j, os = q.querySelectorAll('.lk-o'), why = q.querySelector('.lk-why'), ok = j === a;
+      q.classList.add('done'); q.dataset.ok = ok ? '1' : '0';
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok && os[a]) os[a].classList.add('ok');
+      if (why) { why.innerHTML = '<b>' + (ok ? __('Правильно!') : __('Неверно.')) + '</b> ' + (why.dataset.why || ''); why.className = 'lk-why ' + (ok ? 'ok' : 'bad'); why.hidden = false; }
+      var box = q.closest('.lk-quiz'), all = box.querySelectorAll('.lk-q'), done = box.querySelectorAll('.lk-q.done'), good = box.querySelectorAll('.lk-q[data-ok="1"]'), sc = box.querySelector('.lk-score');
+      if (sc && done.length === all.length) { sc.textContent = __('Результат:') + ' ' + good.length + ' ' + __('из') + ' ' + all.length; sc.hidden = false; }
+    },
+    lkReset: function (el) {
+      var box = el.closest('.lk-quiz');
+      [].forEach.call(box.querySelectorAll('.lk-q'), function (q) { q.classList.remove('done'); delete q.dataset.ok; var w = q.querySelector('.lk-why'); w.hidden = true; w.className = 'lk-why'; });
+      [].forEach.call(box.querySelectorAll('.lk-o'), function (o) { o.classList.remove('ok', 'bad'); });
+      box.querySelector('.lk-score').hidden = true;
+    },
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     needRead: function (el) { var tid = parseInt(el.dataset.id, 10); needReadToast(tNum(tid)); if (location.hash !== tUrl(tid)) go(tUrl(tid)); },
     markRead: function (el) { var st = readState(); if (st && !(st.scroll && st.time && st.ctl)) return toast(__('Сначала долистайте до конца, подождите и ответьте на вопросы.')); API.markRead(parseInt(el.dataset.id, 10)).then(refresh).then(function () { toast(__('Тема отмечена как прочитанная')); }).catch(fail); },
