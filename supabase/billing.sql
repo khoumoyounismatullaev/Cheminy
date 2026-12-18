@@ -464,17 +464,27 @@ create table if not exists public.section_orders (
   paid_at timestamptz,
   confirmed_by uuid references public.profiles(id) on delete set null
 );
+-- наличные за разделы: менеджер принимает деньги, администратор подтверждает (на сайте или кнопкой в боте)
+alter table public.section_orders add column if not exists pay_method text not null default 'card';
+alter table public.section_orders add column if not exists decided_by uuid;
+alter table public.section_orders add column if not exists decided_at timestamptz;
+alter table public.section_orders drop constraint if exists section_orders_status_check;
+alter table public.section_orders add constraint section_orders_status_check check (status in ('pending', 'paid', 'canceled', 'rejected'));
+alter table public.section_orders drop constraint if exists section_orders_pay_method_check;
+alter table public.section_orders add constraint section_orders_pay_method_check check (pay_method in ('card', 'cash'));
 create index if not exists section_orders_user on public.section_orders (user_id, created_at desc);
 alter table public.section_orders enable row level security;
 drop policy if exists section_orders_read on public.section_orders;
 create policy section_orders_read on public.section_orders for select to authenticated using (public.bill_staff());
 
-create or replace function public.order_create(p_user uuid, p_secs text) returns jsonb
+drop function if exists public.order_create(uuid, text);
+create or replace function public.order_create(p_user uuid, p_secs text, p_method text default 'card') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare t public.tuition_payments; arr text[] := public.chem_secs(p_secs); need text[] := '{}'; s text; st timestamptz; days int; price int; per int; i uuid;
+        cash boolean := coalesce(p_method, 'card') = 'cash'; sl text; su text; se text;
 begin
   perform public.bill_need_staff();
-  if not exists (select 1 from public.settings where key = 'pay_provider' and coalesce(value #>> '{}', '') <> '') then
+  if not cash and not exists (select 1 from public.settings where key = 'pay_provider' and coalesce(value #>> '{}', '') <> '') then
     raise exception 'BILL_NOPAY: онлайн-оплата картой ещё не подключена';
   end if;
   if cardinality(arr) = 0 then raise exception 'Выберите раздел'; end if;
@@ -489,9 +499,25 @@ begin
   st := greatest(now(), public.bill_start_ts(t.starts_on));
   days := greatest(1, least(30, ceil(extract(epoch from (t.ends_at - st)) / 86400.0)::int));
   per := round(price * days / 30.0)::int;
-  insert into public.section_orders(user_id, tuition_id, secs, days, per, total, created_by)
-    values (p_user, t.id, need, days, per, per * cardinality(need), auth.uid()) returning id into i;
-  insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), p_user, 'order_create', jsonb_build_object('id', i, 'secs', to_jsonb(need), 'total', per * cardinality(need)));
+  if exists (select 1 from public.section_orders where user_id = p_user and status = 'pending' and secs && need) then
+    raise exception 'По этим разделам уже есть заказ, который ждёт оплаты или подтверждения';
+  end if;
+  insert into public.section_orders(user_id, tuition_id, secs, days, per, total, created_by, pay_method, provider)
+    values (p_user, t.id, need, days, per, per * cardinality(need), auth.uid(), case when cash then 'cash' else 'card' end, case when cash then 'cash' else 'manual' end) returning id into i;
+  insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), p_user, 'order_create', jsonb_build_object('id', i, 'secs', to_jsonb(need), 'total', per * cardinality(need), 'method', case when cash then 'cash' else 'card' end));
+  if cash then
+    -- администратор сам принял наличные — открываем сразу; от менеджера — ждём подтверждения администратора
+    if public.bill_is_admin() then
+      perform public.order_cash_apply(i, true, auth.uid());
+    else
+      select string_agg(public.bill_secname_l(x, 'ru'), ', '), string_agg(public.bill_secname_l(x, 'uz'), ', '), string_agg(public.bill_secname_l(x, 'en'), ', ') into sl, su, se from unnest(need) x;
+      insert into public.notify_queue(to_role, text, about, kind, ref, texts) values ('admin', '💵 Наличные: ' || public.bill_nm(p_user), p_user, 'cash', i,
+        public.t3('💵 Наличные за разделы. ' || public.bill_nm(auth.uid()) || ' (менеджер) принял(а) ' || public.bill_sum_l(per * cardinality(need), 'ru') || ' от ' || public.bill_nm(p_user) || ': ' || sl || ' (' || days || ' дн.).' || E'\n\nВы получили эти деньги? Подтвердите — разделы откроются сразу.',
+                  '💵 Boʻlimlar uchun naqd pul. ' || public.bill_nm(auth.uid()) || ' (menejer) ' || public.bill_nm(p_user) || 'dan ' || public.bill_sum_l(per * cardinality(need), 'uz') || ' oldi: ' || su || ' (' || days || ' kun).' || E'\n\nBu pulni oldingizmi? Tasdiqlang — boʻlimlar darhol ochiladi.',
+                  '💵 Cash for sections. ' || public.bill_nm(auth.uid()) || ' (manager) received ' || public.bill_sum_l(per * cardinality(need), 'en') || ' from ' || public.bill_nm(p_user) || ': ' || se || ' (' || days || ' days).' || E'\n\nDid you receive this money? Confirm and the sections open at once.'));
+    end if;
+    return jsonb_build_object('id', i, 'total', per * cardinality(need), 'days', days, 'per', per, 'secs', to_jsonb(need), 'cash', true);
+  end if;
   insert into public.notify_queue(to_role, text, texts) values ('admin', '🛒 Заказ ждёт оплаты: ' || public.bill_nm(p_user),
     public.t3('🛒 Заказ ждёт оплаты: ' || public.bill_nm(p_user) || ' — ' || (select string_agg(public.bill_secname_l(x, 'ru'), ', ') from unnest(need) x) || ', ' || public.bill_sum_l(per * cardinality(need), 'ru') || ' (' || days || ' дн.). Оформил(а): ' || public.bill_nm(auth.uid()) || '.',
               '🛒 Buyurtma toʻlovni kutmoqda: ' || public.bill_nm(p_user) || ' — ' || (select string_agg(public.bill_secname_l(x, 'uz'), ', ') from unnest(need) x) || ', ' || public.bill_sum_l(per * cardinality(need), 'uz') || ' (' || days || ' kun). Rasmiylashtirdi: ' || public.bill_nm(auth.uid()) || '.',
@@ -500,28 +526,77 @@ begin
 end $$;
 
 -- оплата получена: открыть разделы до конца периода. Вызывает только сервер (обработчик Uzum Bank) — вручную подтверждать не нужно
-create or replace function public.order_pay(p_id uuid, p_provider text default 'manual', p_ext text default null) returns void
+drop function if exists public.order_pay(uuid, text, text);
+create or replace function public.order_pay(p_id uuid, p_provider text default 'manual', p_ext text default null, p_actor uuid default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare o public.section_orders; t public.tuition_payments; s text; lines text := ''; lu text := ''; le text := ''; d text;
+declare o public.section_orders; t public.tuition_payments; s text; lines text := ''; lu text := ''; le text := ''; d text; who uuid := coalesce(auth.uid(), p_actor);
 begin
   select * into o from public.section_orders where id = p_id for update;
-  if not found or o.status <> 'pending' then raise exception 'Заказ не найден или уже обработан'; end if;
+  if not found or o.status not in ('pending', 'rejected') or (o.status = 'rejected' and o.pay_method <> 'cash') then raise exception 'Заказ не найден или уже обработан'; end if;
   select * into t from public.tuition_payments where id = o.tuition_id and deleted_at is null;
   if t.id is null or t.ends_at <= now() then raise exception 'Период оплаты этого заказа уже закончился'; end if;
   foreach s in array o.secs loop
     if exists (select 1 from public.subscriptions where user_id = o.user_id and sec = s and canceled_at is null and ends_at >= t.ends_at) then continue; end if;
     insert into public.subscriptions(user_id, sec, starts_at, ends_at, amount, source, tuition_id, method, note, created_by)
-      values (o.user_id, s, greatest(now(), public.bill_start_ts(t.starts_on)), t.ends_at, o.per, case when p_provider = 'uzum' then 'uzum' else 'admin' end, t.id, 'card', 'заказ ' || left(o.id::text, 8), coalesce(auth.uid(), o.created_by));
+      values (o.user_id, s, greatest(now(), public.bill_start_ts(t.starts_on)), t.ends_at, o.per, case when p_provider in ('uzum', 'click', 'payme') then p_provider else 'admin' end, t.id, case when o.pay_method = 'cash' then 'cash' else 'card' end, 'заказ ' || left(o.id::text, 8), coalesce(who, o.created_by));
     lines := lines || E'\n• ' || public.bill_secname_l(s, 'ru'); lu := lu || E'\n• ' || public.bill_secname_l(s, 'uz'); le := le || E'\n• ' || public.bill_secname_l(s, 'en');
   end loop;
-  update public.section_orders set status = 'paid', paid_at = now(), confirmed_by = auth.uid(), provider = coalesce(p_provider, 'manual'), ext_id = p_ext where id = p_id;
-  insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), o.user_id, 'order_pay', jsonb_build_object('id', p_id, 'provider', p_provider));
+  update public.section_orders set status = 'paid', paid_at = now(), confirmed_by = who, provider = coalesce(p_provider, 'manual'), ext_id = p_ext,
+         decided_by = case when o.pay_method = 'cash' then who else decided_by end, decided_at = case when o.pay_method = 'cash' then now() else decided_at end where id = p_id;
+  insert into public.billing_log(actor, user_id, action, detail) values (who, o.user_id, 'order_pay', jsonb_build_object('id', p_id, 'provider', p_provider, 'total', o.total, 'secs', to_jsonb(o.secs)));
   d := public.bill_last(t.ends_at);
   perform public.bill_remind(o.user_id,
     public.t3('✅ Открыт доступ до ' || d || ':' || lines, '✅ ' || d || ' gacha kirish ochildi:' || lu, '✅ Access opened until ' || d || ':' || le),
-    public.t3('💳 Оплачено ' || public.bill_sum_l(o.total, 'ru') || ': ' || public.bill_nm(o.user_id) || ', доступ до ' || d || ':' || lines,
-              '💳 ' || public.bill_sum_l(o.total, 'uz') || ' toʻlandi: ' || public.bill_nm(o.user_id) || ', kirish ' || d || ' gacha:' || lu,
-              '💳 Paid ' || public.bill_sum_l(o.total, 'en') || ': ' || public.bill_nm(o.user_id) || ', access until ' || d || ':' || le));
+    case when o.pay_method = 'cash' then
+      public.t3('💵 Наличные подтверждены (' || public.bill_nm(who) || '): ' || public.bill_sum_l(o.total, 'ru') || ', ' || public.bill_nm(o.user_id) || ', доступ до ' || d || ':' || lines,
+                '💵 Naqd pul tasdiqlandi (' || public.bill_nm(who) || '): ' || public.bill_sum_l(o.total, 'uz') || ', ' || public.bill_nm(o.user_id) || ', kirish ' || d || ' gacha:' || lu,
+                '💵 Cash confirmed (' || public.bill_nm(who) || '): ' || public.bill_sum_l(o.total, 'en') || ', ' || public.bill_nm(o.user_id) || ', access until ' || d || ':' || le)
+    else
+      public.t3('💳 Оплачено ' || public.bill_sum_l(o.total, 'ru') || ': ' || public.bill_nm(o.user_id) || ', доступ до ' || d || ':' || lines,
+                '💳 ' || public.bill_sum_l(o.total, 'uz') || ' toʻlandi: ' || public.bill_nm(o.user_id) || ', kirish ' || d || ' gacha:' || lu,
+                '💳 Paid ' || public.bill_sum_l(o.total, 'en') || ': ' || public.bill_nm(o.user_id) || ', access until ' || d || ':' || le) end);
+end $$;
+-- решение администратора по наличным: «получил» — разделы открываются; «не получил» — заказ отклонён (его можно одобрить позже)
+create or replace function public.order_cash_apply(p_id uuid, p_ok boolean, p_actor uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare o public.section_orders;
+begin
+  select * into o from public.section_orders where id = p_id for update;
+  if not found or o.pay_method <> 'cash' then raise exception 'Заказ не найден'; end if;
+  if o.status = 'paid' then return 'already_paid'; end if;
+  if o.status = 'canceled' then return 'canceled'; end if;
+  if p_ok then
+    perform public.order_pay(p_id, 'cash', null, p_actor);
+  else
+    if o.status = 'rejected' then return 'already_rejected'; end if;
+    update public.section_orders set status = 'rejected', decided_by = p_actor, decided_at = now() where id = p_id;
+    insert into public.billing_log(actor, user_id, action, detail) values (p_actor, o.user_id, 'order_reject', jsonb_build_object('id', p_id, 'total', o.total, 'secs', to_jsonb(o.secs)));
+    insert into public.notify_queue(to_user, text, about, texts) select o.created_by, '❌ Наличные не подтверждены: ' || public.bill_nm(o.user_id), o.user_id,
+      public.t3('❌ Администратор не подтвердил получение наличных: ' || public.bill_nm(o.user_id) || ', ' || public.bill_sum_l(o.total, 'ru') || '. Разделы не открыты.',
+                '❌ Administrator naqd pul olinganini tasdiqlamadi: ' || public.bill_nm(o.user_id) || ', ' || public.bill_sum_l(o.total, 'uz') || '. Boʻlimlar ochilmadi.',
+                '❌ The administrator did not confirm the cash: ' || public.bill_nm(o.user_id) || ', ' || public.bill_sum_l(o.total, 'en') || '. Sections were not opened.')
+      where o.created_by is not null and o.created_by <> p_actor;
+  end if;
+  -- кнопки в боте больше не нужны: отмечаем сообщения администраторов прочитанными
+  update public.notify_deliveries d set acked_at = coalesce(d.acked_at, now()) from public.notify_queue q where q.id = d.queue_id and q.kind = 'cash' and q.ref = p_id;
+  update public.notify_deliveries d set error = 'decided', sent_at = now() from public.notify_queue q where q.id = d.queue_id and q.kind = 'cash' and q.ref = p_id and d.sent_at is null;
+  update public.notify_queue set sent_at = now() where kind = 'cash' and ref = p_id and sent_at is null;
+  return case when p_ok then 'paid' else 'rejected' end;
+end $$;
+create or replace function public.order_cash_decide(p_id uuid, p_ok boolean) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.bill_is_admin() then raise exception 'Подтвердить наличные может только администратор'; end if;
+  return public.order_cash_apply(p_id, p_ok, auth.uid());
+end $$;
+-- то же из бота: нажать может только администратор, чей Telegram подключён к сайту
+create or replace function public.bot_cash_decide(p_tg bigint, p_id uuid, p_ok boolean) returns text
+language plpgsql security definer set search_path = public as $$
+declare a uuid;
+begin
+  select id into a from public.profiles where tg_chat_id = p_tg and role::text = 'admin' limit 1;
+  if a is null then return 'not_admin'; end if;
+  return public.order_cash_apply(p_id, p_ok, a);
 end $$;
 create or replace function public.order_cancel(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
@@ -777,6 +852,8 @@ alter table public.notify_queue add column if not exists about uuid;
 -- бот забирает сообщения (раз в 10 минут); перед этим добавляются напоминания за 5, 3 и 1 день и в день окончания периода —
 -- ученику, его родителям (подтверждённая связь) и администратору с менеджером
 alter table public.notify_queue add column if not exists texts jsonb;
+alter table public.notify_queue add column if not exists kind text;
+alter table public.notify_queue add column if not exists ref uuid;
 alter table public.notify_deliveries add column if not exists lang text;
 drop function if exists public.bill_remind(uuid, text, text);
 -- одно сообщение: ученику, его подтверждённым родителям (с именем ребёнка) и копия администратору и менеджеру
@@ -884,7 +961,7 @@ begin
           or (q.to_role = 'staff' and p.role::text in ('admin', 'manager'));
     update public.notify_queue set sent_at = now() where id = q.id;
   end loop;
-  select coalesce(jsonb_agg(jsonb_build_object('d', d.id, 'chat', d.chat, 'text', d.text, 'l', coalesce(d.lang, 'ru')) order by d.id), '[]'::jsonb) into out
+  select coalesce(jsonb_agg(jsonb_build_object('d', d.id, 'chat', d.chat, 'text', d.text, 'l', coalesce(d.lang, 'ru'), 'kind', (select nq.kind from public.notify_queue nq where nq.id = d.queue_id), 'ref', (select nq.ref from public.notify_queue nq where nq.id = d.queue_id)) order by d.id), '[]'::jsonb) into out
     from public.notify_deliveries d where d.sent_at is null and d.error is null and d.chat is not null and d.created_at > now() - interval '2 days';
   update public.notify_deliveries set sent_at = now() where sent_at is null and error is null and chat is not null;
   delete from public.notify_deliveries where created_at < now() - interval '120 days';
@@ -938,8 +1015,11 @@ end $$;
 -- 7. права на функции
 revoke all on function public.notify_take(int) from public, anon, authenticated;
 revoke all on function public.bot_link(text, bigint) from public, anon, authenticated;
-revoke all on function public.order_pay(uuid, text, text) from public, anon, authenticated;
-grant execute on function public.order_pay(uuid, text, text) to service_role;
+revoke all on function public.order_pay(uuid, text, text, uuid) from public, anon, authenticated;
+grant execute on function public.order_pay(uuid, text, text, uuid) to service_role;
+revoke all on function public.order_cash_apply(uuid, boolean, uuid) from public, anon, authenticated;
+revoke all on function public.bot_cash_decide(bigint, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.bot_cash_decide(bigint, uuid, boolean) to service_role;
 grant execute on function public.notify_take(int) to service_role;
 revoke all on function public.notify_report(jsonb) from public, anon, authenticated;
 revoke all on function public.bot_ack(bigint, bigint) from public, anon, authenticated;
@@ -951,12 +1031,12 @@ grant execute on function public.bot_set_lang(bigint, text), public.bot_get_lang
 -- функции для сайта: только вошедшим пользователям (по умолчанию Postgres разрешает их всем, в том числе без входа)
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where n.nspname = 'public' and p.proname in ('approve_student', 'mgr_set_group', 'order_create', 'order_cancel', 'sub_cancel', 'tuition_add', 'tuition_update',
+            where n.nspname = 'public' and p.proname in ('approve_student', 'mgr_set_group', 'order_create', 'order_cancel', 'order_cash_decide', 'sub_cancel', 'tuition_add', 'tuition_update',
               'tuition_delete', 'trial_set', 'set_section_price', 'set_manager', 'lock_set', 'lock_lift', 'bill_overview', 'act_session', 'act_push', 'act_end', 'act_event',
               'act_get', 'set_my_lang', 'tuition_restore', 'bill_admin_note', 'tg_link_start', 'phone_confirm', 'note_add', 'note_delete', 'bill_remind', 'bill_period', 'my_access')
   loop execute format('revoke all on function %s from public, anon', f); end loop;
 end $$;
-grant execute on function public.approve_student(uuid, boolean), public.mgr_set_group(uuid, uuid), public.order_create(uuid, text), public.order_cancel(uuid),
+grant execute on function public.approve_student(uuid, boolean), public.mgr_set_group(uuid, uuid), public.order_create(uuid, text, text), public.order_cancel(uuid), public.order_cash_decide(uuid, boolean),
   public.sub_cancel(uuid), public.tuition_add(uuid, date, int, text, text), public.tuition_update(uuid, date, int, text, text), public.tuition_delete(uuid), public.tuition_restore(uuid), public.trial_set(uuid, date, text),
   public.set_section_price(int), public.set_manager(text, boolean), public.lock_set(uuid[], text, date, text), public.lock_lift(uuid), public.bill_overview(), public.act_session(text), public.act_push(uuid, jsonb),
   public.act_end(uuid), public.act_event(uuid, text), public.act_get(uuid), public.set_my_lang(text), public.tg_link_start(), public.phone_confirm(text), public.note_add(uuid, text), public.note_delete(uuid) to authenticated;

@@ -8,7 +8,8 @@ const T = {
     own: 'Можно поделиться только своим номером. Нажмите кнопку ниже.', nomatch: 'Этот номер не совпадает с введённым на сайте. Вернитесь на сайт и проверьте номер.',
     code: (c) => 'Ваш код: ' + c + '\nВведите его на сайте. Он действует 5 минут.\n\nПосле подтверждения сюда будут приходить напоминания об оплате и важные сообщения.',
     linked: (n) => 'Готово, ' + n + '! Сюда будут приходить напоминания об оплатах и важные сообщения.\n\n🌐 Сменить язык: /lang',
-    langSet: 'Готово: язык — русский. Сообщения будут приходить на русском.', read: '✅ Прочитано', hint: '\n\n🌐 Сменить язык: /lang'
+    langSet: 'Готово: язык — русский. Сообщения будут приходить на русском.',
+    cash: { paid: '✅ Подтверждено: разделы открыты', rejected: '❌ Отклонено: разделы не открыты', already_paid: '✅ Уже подтверждено раньше', already_rejected: '❌ Уже отклонено раньше', canceled: 'Заказ отменён менеджером', not_admin: 'Подтверждать наличные может только администратор', err: 'Не получилось, попробуйте на сайте' }, read: '✅ Прочитано', hint: '\n\n🌐 Сменить язык: /lang'
   },
   uz: {
     hi: 'Assalomu alaykum! Raqamni ulashish uchun pastdagi tugmani bosing: uning sizniki ekanini tekshiraman.', share: '📱 Raqamni ulashish',
@@ -16,7 +17,8 @@ const T = {
     own: 'Faqat oʻz raqamingizni ulashish mumkin. Pastdagi tugmani bosing.', nomatch: 'Bu raqam saytda kiritilgan raqamga mos kelmadi. Saytga qaytib raqamni tekshiring.',
     code: (c) => 'Kodingiz: ' + c + '\nUni saytga kiriting. Kod 5 daqiqa amal qiladi.\n\nTasdiqlangandan keyin bu yerga toʻlov eslatmalari va muhim xabarlar keladi.',
     linked: (n) => 'Tayyor, ' + n + '! Bu yerga toʻlov eslatmalari va muhim xabarlar keladi.\n\n🌐 Tilni oʻzgartirish: /lang',
-    langSet: 'Tayyor: til — oʻzbekcha. Xabarlar oʻzbek tilida keladi.', read: '✅ Oʻqildi', hint: '\n\n🌐 Tilni oʻzgartirish: /lang'
+    langSet: 'Tayyor: til — oʻzbekcha. Xabarlar oʻzbek tilida keladi.',
+    cash: { paid: '✅ Tasdiqlandi: boʻlimlar ochildi', rejected: '❌ Rad etildi: boʻlimlar ochilmadi', already_paid: '✅ Avval tasdiqlangan', already_rejected: '❌ Avval rad etilgan', canceled: 'Buyurtmani menejer bekor qilgan', not_admin: 'Naqd pulni faqat administrator tasdiqlaydi', err: 'Boʻlmadi, saytda urinib koʻring' }, read: '✅ Oʻqildi', hint: '\n\n🌐 Tilni oʻzgartirish: /lang'
   },
   en: {
     hi: 'Hello! Tap the button below to share your number: I will check that it is yours.', share: '📱 Share number',
@@ -24,7 +26,8 @@ const T = {
     own: 'You can only share your own number. Tap the button below.', nomatch: 'This number does not match the one entered on the site. Go back and check the number.',
     code: (c) => 'Your code: ' + c + '\nEnter it on the site. It is valid for 5 minutes.\n\nAfter confirmation, payment reminders and important messages will come here.',
     linked: (n) => 'Done, ' + n + '! Payment reminders and important messages will come here.\n\n🌐 Change language: /lang',
-    langSet: 'Done: the language is English. Messages will come in English.', read: '✅ Read', hint: '\n\n🌐 Change language: /lang'
+    langSet: 'Done: the language is English. Messages will come in English.',
+    cash: { paid: '✅ Confirmed: sections opened', rejected: '❌ Rejected: sections not opened', already_paid: '✅ Already confirmed', already_rejected: '❌ Already rejected', canceled: 'The manager cancelled the order', not_admin: 'Only the administrator can confirm cash', err: 'Failed, please try on the site' }, read: '✅ Read', hint: '\n\n🌐 Change language: /lang'
   }
 };
 const lang = (u) => { const l = String((u && u.language_code) || '').slice(0, 2); return T[l] ? l : 'ru'; };
@@ -81,6 +84,18 @@ exports.handler = async (event) => {
       await tg('answerCallbackQuery', { callback_query_id: cq.id, text: '✅' });
       if (cq.message) await tg('editMessageText', { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: T[l].langSet });
     } catch (e) { console.error('lang reply: ' + e.message); }
+    return { statusCode: 200, body: 'ok' };
+  }
+  const cm = cq && cq.data && /^cash:([01]):([0-9a-f-]{36})$/.exec(cq.data);
+  if (cm) {
+    const lt = T[await chatLang(cq.from)];
+    let r = 'err';
+    try { r = await rpc('bot_cash_decide', { p_tg: cq.from.id, p_id: cm[2], p_ok: cm[1] === '1' }); } catch (e) { console.error('cash: ' + e.message); }
+    const msg = lt.cash[r] || lt.cash.err;
+    try {
+      await tg('answerCallbackQuery', { callback_query_id: cq.id, text: msg, show_alert: r === 'not_admin' || r === 'err' });
+      if (cq.message && r !== 'not_admin' && r !== 'err') await tg('editMessageReplyMarkup', { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [[{ text: msg, callback_data: 'noop' }]] } });
+    } catch (e) { console.error('cash reply: ' + e.message); }
     return { statusCode: 200, body: 'ok' };
   }
   if (cq && cq.data && cq.data.startsWith('ack:')) {

@@ -415,27 +415,38 @@
       save(); return ok();
     };
     A.lockLift = function (id) { var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Открывать разделы может только администратор.')); (db.locks || []).forEach(function (l) { if (!l.lifted_at && (!id || l.id === id)) l.lifted_at = new Date().toISOString(); }); save(); return ok(); };
-    A.orderCreate = function (sid, secs) {
-      var db = load(), m = me(db), s_ = stOf(db, sid); if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!s_) return fail(__('Ученик не найден.'));
-      if (!db.pay) return fail(__('Онлайн-оплата картой ещё не подключена.'));
+    A.orderCreate = function (sid, secs, method) {
+      var db = load(), m = me(db), s_ = stOf(db, sid), cash = method === 'cash'; if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!s_) return fail(__('Ученик не найден.'));
+      if (!cash && !db.pay) return fail(__('Онлайн-оплата картой ещё не подключена.'));
       secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
       var t = periodOf(db, sid); if (!t) return fail(__('Сначала отметьте оплату обучения: с неё начинается период доступа.'));
       var end = new Date(t.ends_at).getTime(), need = secs.filter(function (sec) { return !db.subs.some(function (x) { return x.user_id === sid && x.sec === sec && !x.canceled_at && new Date(x.ends_at).getTime() >= end; }); });
       if (!need.length) return fail(__('Эти разделы уже открыты до конца периода.'));
       var st = Math.max(Date.now(), startTs(t.starts_on)), days = Math.max(1, Math.min(30, Math.ceil((end - st) / 864e5))), per = Math.round(db.price * days / 30);
       if (!db.orders) db.orders = [];
-      var o = { id: uid(), user_id: sid, tuition_id: t.id, secs: need, days: days, per: per, total: per * need.length, status: 'pending', provider: 'manual', created_by: m.id, created_at: new Date().toISOString() };
-      db.orders.push(o); billLog(db, m, sid, 'order_create', { id: o.id, total: o.total }); save(); return ok(o);
+      if (db.orders.some(function (x) { return x.user_id === sid && x.status === 'pending' && x.secs.some(function (k) { return need.indexOf(k) >= 0; }); })) return fail(__('По этим разделам уже есть заказ, который ждёт оплаты или подтверждения.'));
+      var o = { id: uid(), user_id: sid, tuition_id: t.id, secs: need, days: days, per: per, total: per * need.length, status: 'pending', provider: cash ? 'cash' : 'manual', pay_method: cash ? 'cash' : 'card', created_by: m.id, created_at: new Date().toISOString() };
+      db.orders.push(o); billLog(db, m, sid, 'order_create', { id: o.id, total: o.total, secs: need, method: o.pay_method }); save();
+      if (cash && m.role === 'admin') return A.orderConfirm(o.id).then(function () { return Object.assign(o, { status: 'paid' }); });
+      return ok(o);
+    };
+    A.orderCashDecide = function (id, yes) {
+      var db = load(), m = me(db), o = (db.orders || []).filter(function (x) { return x.id === id; })[0];
+      if (!m || m.role !== 'admin') return fail(__('Подтвердить наличные может только администратор.'));
+      if (!o || o.pay_method !== 'cash') return fail(__('Заказ не найден или уже обработан.'));
+      if (yes) return A.orderConfirm(id);
+      if (o.status !== 'pending') return fail(__('Заказ не найден или уже обработан.'));
+      o.status = 'rejected'; o.decided_by = m.id; o.decided_at = new Date().toISOString(); billLog(db, m, o.user_id, 'order_reject', { id: id, total: o.total, secs: o.secs }); save(); return ok();
     };
     A.orderConfirm = function (id) {
       var db = load(), m = me(db), o = (db.orders || []).filter(function (x) { return x.id === id; })[0];
-      if (!m || m.role !== 'admin') return fail(__('Оплату подтверждает только администратор.')); if (!o || o.status !== 'pending') return fail(__('Заказ не найден или уже обработан.'));
+      if (!m || m.role !== 'admin') return fail(__('Оплату подтверждает только администратор.')); if (!o || !(o.status === 'pending' || (o.status === 'rejected' && o.pay_method === 'cash'))) return fail(__('Заказ не найден или уже обработан.'));
       var t = db.tuition.filter(function (x) { return x.id === o.tuition_id && !x.deleted_at; })[0]; if (!t || new Date(t.ends_at).getTime() <= Date.now()) return fail(__('Период оплаты этого заказа уже закончился.'));
       o.secs.forEach(function (sec) {
         if (db.subs.some(function (x) { return x.user_id === o.user_id && x.sec === sec && !x.canceled_at && x.ends_at >= t.ends_at; })) return;
-        db.subs.push({ id: uid(), user_id: o.user_id, sec: sec, starts_at: new Date(Math.max(Date.now(), startTs(t.starts_on))).toISOString(), ends_at: t.ends_at, amount: o.per, source: 'admin', tuition_id: t.id, method: 'card', note: '', created_by: m.id, created_at: new Date().toISOString(), canceled_at: null });
+        db.subs.push({ id: uid(), user_id: o.user_id, sec: sec, starts_at: new Date(Math.max(Date.now(), startTs(t.starts_on))).toISOString(), ends_at: t.ends_at, amount: o.per, source: 'admin', tuition_id: t.id, method: o.pay_method === 'cash' ? 'cash' : 'card', note: '', created_by: m.id, created_at: new Date().toISOString(), canceled_at: null });
       });
-      o.status = 'paid'; o.paid_at = new Date().toISOString(); o.confirmed_by = m.id; billLog(db, m, o.user_id, 'order_pay', { id: id }); save(); return ok();
+      o.status = 'paid'; o.paid_at = new Date().toISOString(); o.confirmed_by = m.id; if (o.pay_method === 'cash') { o.decided_by = m.id; o.decided_at = o.paid_at; } billLog(db, m, o.user_id, 'order_pay', { id: id, total: o.total, secs: o.secs, provider: o.provider }); save(); return ok();
     };
     A.orderCancel = function (id) {
       var db = load(), m = me(db), o = (db.orders || []).filter(function (x) { return x.id === id; })[0];
@@ -1304,7 +1315,8 @@
     A.approveStudent = function (sid, on) { return BILL('approve_student', { p_user: sid, p_on: on !== false }); };
     A.lockSet = function (groups, secs, until, note) { return BILL('lock_set', { p_groups: groups && groups.length ? groups : null, p_secs: (secs || []).join(''), p_until: until || null, p_note: note || null }); };
     A.lockLift = function (id) { return BILL('lock_lift', { p_id: id || null }); };
-    A.orderCreate = function (sid, secs) { return BILL('order_create', { p_user: sid, p_secs: (secs || []).join('') }); };
+    A.orderCreate = function (sid, secs, method) { return BILL('order_create', { p_user: sid, p_secs: (secs || []).join(''), p_method: method || 'card' }); };
+    A.orderCashDecide = function (id, yes) { return BILL('order_cash_decide', { p_id: id, p_ok: !!yes }); };
     A.orderCancel = function (id) { return BILL('order_cancel', { p_id: id }); };
     A.subCancel = function (id) { return BILL('sub_cancel', { p_id: id }); };
     A.tuitionAdd = function (sid, start, amount, method, note) { return BILL('tuition_add', { p_user: sid, p_start: start || null, p_amount: parseInt(amount, 10), p_method: method || 'cash', p_note: note || null }); };

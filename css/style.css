@@ -1707,3 +1707,11 @@ html[data-theme="dark"] .sf .b{fill:#8da4ef;stroke:#8da4ef}
 .orbx{display:inline-flex}
 .orbx i{font-style:normal;min-width:36px;height:32px;letter-spacing:-2px;border:2px solid var(--ink);margin-left:-2px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:var(--brand)}
 .orbx i:first-child{margin-left:0}
+
+/* оплата наличными */
+.paybtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.paybtns .btn{margin:0}
+.cashbtn{background:#2f7d32}.cashbtn:hover{background:#27692a}
+.orderrow.cashrow{background:rgba(232,170,40,.08);border-radius:12px;padding:10px 12px;margin:6px 0}
+.orderrow .acts{flex-wrap:wrap;gap:6px}
+@media (max-width:560px){.paybtns{grid-template-columns:1fr}.orderrow{flex-wrap:wrap}.orderrow .acts{width:100%;justify-content:flex-start;margin-top:8px}}

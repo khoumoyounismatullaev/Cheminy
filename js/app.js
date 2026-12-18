@@ -90,7 +90,7 @@
     else if (r === 'manager') nav = '<div class="nav-h">' + __('Менеджер') + '</div>' + nvl('#/admin/billing', __('Группы и оплаты'), cur) + nvl('#/admin', __('Новые ученики'), cur, D.profiles.filter(function (p) { return p.role === 'student' && !isApproved(p); }).length) + nvl('#/admin/parents', __('Родители'), cur);
     else {
       nav = __('<div class="nav-h">Группы</div>') + nvl('#/admin', __('Ученики'), cur) + nvl('#/admin/parents', __('Родители'), cur) + nvl('#/admin/requests', __('Запросы родителей'), cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/access', __('Доступ к материалам'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur) + nvl('#/admin/billing', __('Группы и оплаты'), cur);
+      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/access', __('Доступ к материалам'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur) + nvl('#/admin/billing', __('Группы и оплаты'), cur, cashPending().length);
       nav += __('<div class="nav-h">Материалы</div>') + nvl('#/sections', __('Разделы'), cur) + nvl(tpH, __('Темы'), cur) + (sk ? nvl(tsH, __('Тесты'), cur) : '') + nvl('#/formulas', __('Формулы'), cur);
     }
     if (r !== 'parent' && r !== 'manager' && (r !== 'student' || ME.group_id) && !waitSt) nav += nvl('#/group', __('Группа'), cur);
@@ -2159,12 +2159,16 @@
   var TU_METH = ['cash', 'card'];
   function ordersOf(sid, st) { return ((D.bill && D.bill.orders) || []).filter(function (o) { return (!sid || o.user_id === sid) && (!st || o.status === st); }); }
   function orderRow(o, withName) {
-    var adm = ME.role === 'admin', s = pById(o.user_id), cr = pById(o.created_by);
-    return '<div class="listrow orderrow"><div class="nm">' + (withName ? '<a href="#/view/student/' + o.user_id + '"><b>' + esc(nm(s)) + '</b></a> · ' : '') + '<b>' + o.secs.map(SECN).map(esc).join(', ') + '</b> — ' + sumF(o.total) +
-      '<div class="muted small">' + o.days + ' ' + __('дн.') + ' × ' + o.secs.length + ' · ' + __('оформил(а)') + ' ' + esc(cr ? nm(cr) : '—') + ', ' + dmy(o.created_at) + ' ' + hm(o.created_at) + '</div></div><div class="acts">' +
-      '<span class="chip warn">' + __('ждёт оплаты') + '</span>' +
-      ((adm || o.created_by === ME.id) ? '<button class="btn sm ghost" data-act="orderCancel" data-id="' + o.id + '">' + __('Отменить') + '</button>' : '') + '</div></div>';
+    var adm = ME.role === 'admin', s = pById(o.user_id), cr = pById(o.created_by), cash = o.pay_method === 'cash', rej = o.status === 'rejected';
+    var st = cash ? (rej ? '<span class="chip bad">❌ ' + __('наличные не подтверждены') + '</span>' : '<span class="chip warn">💵 ' + __('наличные · ждёт подтверждения') + '</span>') : '<span class="chip warn">' + __('ждёт оплаты') + '</span>';
+    var btns = cash && adm ? (rej ? '<button class="btn sm" data-act="cashOk" data-id="' + o.id + '">✅ ' + __('Всё-таки получил(а)') + '</button>' :
+        '<button class="btn sm" data-act="cashOk" data-id="' + o.id + '">✅ ' + __('Получил(а) — одобрить') + '</button><button class="btn sm ghost danger" data-act="cashNo" data-id="' + o.id + '">❌ ' + __('Не получил(а)') + '</button>') : '';
+    return '<div class="listrow orderrow' + (cash && !rej ? ' cashrow' : '') + '"><div class="nm">' + (withName ? '<a href="#/view/student/' + o.user_id + '"><b>' + esc(nm(s)) + '</b></a> · ' : '') + '<b>' + o.secs.map(SECN).map(esc).join(', ') + '</b> — <b style="white-space:nowrap">' + sumF(o.total) + '</b>' +
+      '<div class="muted small">' + o.days + ' ' + __('дн.') + ' × ' + o.secs.length + ' · ' + (cash ? __('наличные принял(а)') : __('оформил(а)')) + ' ' + esc(cr ? nm(cr) : '—') + ', ' + dmy(o.created_at) + ' ' + hm(o.created_at) + '</div>' +
+      '<div style="margin-top:6px">' + st + '</div></div><div class="acts">' + btns +
+      (!rej && (adm || o.created_by === ME.id) ? '<button class="btn sm ghost" data-act="orderCancel" data-id="' + o.id + '">' + __('Отменить') + '</button>' : '') + '</div></div>';
   }
+  function cashPending() { return ordersOf(null, 'pending').filter(function (o) { return o.pay_method === 'cash'; }); }
   function tuOf(sid) { return ((D.bill && D.bill.tuition) || []).filter(function (t) { return t.user_id === sid && !t.deleted_at; }); }
   function periodFor(sid) {
     var now = Date.now(), td = todayT();
@@ -2280,7 +2284,9 @@
     if (!B) { paint(shell('#/admin/billing', h + '<div class="notice warn" style="margin-top:14px">' + __('На сервере нужно один раз запустить файл supabase/billing.sql (SQL Editor в Supabase).') + '</div>')); return; }
     if (!B.tg) h += '<div class="notice info billtg" style="margin-top:14px"><span>🔔 ' + __('Подключите Telegram, чтобы получать напоминания об оплатах.') + '</span><button class="btn sm" data-act="tgLink">' + __('Подключить') + '</button></div>';
     h += approvalCard();
-    var pend = ordersOf(null, 'pending');
+    var cp = cashPending(), pend = ordersOf(null, 'pending').filter(function (o) { return o.pay_method !== 'cash'; });
+    if (cp.length) h += '<div class="card hl" style="margin-top:16px"><h3>💵 ' + (ME.role === 'admin' ? __('Наличные: подтвердите получение') : __('Наличные ждут подтверждения администратора')) + ' (' + cp.length + ')</h3>' +
+      (ME.role === 'admin' ? '<p class="muted small" style="margin:4px 0 6px">' + __('Менеджер принял наличные. Если деньги у вас — нажмите «Получил(а)», разделы откроются сразу. Если нет — «Не получил(а)», разделы не откроются.') + '</p>' : '') + cp.map(function (o) { return orderRow(o, true); }).join('') + '</div>';
     if (pend.length) h += '<div class="card" style="margin-top:16px"><h3>' + __('Ждут оплаты') + ' (' + pend.length + ')</h3>' + pend.map(function (o) { return orderRow(o, true); }).join('') + '</div>';
     var st = studentsOnly(), cnt = function (g) { return st.filter(function (p) { return g === 'none' ? !p.group_id : p.group_id === g; }).length; };
     if (!bf.g || (bf.g !== 'none' && !D.groups.some(function (g) { return g.id === bf.g; }))) bf.g = D.groups.length ? D.groups[0].id : 'none';
@@ -2320,8 +2326,9 @@
       case 'unapprove': return __('снял(а) одобрение');
       case 'group': return d.group ? __('перевёл(а) в группу') + ' ' + esc(grpName(d.group)) : __('убрал(а) из группы');
       case 'manager': return (d.on ? __('назначил(а) менеджером') : __('снял(а) менеджера')) + ' ' + esc(d.email || '');
-      case 'order_create': return __('оформил(а) заказ разделов') + ' ' + esc((d.secs || []).join(', ')) + ' · ' + sumF(d.total);
-      case 'order_pay': return __('заказ оплачен');
+      case 'order_create': return (d.method === 'cash' ? '💵 ' + __('принял(а) наличные за разделы') : __('оформил(а) заказ разделов')) + ' ' + esc((d.secs || []).join(', ')) + ' · ' + sumF(d.total);
+      case 'order_pay': return (d.provider === 'cash' ? '💵 ' + __('подтвердил(а) наличные') : __('заказ оплачен')) + (d.total ? ': <b>' + sumF(d.total) + '</b>' : '') + (d.secs ? ' · ' + esc(d.secs.join(', ')) : '');
+      case 'order_reject': return '<b class="bad">❌ ' + __('не подтвердил(а) наличные') + '</b>' + (d.total ? ': ' + sumF(d.total) : '') + (d.secs ? ' · ' + esc(d.secs.join(', ')) : '');
       case 'sub_cancel': return __('отменил(а) раздел');
       case 'trial': return __('пробный доступ группы') + ' ' + esc(grpName(d.group)) + (d.until ? ' · ' + __('до') + ' ' + day(d.until) : ' · ' + __('снят'));
       case 'lock': return __('закрыл(а) разделы') + ' ' + esc((d.secs || []).join(', '));
@@ -2376,7 +2383,9 @@
         '<div id="buybox" class="buybox" hidden data-per="' + qt.per + '"><p class="muted small" style="margin:0 0 8px">' + __('До конца периода') + ' (' + lastDay(p.ends_at) + ') ' + __('осталось') + ' ' + qt.days + ' ' + __('дн.') + ' · ' + sumF(qt.day) + ' ' + __('в день') + '</p>' +
         closed.map(function (k) { return '<label class="check buyrow"><input type="checkbox" name="bsec" value="' + k + '"> <span>' + esc(SECN(k)) + '</span><b>' + sumF(qt.per) + '</b></label>'; }).join('') +
         '<div class="buytotal">' + __('Итого') + ': <b id="buysum">' + sumF(0) + '</b></div>' +
-        (B.pay ? '<button class="btn block" data-act="orderCreate" data-id="' + s.id + '">💳 ' + __('Оплатить картой') + '</button>' : '<button class="btn block" disabled>💳 ' + __('Оплатить картой') + ' · ' + __('скоро') + '</button>') + '</div>' : '<p class="muted small" style="margin:10px 0 0">' + __('Все разделы уже открыты до конца периода.') + '</p>';
+        '<div class="paybtns">' + (B.pay ? '<button class="btn block" data-act="orderCreate" data-id="' + s.id + '">💳 ' + __('Оплатить картой') + '</button>' : '<button class="btn block" disabled>💳 ' + __('Картой') + ' · ' + __('скоро') + '</button>') +
+        '<button class="btn block cashbtn" data-act="orderCash" data-id="' + s.id + '">💵 ' + __('Наличными') + '</button></div>' +
+        '<p class="muted small" style="margin:8px 0 0">' + (ME.role === 'admin' ? __('Наличными: разделы откроются сразу.') : __('Наличными: администратор получит уведомление на сайте и в Telegram и подтвердит получение денег — после этого разделы откроются.')) + '</p></div>' : '<p class="muted small" style="margin:10px 0 0">' + __('Все разделы уже открыты до конца периода.') + '</p>';
     }
     var dv = ((B.deliveries) || []).filter(function (d) { return d.about === s.id || (!d.about && d.user_id === s.id); }).sort(function (u, v) { return v.id - u.id; }).slice(0, 12);
     var dvRead = dv.filter(function (d) { return d.acked_at; }).length, dvBad = dv.filter(function (d) { return !d.acked_at && d.error; }).length;
@@ -2385,7 +2394,7 @@
       var stt = d.acked_at ? '<span class="chip ok">✅ ' + __('прочитал(а)') + ' ' + dmy(d.acked_at) + ' ' + hm(d.acked_at) + '</span>' : d.error ? '<span class="chip bad">⚠️ ' + (d.error === 'no_telegram' ? __('бот не запущен') : __('не доставлено')) + '</span>' : d.sent_at ? '<span class="chip warn">📨 ' + __('доставлено, не прочитано') + '</span>' : '<span class="chip">' + __('в очереди') + '</span>';
       return '<div class="listrow dlvrow"><div class="nm"><b>' + esc(to ? nm(to) : '—') + '</b> <span class="muted small">· ' + role + ' · ' + dmy(d.created_at) + ' ' + hm(d.created_at) + '</span><div class="muted small">' + esc(String(d.text).slice(0, 140)) + '</div></div><div class="acts">' + stt + '</div></div>';
     }).join('') + '</details>';
-    var po = ordersOf(s.id, 'pending');
+    var po = ordersOf(s.id, 'pending').concat(ordersOf(s.id, 'rejected').filter(function (o) { return o.pay_method === 'cash' && Date.now() - tms(o.decided_at || o.created_at) < 14 * 864e5; }));
     if (po.length) h += '<h4 style="margin:18px 0 6px">' + __('Ждут оплаты') + '</h4>' + po.map(function (o) { return orderRow(o, false); }).join('');
     var hist = tuOf(s.id).map(function (t) { return { at: t.created_at, kind: 't', x: t }; }).concat(((adm && B.tuition_del) || []).filter(function (t) { return t.user_id === s.id; }).map(function (t) { return { at: t.created_at, kind: 'd', x: t }; })).concat(((B.subs || []).filter(function (x) { return x.user_id === s.id; })).map(function (x) { return { at: x.created_at, kind: 's', x: x }; })).sort(function (u, v) { return tms(v.at) - tms(u.at); });
     if (hist.length) h += '<details class="fold"><summary><b>' + __('История оплат') + '</b><span class="muted small">' + hist.length + '</span></summary><div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Дата и время') + '</th><th>' + __('Что') + '</th><th>' + __('Сумма') + '</th><th>' + __('Период') + '</th><th>' + __('Отметил') + '</th><th></th></tr></thead><tbody>' + hist.slice(0, 40).map(function (e) {
@@ -3363,6 +3372,16 @@
       el.disabled = true;
       API.orderCreate(el.dataset.id, secs).then(function () { toast(__('Заказ создан. Доступ откроется после подтверждения оплаты.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(function (e) { el.disabled = false; fail(e); });
     },
+    orderCash: function (el) {
+      var secs = [].slice.call(document.querySelectorAll('input[name="bsec"]:checked')).map(function (x) { return x.value; });
+      if (!secs.length) return toast(__('Отметьте хотя бы один раздел.'));
+      var box = document.getElementById('buybox'), total = (+box.dataset.per || 0) * secs.length, s = pById(el.dataset.id), adm = ME.role === 'admin';
+      if (!confirm(__('Принять наличные?') + '\n' + nm(s) + '\n' + secs.map(SECN).join(', ') + '\n' + __('Итого') + ': ' + sumF(total) + '\n\n' + (adm ? __('Разделы откроются сразу.') : __('Администратор подтвердит получение денег — после этого разделы откроются.')))) return;
+      el.disabled = true;
+      API.orderCreate(el.dataset.id, secs, 'cash').then(function () { toast(adm ? __('Наличные приняты, разделы открыты.') : __('Отправлено администратору на подтверждение.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(function (e) { el.disabled = false; fail(e); });
+    },
+    cashOk: function (el) { if (!confirm(__('Вы получили эти наличные? Разделы откроются сразу.'))) return; el.disabled = true; API.orderCashDecide(el.dataset.id, true).then(function () { toast(__('Подтверждено, разделы открыты.')); return refresh(); }).catch(function (e) { el.disabled = false; fail(e); }); },
+    cashNo: function (el) { if (!confirm(__('Отметить, что вы не получили эти деньги? Разделы не откроются, менеджер получит уведомление.'))) return; el.disabled = true; API.orderCashDecide(el.dataset.id, false).then(function () { toast(__('Отклонено, разделы не открыты.')); return refresh(); }).catch(function (e) { el.disabled = false; fail(e); }); },
     orderCancel: function (el) { if (!confirm(__('Отменить этот заказ?'))) return; API.orderCancel(el.dataset.id).then(refresh).catch(fail); },
     tuNew: function () { var b = document.getElementById('tunew'); if (b) b.hidden = !b.hidden; },
     tuEdit: function (el) { var b = document.getElementById('tuedit-' + el.dataset.id); if (b) { b.hidden = !b.hidden; if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); } },
