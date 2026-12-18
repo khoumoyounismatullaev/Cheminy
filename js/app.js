@@ -615,7 +615,7 @@
   function defLink(term) { var l = __(' — это '); if (I18N.lang === 'en') { var p = term.replace(/<[^>]*>/g, '').trim(); if (/ and |s$/i.test(p) && !/(ss|us|ics)$/i.test(p)) l = ' are '; } return l; }
   /* с заглавной — только если начало обычное слово; формулы (n = m / M, pV, sp³, σ-связь) не трогаем */
   function capFirst(x) { var w = String(x).split(/[\s,.:;]/)[0]; return /^([а-яё]+|[a-zʻ'ʼ]{3,})$/i.test(w) ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
-  /* рисунок и 3D-модель под блоком темы (js/figs.js) */
+  /* рисунок под блоком темы (js/figs.js); 3D-модели убраны */
   function figDec(h) { return I18N.lang === 'ru' ? h : h.replace(/>([^<]+)</g, function (m, t) { return '>' + t.replace(/(\d),(\d)/g, '$1.$2') + '<'; }); }
   function figsOpen() { try { return localStorage.getItem('cheminy_figs_open') === '1'; } catch (e) { return false; } }
   function figWrap(inner) { return '<details class="m3dbox figbox"' + (figsOpen() ? ' open' : '') + '><summary><span class="m3-show">' + __('Показать рисунок') + '</span><span class="m3-hide">' + __('Скрыть рисунок') + '</span></summary>' + inner + '</details>'; }
@@ -629,9 +629,8 @@
   }
   function figBlk(tid, kind, i) {
     var f = window.FIGS && FIGS[tid] && FIGS[tid][kind] && FIGS[tid][kind][i]; if (!f) return '';
-    /* рисунок можно свернуть и развернуть, как 3D-модель; выбор «все рисунки» запоминается на устройстве */
+    /* рисунок можно свернуть и развернуть, выбор «все рисунки» запоминается на устройстве */
     var h = figWrap('<figure class="bf">' + figDec(__(f.s)) + '<figcaption>' + figDec(__(f.cap)) + '</figcaption></figure>');
-    if (f.m) h += '<details class="m3dbox"><summary><span class="m3-show">' + __('Показать 3D-модель') + '</span><span class="m3-hide">' + __('Скрыть 3D-модель') + '</span></summary><div class="m3d" data-m3d="' + JSON.stringify(f.m).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></div></details>';
     return h;
   }
   /* ---------- формулы (js/formulas.js) ---------- */
@@ -707,7 +706,7 @@
   function pageTopic(tid) {
     var t = T.filter(function (x) { return x.id === tid; })[0]; if (!t) return go('#/topics'); if (!topicOpen(tid)) return pageTopicClosed(t); if (t.combo) return go('#/topic/' + tid + '/test');
     var pr = prog(ME.id), isRead = pr.read.indexOf(tid) >= 0, own = ME.role === 'student';
-    var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.num + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') + '<div class="row" style="margin:0 0 10px"><button type="button" class="btn ghost sm" id="allfig">' + __(figsOpen() ? 'Скрыть все рисунки' : 'Показать все рисунки') + '</button><button type="button" class="btn ghost sm" id="all3d">' + __('Показать все 3D-модели') + '</button></div>' +
+    var h = __('<a class="crumb link" href="#/topics">← Все темы</a><span class="label">Тема ') + t.num + (t.status === 'draft' ? __(' · черновик') : '') + '</span><h1>' + t.title + '</h1><p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' + tabsHtml(tid, 'read') + '<div class="row" style="margin:0 0 10px"><button type="button" class="btn ghost sm" id="allfig">' + __(figsOpen() ? 'Скрыть все рисунки' : 'Показать все рисунки') + '</button></div>' +
       '<div class="secnav">' + SECS.filter(function (s) { return s[0] !== 'form' || (window.FORM && FORM.T[tid] && (FORM.T[tid].f.length || (FORM.T[tid].r || []).length)); }).map(function (s) { return '<button data-act="scroll" data-id="s-' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
     h += __('<section class="sec" id="s-defs"><span class="label">1</span><h2>Определения</h2><div class="defs">') + t.defs.map(function (d, i) { return __('<div class="def"><span class="dk">Разберём</span><b>') + d.t + '</b><p>' + (d.s ? capFirst(d.d) : d.t + defLink(d.t) + d.d) + '</p>' + figBlk(tid, 'defs', i) + '</div>'; }).join('') + '</div></section>';
     h += formSec(tid);
@@ -731,11 +730,6 @@
     var secNo = 0; h = h.replace(/(<section class="sec" id="s-(?:defs|form|expl|ex|img|sum|more)"><span class="label">)\d+(<\/span>)/g, function (m, a, b) { return a + (++secNo) + b; });
     paint(shell('#/topics', h));
     figAllWire();
-    if (window.M3D) {
-      var all3 = document.getElementById('all3d'), bx = function () { return [].slice.call(document.querySelectorAll('details.m3dbox:not(.figbox)')); };
-      bx().forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) M3D.scan(d); }); });
-      if (all3) all3.onclick = function () { var open = all3.dataset.s !== '1'; all3.dataset.s = open ? '1' : ''; all3.textContent = __(open ? 'Скрыть все 3D-модели' : 'Показать все 3D-модели'); bx().forEach(function (d) { d.open = open; }); };
-    }
     if (gate) readStart();
     if (own) API.openTopic(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
   }
