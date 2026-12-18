@@ -79,7 +79,7 @@
   }
   /* LK.ring(n, o) — кольцо-многоугольник.
      o.lab: true — подписать все вершины CH₂ (или строка — своя подпись для всех); o.at: { номер: 'N' } — подпись вершины;
-     o.sub: { номер: 'CH₃' } — заместитель наружу; o.dbl: [номера рёбер] — двойные связи (ребро i: вершины i и i+1);
+     o.sub: { номер: 'CH₃' } — заместитель наружу (o.dsub: { номер: 1 } — он на двойной связи); o.dbl: [номера рёбер] — двойные связи (ребро i: вершины i и i+1);
      o.circle — кружок внутри (бензол); o.cls: { номер: 'g' } — цвет подписи или заместителя; o.a0 — угол первой вершины. */
   function ring(n, o) {
     o = o || {};
@@ -105,7 +105,8 @@
       var sb = o.sub && o.sub[i];
       if (sb) {
         var vl = Math.sqrt(P[i][0] * P[i][0] + P[i][1] * P[i][1]), vx = P[i][0] / vl, vy = P[i][1] / vl, st = t ? 12 : 0, en = st + 18, sw = w(sb);
-        L2(P[i][0] + vx * st, P[i][1] + vy * st, P[i][0] + vx * en, P[i][1] + vy * en, c);
+        if (o.dsub && o.dsub[i]) { var px = -vy * 2.6, py = vx * 2.6; L2(P[i][0] + vx * st + px, P[i][1] + vy * st + py, P[i][0] + vx * en + px, P[i][1] + vy * en + py, c); L2(P[i][0] + vx * st - px, P[i][1] + vy * st - py, P[i][0] + vx * en - px, P[i][1] + vy * en - py, c); }
+        else L2(P[i][0] + vx * st, P[i][1] + vy * st, P[i][0] + vx * en, P[i][1] + vy * en, c);
         var gx = P[i][0] + vx * en + vx * (sw / 2 + 4), gy = P[i][1] + vy * en + vy * 12 + 5;
         s += '<text class="sf-a' + c + '" x="' + gx.toFixed(1) + '" y="' + gy.toFixed(1) + '" text-anchor="middle">' + sb + '</text>';
         box(gx, gy - 5, sw / 2 + 2, 11);
