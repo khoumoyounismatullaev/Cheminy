@@ -75,7 +75,7 @@
   /* страница программы */
   A.track = function (ctx, k) {
     var tr = A.tracks[k]; if (!tr) return null;
-    var h = '<div class="ax"><a class="crumb link" href="#/e">← Академическая химия</a><div class="ax-thead ' + k + '"><span class="ax-kick">' + tr.code + '</span><h1>' + tr.t + '</h1><p class="ax-lead">' + tr.sub + '</p><p class="ax-about">' + tr.about + '</p>' +
+    var h = '<div class="ax"><a class="crumb link" href="#/e">← Педагогическая химия</a><div class="ax-thead ' + k + '"><span class="ax-kick">' + tr.code + '</span><h1>' + tr.t + '</h1><p class="ax-lead">' + tr.sub + '</p><p class="ax-about">' + tr.about + '</p>' +
       '<div class="ax-lvlegend">' + [1, 2, 3].map(function (l) { return A.lvChip(l, tr.lv); }).join('') + '</div></div>';
     h += '<div class="ax-chips">' + ['igcse', 'alevel'].map(function (x) { return '<a class="ax-chip' + (x === k ? ' on' : '') + '" href="#/e/c/' + x + '">' + A.tracks[x].code + '</a>'; }).join('') + '</div>';
     var row = function (t) {

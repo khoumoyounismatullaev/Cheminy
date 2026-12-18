@@ -6,19 +6,22 @@ const T = {
     hi: 'Здравствуйте! Нажмите кнопку ниже, чтобы поделиться номером: я проверю, что он ваш.', share: '📱 Поделиться номером',
     bad: 'Ссылка устарела. Вернитесь на сайт и нажмите «Получить код в Telegram» ещё раз.', start: 'Откройте бота по кнопке на сайте, чтобы получить код.',
     own: 'Можно поделиться только своим номером. Нажмите кнопку ниже.', nomatch: 'Этот номер не совпадает с введённым на сайте. Вернитесь на сайт и проверьте номер.',
-    code: (c) => 'Ваш код: ' + c + '\nВведите его на сайте. Он действует 5 минут.'
+    code: (c) => 'Ваш код: ' + c + '\nВведите его на сайте. Он действует 5 минут.',
+    linked: (n) => 'Готово, ' + n + '! Сюда будут приходить напоминания об оплатах и предупреждения о нарушениях.'
   },
   uz: {
     hi: 'Assalomu alaykum! Raqamni ulashish uchun pastdagi tugmani bosing: uning sizniki ekanini tekshiraman.', share: '📱 Raqamni ulashish',
     bad: 'Havola eskirgan. Saytga qaytib, «Telegramda kod olish» tugmasini yana bosing.', start: 'Kod olish uchun saytdagi tugma orqali botni oching.',
     own: 'Faqat oʻz raqamingizni ulashish mumkin. Pastdagi tugmani bosing.', nomatch: 'Bu raqam saytda kiritilgan raqamga mos kelmadi. Saytga qaytib raqamni tekshiring.',
-    code: (c) => 'Kodingiz: ' + c + '\nUni saytga kiriting. Kod 5 daqiqa amal qiladi.'
+    code: (c) => 'Kodingiz: ' + c + '\nUni saytga kiriting. Kod 5 daqiqa amal qiladi.',
+    linked: (n) => 'Tayyor, ' + n + '! Bu yerga toʻlov eslatmalari va qoidabuzarlik haqida ogohlantirishlar keladi.'
   },
   en: {
     hi: 'Hello! Tap the button below to share your number: I will check that it is yours.', share: '📱 Share number',
     bad: 'The link has expired. Go back to the site and tap "Get a code in Telegram" again.', start: 'Open the bot with the button on the site to get a code.',
     own: 'You can only share your own number. Tap the button below.', nomatch: 'This number does not match the one entered on the site. Go back and check the number.',
-    code: (c) => 'Your code: ' + c + '\nEnter it on the site. It is valid for 5 minutes.'
+    code: (c) => 'Your code: ' + c + '\nEnter it on the site. It is valid for 5 minutes.',
+    linked: (n) => 'Done, ' + n + '! Payment reminders and violation alerts will come here.'
   }
 };
 const lang = (u) => { const l = String((u && u.language_code) || '').slice(0, 2); return T[l] ? l : 'ru'; };
@@ -40,15 +43,15 @@ exports.handler = async (event) => {
     const q = event.queryStringParameters || {};
     if (q.info === '1') {
       let wi, me; try { wi = await tg('getWebhookInfo', {}); me = await tg('getMe', {}); } catch (e) { wi = { error: e.message }; }
-      const r = wi && wi.result ? { url: wi.result.url, pending: wi.result.pending_update_count, last_error_date: wi.result.last_error_date && new Date(wi.result.last_error_date * 1000).toISOString(), last_error_message: wi.result.last_error_message } : wi;
+      const r = wi && wi.result ? { url: String(wi.result.url || '').replace(/\?.*$/, wi.result.url && wi.result.url.indexOf('?') > 0 ? '?k=***' : ''), allowed_updates: wi.result.allowed_updates, pending: wi.result.pending_update_count, last_error_date: wi.result.last_error_date && new Date(wi.result.last_error_date * 1000).toISOString(), last_error_message: wi.result.last_error_message } : wi;
       return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ webhook: r, bot: me && me.result ? { username: me.result.username } : me, now: new Date().toISOString() }) };
     }
     if (q.setup === '1') {
       const sec = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
       const info = { TELEGRAM_BOT_TOKEN: !!process.env.TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET: !!sec, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY };
       if (!info.TELEGRAM_BOT_TOKEN || !sec) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ok: false, problem: 'missing variable in Netlify', vars: info }) };
-      const host = (event.headers || {}).host || 'cheminy.netlify.app';
-      let res; try { res = await tg('setWebhook', { url: 'https://' + host + '/.netlify/functions/telegram-bot?k=' + encodeURIComponent(sec), secret_token: sec, drop_pending_updates: true }); } catch (e) { res = { error: e.message }; }
+      const host = (event.headers || {}).host || 'cheminy.uz';
+      let res; try { res = await tg('setWebhook', { url: 'https://' + host + '/.netlify/functions/telegram-bot?k=' + encodeURIComponent(sec), secret_token: sec, drop_pending_updates: true, allowed_updates: ['message', 'callback_query'] }); } catch (e) { res = { error: e.message }; }
       return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ telegram: res, vars: info }) };
     }
     return { statusCode: 200, body: 'ok' };
@@ -62,12 +65,29 @@ exports.handler = async (event) => {
   }
   ['TELEGRAM_BOT_TOKEN', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'].forEach(k => { if (!process.env[k]) console.error('missing env ' + k); });
   let upd; try { upd = JSON.parse(event.body); } catch (e) { return { statusCode: 200, body: 'ok' }; }
+  /* кнопка «✅ Прочитал(а)» под напоминанием */
+  const cq = upd.callback_query;
+  if (cq && cq.data && cq.data.startsWith('ack:')) {
+    let okAck = false; try { okAck = await rpc('bot_ack', { p_id: parseInt(cq.data.slice(4), 10), p_tg: cq.from.id }); } catch (e) { console.error('ack: ' + e.message); }
+    try {
+      await tg('answerCallbackQuery', { callback_query_id: cq.id, text: okAck ? '✅' : '—' });
+      if (okAck && cq.message) await tg('editMessageReplyMarkup', { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [[{ text: '✅ Прочитано / Oʻqildi', callback_data: 'noop' }]] } });
+    } catch (e) { console.error('ack reply: ' + e.message); }
+    return { statusCode: 200, body: 'ok' };
+  }
+  if (cq) { try { await tg('answerCallbackQuery', { callback_query_id: cq.id }); } catch (e) {} return { statusCode: 200, body: 'ok' }; }
   const m = upd.message; if (!m || !m.from || m.chat.type !== 'private') return { statusCode: 200, body: 'ok' };
   const t = T[lang(m.from)], chat = m.chat.id;
   try {
     if (m.text && m.text.startsWith('/start')) {
       const token = m.text.split(/\s+/)[1];
       if (!token) { await tg('sendMessage', { chat_id: chat, text: t.start }); return { statusCode: 200, body: 'ok' }; }
+      /* «L…» — сотрудник (администратор, менеджер) подключает уведомления об оплатах */
+      if (token[0] === 'L') {
+        const who = await rpc('bot_link', { p_token: token, p_tg: m.from.id });
+        await tg('sendMessage', { chat_id: chat, text: who ? t.linked(who) : t.bad });
+        return { statusCode: 200, body: 'ok' };
+      }
       const phone = await rpc('bot_claim', { p_token: token, p_tg: m.from.id });
       if (!phone) { await tg('sendMessage', { chat_id: chat, text: t.bad }); return { statusCode: 200, body: 'ok' }; }
       await tg('sendMessage', { chat_id: chat, text: t.hi, reply_markup: { keyboard: [[{ text: t.share, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });

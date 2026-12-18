@@ -57,7 +57,7 @@
       (rel ? '<div class="ax-chips sm">' + rel + '</div>' : '') + '<a class="ax-libgo" href="' + x.url + '" target="_blank" rel="noopener">Открыть источник ↗</a></div>';
   }
   A.library = function () {
-    var h = '<div class="ax"><a class="crumb link" href="#/e">← Академическая химия</a><span class="ax-kick">Направление</span><h1>Библиотека</h1><p class="ax-lead">Статьи учёных, демонстрационные опыты и базы данных, которые мы проверили и рекомендуем. К каждому источнику — короткая аннотация на русском и ссылки на наши материалы.</p>';
+    var h = '<div class="ax"><a class="crumb link" href="#/e">← Педагогическая химия</a><span class="ax-kick">Направление</span><h1>Библиотека</h1><p class="ax-lead">Статьи учёных, демонстрационные опыты и базы данных, которые мы проверили и рекомендуем. К каждому источнику — короткая аннотация на русском и ссылки на наши материалы.</p>';
     ['art', 'demo', 'data', 'prog'].forEach(function (k) { var L = A.lib.filter(function (x) { return x.k === k; }); if (L.length) h += '<h2 class="ax-h2">' + KIND[k] + '</h2><div class="ax-lib">' + L.map(card).join('') + '</div>'; });
     return h + '<p class="ax-lead" style="margin-top:24px">Большинство источников на английском. Термины помогут перевести словарь RU · UZ · EN.</p></div>';
   };

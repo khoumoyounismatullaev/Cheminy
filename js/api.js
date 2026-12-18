@@ -17,6 +17,11 @@
     if (/at least|weak/i.test(m)) return __('Пароль слишком простой. Нужно минимум 8 символов.');
     if (/rate limit|too many|security purposes/i.test(m)) return __('Слишком много попыток или писем. Подождите несколько минут и попробуйте снова.');
     if (/valid email|invalid format/i.test(m)) return __('Проверьте адрес почты.');
+    if (/BILL_NOPAY/.test(m)) return __('Онлайн-оплата картой ещё не подключена.');
+    if (/BILL_NOPERIOD/.test(m)) return __('Сначала отметьте оплату обучения: с неё начинается период доступа.');
+    if (/CHEM_APPROVE/.test(m)) return __('Аккаунт ещё не одобрен администратором.');
+    if (/BILL_STAFF/.test(m)) return __('Это может делать только администратор или менеджер.');
+    if (/Ученик не найден|Группа не найдена|Запись не найдена/.test(m)) return __('Запись не найдена. Обновите страницу.');
     if (/CHEM_NOUSER|не найден/i.test(m)) return __('Пользователь с такой почтой не найден. Попросите его сначала зарегистрироваться на сайте.');
     if (/CHEM_ADMIN/.test(m)) return __('Это может делать только администратор.');
     if (/Failed to fetch|NetworkError|network/i.test(m)) return __('Нет связи с сервером. Проверьте интернет.');
@@ -91,6 +96,8 @@
           P('s3', 'student', __('Мария'), __('Ким'), 'maria@demo.cheminy', { group_id: g, parent_code: 'MAR8Q3', last_seen: ago(9) }),
           P('s4', 'student', __('Дилноза'), __('Расулова'), 'dilnoza@demo.cheminy', { parent_code: 'DIL5X6', last_seen: ago(0, 3) }),
           P('s5', 'student', __('Жасур'), __('Турсунов'), 'jasur@demo.cheminy', { parent_code: 'JAS3P8', last_seen: ago(0, 6), phone: '+998901234567', phone_verified_at: ago(0, 5), chem_access: ['A'] }),
+          P('s6', 'student', __('Шахзода'), __('Алиева'), 'shahzoda@demo.cheminy', { parent_code: 'SHA2T5', last_seen: ago(0, 1), approved_at: null, created_at: ago(0, 2) }),
+          P('mgr', 'manager', __('Малика'), __('Юсупова'), 'manager@demo.cheminy', { last_seen: ago(0, 4) }),
           P('p1', 'parent', __('Гульнара'), __('Каримова'), 'gulnara@demo.cheminy', { last_seen: ago(2) }),
           P('p2', 'parent', __('Бахтиёр'), __('Каримов'), 'bahtiyor@demo.cheminy', { last_seen: ago(0, 2) })
         ],
@@ -167,9 +174,62 @@
       if (!mem.exam_live) mem.exam_live = {};
       if (!mem.acad_posts) mem.acad_posts = [{ id: 'ap1', author_id: 'tch', author: 'Нодира Каримова', blk: 'inorg', title: 'Почему медный купорос синий, а безводный сульфат меди белый', dek: 'Разбираем на уроке: вода как лиганд, расщепление d-орбиталей и опыт с нагреванием кристаллов.', body: '## Опыт\nНагрейте в пробирке несколько кристаллов CuSO₄·5H₂O. Синие кристаллы белеют, на стенках появляются капли воды. Добавьте каплю воды к белому порошку — снова синий цвет и **нагревание**.\n\n## Объяснение\nВ медном купоросе ион Cu²⁺ окружён молекулами воды. Они расщепляют d-орбитали, и ион поглощает оранжево-красный свет — мы видим синий. Без воды окружение — сульфат-ионы, расщепление меньше, поглощение уходит в инфракрасную область.\n\n- Тот же опыт — тест на воду в IGCSE.\n- Подробнее — статья о кристаллическом поле.', sources: 'Housecroft, Sharpe — Inorganic Chemistry.', status: 'approved', review_note: '', reviewed_by: 'adm', published_at: ago(3), created_at: ago(5), updated_at: ago(3) }];
       if (!mem.acad_comments) mem.acad_comments = [];
+      if (!mem.subs || !mem.deliveries || (mem.tuition && mem.tuition[0] && !mem.tuition[0].ends_at)) billSeed(mem);
       mem.exams.forEach(exNorm);
       return mem;
     }
+    /* оплаты и активность (демо): подписки на разделы, оплата обучения, пробный доступ групп */
+    function billSeed(db) {
+      var add = function (p) { if (!db.profiles.some(function (x) { return x.id === p.id; })) db.profiles.push(p); };
+      add({ id: 's6', role: 'student', first_name: __('Шахзода'), last_name: __('Алиева'), email: 'shahzoda@demo.cheminy', group_id: null, teacher_all: false, parent_code: 'SHA2T5', last_seen: ago(0, 1), approved_at: null, created_at: ago(0, 2) });
+      add({ id: 'mgr', role: 'manager', first_name: __('Малика'), last_name: __('Юсупова'), email: 'manager@demo.cheminy', group_id: null, teacher_all: false, parent_code: null, last_seen: ago(0, 4), created_at: ago(20) });
+      var d = function (n) { return new Date(Date.now() + n * 864e5).toISOString(); };
+      var tu = function (id, sid, ago_, amount) { var st = dayOf(-ago_); return { id: id, user_id: sid, paid_on: st, starts_on: st, ends_at: periodEnd(st), amount: amount, method: 'cash', note: '', created_by: 'mgr', created_at: d(-ago_) }; };
+      db.tuition = [tu('tu1', 's1', 27, 600000), tu('tu2', 's2', 32, 600000), tu('tu3', 's3', 5, 600000)];
+      db.subs = [
+        { id: 'sb1', user_id: 's1', sec: 'A', starts_at: d(-27), ends_at: db.tuition[0].ends_at, amount: 60000, source: 'manager', tuition_id: 'tu1', method: 'cash', note: '', created_by: 'mgr', created_at: d(-27), canceled_at: null },
+        { id: 'sb2', user_id: 's2', sec: 'A', starts_at: d(-32), ends_at: db.tuition[1].ends_at, amount: 60000, source: 'manager', tuition_id: 'tu2', method: 'cash', note: '', created_by: 'mgr', created_at: d(-32), canceled_at: null },
+        { id: 'sb3', user_id: 's3', sec: 'C', starts_at: d(-5), ends_at: db.tuition[2].ends_at, amount: 60000, source: 'manager', tuition_id: 'tu3', method: 'card', note: '', created_by: 'mgr', created_at: d(-5), canceled_at: null }
+      ];
+      db.trials = []; db.price = 60000; db.sessions = []; db.pages = []; db.bill_log = [];
+      /* пример хронологии ученика s1: вчера два входа */
+      var at = function (dayAgo, h, m) { var x = new Date(); x.setDate(x.getDate() - dayAgo); x.setHours(h, m, 0, 0); return x.toISOString(); };
+      db.sessions = [{ id: 'as1', user_id: 's1', started_at: at(1, 15, 2), last_at: at(1, 15, 41), ended_at: at(1, 15, 41), active_sec: 2100, device: 'iPhone · Safari' }, { id: 'as2', user_id: 's1', started_at: at(1, 20, 10), last_at: at(1, 20, 33), ended_at: null, active_sec: 1200, device: 'Windows · Chrome' }];
+      db.events = [['as1', 1, 15, 2, '#/'], ['as1', 1, 15, 3, '#/topic/5'], ['as1', 1, 15, 24, '#/topic/5/test'], ['as1', 1, 15, 33, '#/topic/6'], ['as2', 1, 20, 10, '#/'], ['as2', 1, 20, 11, '#/formulas'], ['as2', 1, 20, 19, '#/topic/2/test']].map(function (e) { return { user_id: 's1', session_id: e[0], at: at(e[1], e[2], e[3]), page: e[4] }; });
+      db.pages = [{ user_id: 's1', day: at(1, 12, 0).slice(0, 10), page: '#/topic/5', sec: 'A', topic_id: 5, seconds: 1260, last_at: at(1, 15, 24) }, { user_id: 's1', day: at(1, 12, 0).slice(0, 10), page: '#/topic/5/test', sec: 'A', topic_id: 5, seconds: 540, last_at: at(1, 15, 33) }, { user_id: 's1', day: at(1, 12, 0).slice(0, 10), page: '#/formulas', sec: '', topic_id: null, seconds: 480, last_at: at(1, 20, 19) }];
+      var dl = function (id, uid_, about, txt, sent, ack, err) { return { id: id, user_id: uid_, about: about, chat: err ? null : 1, text: txt, created_at: d(sent), sent_at: d(sent), error: err || null, acked_at: ack ? d(sent + 0.01) : null }; };
+      db.deliveries = [
+        dl(1, 's1', 's1', '📅 Осталось 5 дн. Оплата: 600 000 сум.', -2, true),
+        dl(2, 'p1', 's1', '👨‍👩‍👧 Айдана Каримова: 📅 Осталось 5 дн.', -2, false, 'no_telegram'),
+        dl(3, 'mgr', 's1', '📅 Осталось 5 дн. Айдана Каримова.', -2, true),
+        dl(4, 's2', 's2', '🔒 Период оплаты закончился, доступ закрыт.', -1, false)
+      ];
+      db.notes = [{ id: 'nt1', user_id: 's2', author_id: 'mgr', text: __('Мама просила звонить после 18:00.'), created_at: d(-4) }];
+    }
+    /* период оплаты: 30 дней с даты начала, по времени Ташкента */
+    function dayOf(n) { var t = new Date(Date.now() + 5 * 3600e3 + n * 864e5); return t.toISOString().slice(0, 10); }
+    function startTs(day) { return new Date(day + 'T00:00:00+05:00').getTime(); }
+    function periodEnd(day) { return new Date(startTs(day) + 30 * 864e5).toISOString(); }
+    function periodOf(db, sid) {
+      var now = Date.now(), today = dayOf(0);
+      return (db.tuition || []).filter(function (t) { return t.user_id === sid && !t.deleted_at && new Date(t.ends_at).getTime() > now; })
+        .sort(function (a, b) { var x = a.starts_on <= today, y = b.starts_on <= today; return x !== y ? (x ? -1 : 1) : (a.starts_on < b.starts_on ? -1 : 1); })[0] || null;
+    }
+    function accOf(db, p) {
+      var subs = {}, lim = Date.now() - 60 * 864e5;
+      (db.subs || []).forEach(function (x) {
+        if (x.user_id !== p.id || x.canceled_at || new Date(x.ends_at).getTime() < lim) return;
+        var c = subs[x.sec] || (subs[x.sec] = { sec: x.sec, starts_at: x.starts_at, until: x.ends_at });
+        if (x.ends_at > c.until) c.until = x.ends_at; if (x.starts_at < c.starts_at) c.starts_at = x.starts_at;
+      });
+      var t = (db.trials || []).filter(function (x) { return x.group_id && x.group_id === p.group_id; })[0];
+      var pr = (db.tuition || []).filter(function (x) { return x.user_id === p.id && !x.deleted_at && new Date(x.ends_at).getTime() > Date.now() - 30 * 864e5; })
+        .sort(function (a, b) { var n = Date.now(), x = a.starts_on <= dayOf(0) && new Date(a.ends_at).getTime() > n, y = b.starts_on <= dayOf(0) && new Date(b.ends_at).getTime() > n; return x !== y ? (x ? -1 : 1) : (a.ends_at < b.ends_at ? 1 : -1); })[0];
+      var lk = p.role !== 'student' ? [] : (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)) && (!l.group_id || l.group_id === p.group_id); }).map(function (l) { return { secs: l.secs, until: l.until }; });
+      return { locks: lk, period: pr ? { paid_on: pr.paid_on, starts_on: pr.starts_on, ends_at: pr.ends_at, amount: pr.amount, method: pr.method } : null, approved: p.approved_at !== null || p.role !== 'student', subs: Object.keys(subs).sort().map(function (k) { return subs[k]; }), trial: t ? { until: t.until, secs: t.secs } : null, tg: !!p.tg_chat_id };
+    }
+    function billStaff(m) { return !!m && (m.role === 'admin' || m.role === 'manager'); }
+    function billLog(db, m, uid_, action, detail) { db.bill_log.push({ at: new Date().toISOString(), actor: m.id, user_id: uid_, action: action, detail: detail || null }); }
     function exNorm(e) {
       if (!e.status) e.status = e.published ? 'ended' : 'draft';
       if (!e.lang) e.lang = 'ru';
@@ -233,6 +293,7 @@
       var id = uid(), p = { id: id, role: role, first_name: o.first, last_name: o.last, email: mail, group_id: null, teacher_all: false, parent_code: role === 'student' ? genCode(db) : null, last_seen: new Date().toISOString(), created_at: new Date().toISOString() };
       var inv = db.invites.filter(function (i) { return i.email === mail; })[0];
       if (inv) { p.role = 'teacher'; p.parent_code = null; p.teacher_all = inv.all_groups; inv.group_ids.forEach(function (g) { db.teacher_groups.push({ teacher_id: id, group_id: g }); }); db.invites = db.invites.filter(function (i) { return i !== inv; }); }
+      if (p.role === 'student') p.approved_at = null;
       db.profiles.push(p);
       if (sid) db.links.push({ id: uid(), parent_id: id, student_id: sid, status: 'pending', created_at: new Date().toISOString() });
       if (!db.creds) db.creds = {}; db.creds[id] = h;
@@ -247,7 +308,7 @@
     A.updatePassword = function () { return ok(); };
 
     A.loadAll = function () {
-      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [], changes: [] };
+      var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes, test_offline: db.settings.test_offline !== false }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [], changes: [] };
       if (!m) return ok(out);
       if (!db.devices) db.devices = {};
       var dv = devDecide(m, db.devices[m.id], devToken());
@@ -268,6 +329,9 @@
         parentIds = out.links.map(function (l) { return l.parent_id; });
         out.profiles = db.profiles.filter(function (p) { return p.id === m.id || studentIds.indexOf(p.id) >= 0 || parentIds.indexOf(p.id) >= 0 || (p.role === 'student' && !p.group_id); });
         out.teacherGroups = db.teacher_groups.filter(function (x) { return x.teacher_id === m.id; });
+      } else if (m.role === 'manager') {
+        out.profiles = db.profiles.filter(function (p) { return p.id === m.id || p.role === 'student' || p.role === 'parent' || p.role === 'manager'; });
+        out.groups = db.groups; out.links = db.links; studentIds = out.profiles.filter(function (p) { return p.role === 'student'; }).map(function (p) { return p.id; });
       } else if (m.role === 'parent') {
         out.links = db.links.filter(function (l) { return l.parent_id === m.id; });
         studentIds = out.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; });
@@ -299,7 +363,121 @@
         if (!e.published || !out.exams.some(function (x) { return x.id === e.id; })) return;
         (e.absent || []).forEach(function (uid) { var p = db.profiles.filter(function (x) { return x.id === uid; })[0]; if (!p) return; out.journal.push({ exam_id: e.id, user_id: uid, pct: 0, absent: true, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), avatar: p.avatar || null, group_id: p.group_id }); });
       });
+      out.me = Object.assign({}, out.me, { acc: accOf(db, m) });
+      if (m.role === 'student') out.tuition = (db.tuition || []).filter(function (t) { return t.user_id === m.id && !t.deleted_at; }).sort(function (a, b) { return a.starts_on < b.starts_on ? 1 : -1; });
+      if (billStaff(m)) out.bill = { subs: db.subs, tuition: db.tuition.filter(function (t) { return !t.deleted_at; }), trials: db.trials, price: db.price, notes: (db.notes || []).filter(function (n) { return !n.deleted_at; }), orders: db.orders || [], locks: (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)); }), pay: !!db.pay, deliveries: db.deliveries || [], tg: !!m.tg_chat_id, log: m.role === 'admin' ? db.bill_log.slice(-100) : [] };
       return ok(JSON.parse(JSON.stringify(out)));
+    };
+    function stOf(db, id) { return db.profiles.filter(function (p) { return p.id === id && p.role === 'student'; })[0]; }
+    A.approveStudent = function (sid, on) {
+      var db = load(), m = me(db), s_ = stOf(db, sid); if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!s_) return fail(__('Ученик не найден.'));
+      s_.approved_at = on === false ? null : (s_.approved_at || new Date().toISOString()); billLog(db, m, sid, on === false ? 'unapprove' : 'approve'); save(); return ok();
+    };
+    var METHODS = ['cash', 'card', 'transfer', 'uzum', 'other'];
+    /* заказ разделов: оплата картой на счёт владельца; доступ открывается после подтверждения оплаты */
+    A.lockSet = function (groups, secs, until, note) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Закрывать разделы может только администратор.'));
+      secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
+      if (!db.locks) db.locks = []; (groups && groups.length ? groups : [null]).forEach(function (g) { db.locks.push({ id: uid(), group_id: g, secs: secs, until: until || null, note: String(note || '').slice(0, 200), created_by: m.id, created_at: new Date().toISOString(), lifted_at: null }); });
+      save(); return ok();
+    };
+    A.lockLift = function (id) { var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Открывать разделы может только администратор.')); (db.locks || []).forEach(function (l) { if (!l.lifted_at && (!id || l.id === id)) l.lifted_at = new Date().toISOString(); }); save(); return ok(); };
+    A.orderCreate = function (sid, secs) {
+      var db = load(), m = me(db), s_ = stOf(db, sid); if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!s_) return fail(__('Ученик не найден.'));
+      if (!db.pay) return fail(__('Онлайн-оплата картой ещё не подключена.'));
+      secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
+      var t = periodOf(db, sid); if (!t) return fail(__('Сначала отметьте оплату обучения: с неё начинается период доступа.'));
+      var end = new Date(t.ends_at).getTime(), need = secs.filter(function (sec) { return !db.subs.some(function (x) { return x.user_id === sid && x.sec === sec && !x.canceled_at && new Date(x.ends_at).getTime() >= end; }); });
+      if (!need.length) return fail(__('Эти разделы уже открыты до конца периода.'));
+      var st = Math.max(Date.now(), startTs(t.starts_on)), days = Math.max(1, Math.min(30, Math.ceil((end - st) / 864e5))), per = Math.round(db.price * days / 30);
+      if (!db.orders) db.orders = [];
+      var o = { id: uid(), user_id: sid, tuition_id: t.id, secs: need, days: days, per: per, total: per * need.length, status: 'pending', provider: 'manual', created_by: m.id, created_at: new Date().toISOString() };
+      db.orders.push(o); billLog(db, m, sid, 'order_create', { id: o.id, total: o.total }); save(); return ok(o);
+    };
+    A.orderConfirm = function (id) {
+      var db = load(), m = me(db), o = (db.orders || []).filter(function (x) { return x.id === id; })[0];
+      if (!m || m.role !== 'admin') return fail(__('Оплату подтверждает только администратор.')); if (!o || o.status !== 'pending') return fail(__('Заказ не найден или уже обработан.'));
+      var t = db.tuition.filter(function (x) { return x.id === o.tuition_id && !x.deleted_at; })[0]; if (!t || new Date(t.ends_at).getTime() <= Date.now()) return fail(__('Период оплаты этого заказа уже закончился.'));
+      o.secs.forEach(function (sec) {
+        if (db.subs.some(function (x) { return x.user_id === o.user_id && x.sec === sec && !x.canceled_at && x.ends_at >= t.ends_at; })) return;
+        db.subs.push({ id: uid(), user_id: o.user_id, sec: sec, starts_at: new Date(Math.max(Date.now(), startTs(t.starts_on))).toISOString(), ends_at: t.ends_at, amount: o.per, source: 'admin', tuition_id: t.id, method: 'card', note: '', created_by: m.id, created_at: new Date().toISOString(), canceled_at: null });
+      });
+      o.status = 'paid'; o.paid_at = new Date().toISOString(); o.confirmed_by = m.id; billLog(db, m, o.user_id, 'order_pay', { id: id }); save(); return ok();
+    };
+    A.orderCancel = function (id) {
+      var db = load(), m = me(db), o = (db.orders || []).filter(function (x) { return x.id === id; })[0];
+      if (!billStaff(m) || !o || o.status !== 'pending' || (o.created_by !== m.id && m.role !== 'admin')) return fail(__('Отменить можно только свой неоплаченный заказ.'));
+      o.status = 'canceled'; save(); return ok();
+    };
+    A.subCancel = function (id) { var db = load(), m = me(db), x = db.subs.filter(function (y) { return y.id === id; })[0]; if (!m || m.role !== 'admin') return fail(__('Отменить оплату может только администратор.')); if (x) x.canceled_at = new Date().toISOString(); save(); return ok(); };
+    A.tuitionAdd = function (sid, start, amount, method, note) {
+      var db = load(), m = me(db); if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!stOf(db, sid)) return fail(__('Ученик не найден.'));
+      amount = parseInt(amount, 10); if (!(amount >= 0)) return fail(__('Укажите сумму.')); start = /^\d{4}-\d{2}-\d{2}$/.test(start || '') ? start : dayOf(0);
+      db.tuition.push({ id: uid(), user_id: sid, paid_on: dayOf(0), starts_on: start, ends_at: periodEnd(start), amount: amount, method: METHODS.indexOf(method) >= 0 ? method : 'other', note: String(note || '').slice(0, 300), created_by: m.id, created_at: new Date().toISOString() });
+      billLog(db, m, sid, 'tuition_add', { amount: amount, start: start }); save(); return ok();
+    };
+    A.tuitionUpdate = function (id, start, amount, method, note) {
+      var db = load(), m = me(db), t = db.tuition.filter(function (x) { return x.id === id && !x.deleted_at; })[0]; if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!t) return fail(__('Запись не найдена. Обновите страницу.'));
+      amount = parseInt(amount, 10); if (!(amount >= 0)) return fail(__('Укажите сумму.'));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(start || '')) { t.starts_on = start; t.ends_at = periodEnd(start); }
+      t.amount = amount; if (METHODS.indexOf(method) >= 0) t.method = method; t.note = String(note || '').slice(0, 300); t.updated_by = m.id; t.updated_at = new Date().toISOString();
+      db.subs.forEach(function (x) { if (x.tuition_id === id && !x.canceled_at) x.ends_at = t.ends_at; });
+      billLog(db, m, t.user_id, 'tuition_update', { id: id }); save(); return ok();
+    };
+    A.tuitionDelete = function (id) { var db = load(), m = me(db), x = db.tuition.filter(function (y) { return y.id === id; })[0]; if (!m || m.role !== 'admin') return fail(__('Удалить оплату может только администратор.')); if (x) { x.deleted_at = new Date().toISOString(); db.subs.forEach(function (z) { if (z.tuition_id === id && !z.canceled_at) z.canceled_at = x.deleted_at; }); } save(); return ok(); };
+    A.trialSet = function (gid, until, secs) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Пробный доступ задаёт только администратор.'));
+      db.trials = db.trials.filter(function (t) { return t.group_id !== gid; }); if (until) db.trials.push({ group_id: gid, until: until, secs: secs || ['A', 'B', 'C', 'E'] }); save(); return ok();
+    };
+    A.setSectionPrice = function (v) { var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Цену меняет только администратор.')); v = parseInt(v, 10); if (!(v >= 0)) return fail(__('Неверная цена.')); db.price = v; save(); return ok(); };
+    A.setManager = function (email, on) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Только администратор.'));
+      var p = db.profiles.filter(function (x) { return x.email === String(email || '').trim().toLowerCase() && ['student', 'manager', 'parent'].indexOf(x.role) >= 0; })[0];
+      if (!p) return fail(__('Пользователь с такой почтой не найден (или это учитель/администратор).'));
+      p.role = on === false ? 'student' : 'manager'; p.group_id = null; save(); return ok();
+    };
+    A.tgLinkStart = function () { return ok({ token: 'Ldemo', bot: 'cheminy_bot', demo: true }); };
+    A.noteAdd = function (sid, text) { var db = load(), m = me(db); if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); text = String(text || '').trim(); if (!text) return fail(__('Напишите текст заметки.')); if (!db.notes) db.notes = []; db.notes.push({ id: uid(), user_id: sid, author_id: m.id, text: text.slice(0, 2000), created_at: new Date().toISOString() }); save(); return ok(); };
+    A.noteDelete = function (id) { var db = load(), m = me(db), n = (db.notes || []).filter(function (x) { return x.id === id; })[0]; if (!n || !billStaff(m) || (n.author_id !== m.id && m.role !== 'admin')) return fail(__('Удалить можно только свою заметку.')); n.deleted_at = new Date().toISOString(); save(); return ok(); };
+    A.actSession = function (dev) { var db = load(), m = me(db); if (!m) return ok(null); dev = String(dev || '').slice(0, 60);
+      var open = db.sessions.filter(function (x) { return x.user_id === m.id && !x.ended_at && x.device === dev && Date.now() - new Date(x.last_at).getTime() < 600000; })[0];
+      if (open) { open.last_at = new Date().toISOString(); save(); return ok(open.id); }
+      db.sessions.forEach(function (x) { if (x.user_id === m.id && !x.ended_at) x.ended_at = x.last_at; });
+      var id = uid(); db.sessions.push({ id: id, user_id: m.id, started_at: new Date().toISOString(), last_at: new Date().toISOString(), ended_at: null, active_sec: 0, device: String(dev || '').slice(0, 60) }); if (db.sessions.length > 400) db.sessions.splice(0, db.sessions.length - 400); save(); return ok(id); };
+    A.actPush = function (sess, items) {
+      var db = load(), m = me(db); if (!m) return ok(); var day = new Date().toISOString().slice(0, 10), tot = 0;
+      (items || []).forEach(function (it) {
+        var sec_ = Math.min(Math.max(+it.s || 0, 0), 120); if (!sec_ || !it.page || tot + sec_ > 600) return; tot += sec_;
+        var r = db.pages.filter(function (x) { return x.user_id === m.id && x.day === day && x.page === it.page; })[0];
+        if (!r) { r = { user_id: m.id, day: day, page: String(it.page).slice(0, 80), sec: it.sec || null, topic_id: it.tid || null, seconds: 0 }; db.pages.push(r); }
+        r.seconds += sec_; r.last_at = new Date().toISOString();
+      });
+      var ss = db.sessions.filter(function (x) { return x.id === sess && x.user_id === m.id; })[0]; if (ss) { ss.last_at = new Date().toISOString(); ss.active_sec += tot; }
+      save(); return ok();
+    };
+    A.actEvent = function (sess, page) {
+      var db = load(), m = me(db); if (!m || !page) return ok(); if (!db.events) db.events = [];
+      var l = db.events.filter(function (x) { return x.user_id === m.id; }).slice(-1)[0], now = Date.now();
+      if (l && l.page === page && now - new Date(l.at).getTime() < 600000) return ok();
+      if (l && now - new Date(l.at).getTime() < 2000) { l.page = String(page).slice(0, 80); l.at = new Date().toISOString(); save(); return ok(); }
+      db.events.push({ user_id: m.id, session_id: sess, at: new Date().toISOString(), page: String(page).slice(0, 80) }); if (db.events.length > 3000) db.events.splice(0, db.events.length - 3000);
+      var ss = db.sessions.filter(function (x) { return x.id === sess && x.user_id === m.id; })[0]; if (ss && !ss.ended_at) ss.last_at = new Date().toISOString();
+      save(); return ok();
+    };
+    A.actEnd = function (sess) { var db = load(), m = me(db), ss = m && db.sessions.filter(function (x) { return x.id === sess && x.user_id === m.id; })[0]; if (ss && !ss.ended_at) { ss.ended_at = ss.last_at = new Date().toISOString(); save(); } return ok(); };
+    A.actGet = function (sid) {
+      var db = load(), m = me(db); if (!m || ['admin', 'teacher', 'manager'].indexOf(m.role) < 0) return fail(__('Нет доступа.'));
+      var lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), lim14 = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), pg = {}, days = {};
+      db.pages.filter(function (x) { return x.user_id === sid && x.day > lim; }).forEach(function (x) {
+        var c = pg[x.page] || (pg[x.page] = { page: x.page, sec: x.sec, topic_id: x.topic_id, seconds: 0, last_at: x.last_at }); c.seconds += x.seconds; if (x.last_at > c.last_at) c.last_at = x.last_at;
+        if (x.day > lim14) days[x.day] = (days[x.day] || 0) + x.seconds;
+      });
+      return ok(JSON.parse(JSON.stringify({
+        sessions: db.sessions.filter(function (x) { return x.user_id === sid; }).sort(function (a, b) { return a.started_at < b.started_at ? 1 : -1; }).slice(0, 30),
+        events: (db.events || []).filter(function (x) { return x.user_id === sid && Date.now() - new Date(x.at).getTime() < 14 * 864e5; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 400),
+        pages: Object.keys(pg).map(function (k) { return pg[k]; }).sort(function (a, b) { return b.seconds - a.seconds; }).slice(0, 60),
+        days: Object.keys(days).sort().map(function (k) { return { day: k, seconds: days[k] }; })
+      })));
     };
 
     /* баллы и номер вопроса по месту среди закрытых (c) или открытых (o); у старых экзаменов всё по 1 баллу */
@@ -320,7 +498,7 @@
       if (e && (e.published || e.status === 'live')) return fail(__('Экзамен сейчас менять нельзя.'));
       if (!e) { e = { id: uid(), teacher_id: m.id, published: false, status: 'draft', absent: [], extra_min: 0, created_at: new Date().toISOString() }; db.exams.push(e); }
       var ls = (o.langs || [o.lang]).filter(function (l) { return ['uz', 'ru', 'en'].indexOf(l) >= 0; }); if (!ls.length) ls = ['ru'];
-      e.langs = ls; e.lang = ls[0]; e.qmeta = o.qmeta || null; e.shuffle_q = !!o.shuffle_q; e.shuffle_o = !!o.shuffle_o;
+      e.langs = ls; e.lang = ls[0]; e.qmeta = o.qmeta || null; e.shuffle_q = !!o.shuffle_q; e.shuffle_o = !!o.shuffle_o; e.offline = !!o.offline;
       e.group_id = o.group_id; e.title = title.slice(0, 120); e.exam_date = o.exam_date; e.exam_time = o.exam_time || ''; e.minutes = Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)); e.pdf_url = '';
       e.n_closed = o.closed.length; e.n_open = o.open.length; db.exam_keys[e.id] = { closed: o.closed, open: o.open };
       db.exam_questions = db.exam_questions || {}; db.exam_questions[e.id] = o.items || [];
@@ -373,7 +551,7 @@
       var db = load(), m = me(db), e = exOf(db, id); if (!m || !e) return fail(__('Нет доступа.')); exTick(db);
       var k = id + ':' + m.id, r = db.exam_live[k] || (db.exam_live[k] = { user_id: m.id });
       if (m.role === 'student' && e.group_id === m.group_id) {
-        r.last_seen = new Date().toISOString(); r.answered = (o && o.answered) | 0; r.strikes = Math.max(r.strikes || 0, (o && o.strikes) | 0); if (r.strikes >= 2) r.terminated = true; r.state = (o && o.state) || 'writing'; r.fs = !!(o && o.fs);
+        r.last_seen = new Date().toISOString(); r.answered = (o && o.answered) | 0; r.strikes = Math.max(r.strikes || 0, (o && o.strikes) | 0); if (r.strikes >= 3) r.terminated = true; r.state = (o && o.state) || 'writing'; r.fs = !!(o && o.fs);
         if (o && o.answers && e.status === 'live') { r.answers = cleanAns(e, o.answers); r.answers_at = r.last_seen; }
         save();
       }
@@ -561,6 +739,10 @@
       if (!(min >= 5 && min <= 240)) return fail(__('Укажите время от 5 до 240 минут.'));
       db.settings.test_minutes = min; save(); return ok();
     };
+    A.setTestOffline = function (on) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Это меняет только администратор.'));
+      db.settings.test_offline = !!on; save(); return ok();
+    };
     A.sendFeedback = function (o) {
       var db = load(), m = me(db), text = String(o.text || '').trim();
       if (!m) return fail(__('Войдите в аккаунт.'));
@@ -686,9 +868,9 @@
     A.clearMusic = function (uid) { var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === uid; })[0]; if (!m || m.role !== 'admin') return fail(__('Нет доступа.')); if (s) s.music_url = null; save(); return ok(); };
     A.setGroup = function (sid, gid) {
       var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === sid; })[0];
-      if (!m || (m.role !== 'admin' && m.role !== 'teacher')) return fail(__('Нет доступа.'));
+      if (!m || (m.role !== 'admin' && m.role !== 'teacher' && m.role !== 'manager')) return fail(__('Нет доступа.'));
       if (m.role === 'teacher') { var tg = teacherGroups(db, m); if (!s || (gid && tg.indexOf(gid) < 0) || (s.group_id && tg.indexOf(s.group_id) < 0)) return fail(__('У вас нет прав на эту группу. Права даёт администратор.')); }
-      if (s) s.group_id = gid || null; save(); return ok();
+      if (s) { s.group_id = gid || null; if (gid && s.approved_at === null) s.approved_at = new Date().toISOString(); } save(); return ok();
     };
     /* телефон: код приходит из Telegram-бота; в демо-режиме бот изображаем и показываем код на экране */
     function normPhone(v) { var d = String(v || '').replace(/[^\d+]/g, ''); if (/^\d{9}$/.test(d)) d = '+998' + d; if (/^998\d{9}$/.test(d)) d = '+' + d; return /^\+998\d{9}$/.test(d) ? d : null; }
@@ -717,7 +899,7 @@
     };
     A.phoneApprove = function (sid, yes) {
       var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === sid; })[0];
-      if (!m || !s || (m.role !== 'admin' && !(m.role === 'teacher' && (m.teacher_all || teacherGroups(db, m).length)))) return fail(__('Нет доступа.'));
+      if (!m || !s || (m.role !== 'admin' && m.role !== 'manager' && !(m.role === 'teacher' && (m.teacher_all || teacherGroups(db, m).length)))) return fail(__('Нет доступа.'));
       if (yes && s.phone_pending) { s.phone = s.phone_pending; s.phone_verified_at = new Date().toISOString(); s.phone_by = m.id; }
       s.phone_manual = null; s.phone_pending = null; save(); return ok();
     };
@@ -867,7 +1049,7 @@
         return Promise.all([
           q('profiles'), q('groups'), q('parent_links'), q('topic_reads'),
           q('test_results', function (x) { return x.order('created_at', { ascending: false }).limit(1000); }),
-          q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').eq('key', 'test_minutes').maybeSingle(),
+          q('teacher_groups'), q('teacher_invites'), sb.from('settings').select('*').in('key', ['test_minutes', 'test_offline']),
           sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(500), sb.from('feedback_votes').select('*'),
           sb.from('goals').select('*').order('day', { ascending: true }).limit(2000),
           sb.from('exams').select('*').order('exam_date', { ascending: false }).limit(300), sb.from('exam_attempts').select('*').limit(3000), sb.rpc('exam_status'), sb.rpc('exam_journal'), sb.from('profile_changes').select('*').order('created_at', { ascending: false }).limit(300), sb.from('exam_absent').select('*')
@@ -882,8 +1064,21 @@
             return c;
           });
           out.examAttempts = (r[12] && r[12].data) || []; out.examDone = (r[13] && r[13].data) || []; out.journal = (r[14] && r[14].data) || []; out.changes = (r[15] && r[15].data) || [];
-          var st = r[7] && r[7].data; if (st && st.value) out.settings.test_minutes = parseInt(st.value, 10) || 70;
-          return out;
+          ((r[7] && r[7].data) || []).forEach(function (st) { if (st.key === 'test_minutes') out.settings.test_minutes = parseInt(st.value, 10) || 70; if (st.key === 'test_offline') out.settings.test_offline = st.value !== false && st.value !== 'false'; });
+          /* оплаты (billing.sql): что открыто мне; администратору и менеджеру — всё для страницы «Оплаты» */
+          var staffB = me.role === 'admin' || me.role === 'manager';
+          return Promise.all([sb.rpc('my_access').then(function (x) { return x.error ? null : x.data; }, function () { return null; }),
+            staffB ? sb.rpc('bill_overview').then(function (x) { return x.error ? null : x.data; }, function () { return null; }) : null,
+            me.role === 'student' ? sb.from('tuition_payments').select('*').is('deleted_at', null).order('starts_on', { ascending: false }).limit(24).then(function (x) { return x.error ? [] : x.data; }, function () { return []; }) : []]).then(function (b) {
+            if (b[0]) out.me = Object.assign({}, out.me, { acc: b[0] });
+            out.tuition = b[2] || [];
+            var o = b[1];
+            if (o) {
+              out.bill = { subs: o.subs || [], tuition: o.tuition || [], trials: o.trials || [], notes: o.notes || [], orders: o.orders || [], locks: o.locks || [], pay: !!o.pay, deliveries: o.deliveries || [], price: o.price || 60000, tg: !!o.tg, log: [] };
+              if (me.role === 'manager') { out.profiles = o.profiles || []; out.groups = o.groups || []; out.links = o.links || []; out.reads = o.reads || []; out.results = o.results || []; }
+            }
+            return out;
+          });
         });
       });
     };
@@ -910,6 +1105,7 @@
     };
     A.setOverride = function (id, overrides, score) { return sb.rpc('set_attempt_override', { p_id: id, p_overrides: overrides, p_score: score }).then(function (r) { chk(r); }); };
     A.setTestMinutes = function (min) { return sb.rpc('set_test_minutes', { p_min: parseInt(min, 10) }).then(function (r) { chk(r); }); };
+    A.setTestOffline = function (on) { return sb.rpc('set_test_offline', { p_on: !!on }).then(function (r) { chk(r); }).catch(function (e) { if (/set_test_offline/.test(String(e && e.message))) throw new Error(__('На сервере нужно один раз запустить файл supabase/strict.sql (SQL Editor в Supabase).')); throw e; }); };
     A.sendFeedback = function (o) {
       var text = String(o.text || '').trim(); if (text.length < 3) return Promise.reject(new Error(__('Напишите хотя бы несколько слов.')));
       return A.session().then(function (m) {
@@ -951,12 +1147,13 @@
       return A.session().then(function (m) {
         var row = { group_id: o.group_id, title: title.slice(0, 120), exam_date: o.exam_date, exam_time: /^\d{2}:\d{2}$/.test(o.exam_time || '') ? o.exam_time : null, minutes: Math.max(5, Math.min(300, parseInt(o.minutes, 10) || 70)), pdf_url: null, n_closed: o.closed.length, n_open: o.open.length,
           lang: ls[0], langs: ls, qmeta: o.qmeta || null, shuffle_q: !!o.shuffle_q, shuffle_o: !!o.shuffle_o };
+        if (o.offline || o.offline_known) row.offline = !!o.offline;
         var p = o.id ? sb.from('exams').update(row).eq('id', o.id).select('id').single() : sb.from('exams').insert(Object.assign({ teacher_id: m.id }, row)).select('id').single();
         return p.then(function (r) {
           var id = chk(r).id;
           return sb.from('exam_keys').upsert({ exam_id: id, closed: o.closed, open: o.open }).then(function (k) { chk(k); return sb.from('exam_questions').upsert({ exam_id: id, items: o.items || [] }); }).then(function (q) { chk(q); return id; });
         });
-      }).catch(function (er) { var t = String((er && er.message) || er); if (/qmeta|langs|shuffle_|exam_questions/.test(t)) throw new Error(__('На сервере нужно один раз запустить файл supabase/exam_v2.sql (SQL Editor в Supabase).')); throw er; });
+      }).catch(function (er) { var t = String((er && er.message) || er); if (/offline/.test(t)) throw new Error(__('На сервере нужно один раз запустить файл supabase/strict.sql (SQL Editor в Supabase).')); if (/qmeta|langs|shuffle_|exam_questions/.test(t)) throw new Error(__('На сервере нужно один раз запустить файл supabase/exam_v2.sql (SQL Editor в Supabase).')); throw er; });
     };
     A.getExamQuestions = function (id) { return rpc('exam_questions_get', { p_exam: id }).then(function (r) { return r || []; }); };
     A.getExamKey = function (id) { return sb.from('exam_keys').select('*').eq('exam_id', id).maybeSingle().then(function (r) { var d = chk(r); return d ? { closed: d.closed, open: d.open } : { closed: [], open: [] }; }); };
@@ -1031,7 +1228,34 @@
     A.setAvatar = function (id) { return sb.rpc('set_avatar', { p_avatar: String(id || '').slice(0, 30) }).then(function (r) { chk(r); }); };
     A.setMusic = function (url) { return sb.rpc('set_music', { p_url: String(url || '').trim().slice(0, 300) }).then(function (r) { chk(r); }); };
     A.clearMusic = function (uid) { return sb.rpc('admin_clear_music', { p_user: uid }).then(function (r) { chk(r); }); };
-    A.setGroup = function (sid, gid) { return sb.rpc('assign_group', { p_student: sid, p_group: gid || null }).then(function (r) { chk(r); }); };
+    A.setGroup = function (sid, gid) {
+      return A.session().then(function (m) {
+        if (m && m.role === 'manager') return sb.rpc('mgr_set_group', { p_user: sid, p_group: gid || null }).then(function (r) { chk(r); });
+        return sb.rpc('assign_group', { p_student: sid, p_group: gid || null }).then(function (r) { chk(r); });
+      });
+    };
+    /* ---- оплаты, одобрение, менеджер, активность (supabase/billing.sql) ---- */
+    var BILL = function (fn, args) { return sb.rpc(fn, args).then(function (r) { return chk(r); }).catch(function (e) { if (new RegExp(fn).test(String(e && e.message)) && /function|schema cache/i.test(String(e && e.message))) throw new Error(__('На сервере нужно один раз запустить файл supabase/billing.sql (SQL Editor в Supabase).')); throw e; }); };
+    A.approveStudent = function (sid, on) { return BILL('approve_student', { p_user: sid, p_on: on !== false }); };
+    A.lockSet = function (groups, secs, until, note) { return BILL('lock_set', { p_groups: groups && groups.length ? groups : null, p_secs: (secs || []).join(''), p_until: until || null, p_note: note || null }); };
+    A.lockLift = function (id) { return BILL('lock_lift', { p_id: id || null }); };
+    A.orderCreate = function (sid, secs) { return BILL('order_create', { p_user: sid, p_secs: (secs || []).join('') }); };
+    A.orderCancel = function (id) { return BILL('order_cancel', { p_id: id }); };
+    A.subCancel = function (id) { return BILL('sub_cancel', { p_id: id }); };
+    A.tuitionAdd = function (sid, start, amount, method, note) { return BILL('tuition_add', { p_user: sid, p_start: start || null, p_amount: parseInt(amount, 10), p_method: method || 'cash', p_note: note || null }); };
+    A.tuitionUpdate = function (id, start, amount, method, note) { return BILL('tuition_update', { p_id: id, p_start: start || null, p_amount: parseInt(amount, 10), p_method: method || 'cash', p_note: note || null }); };
+    A.tuitionDelete = function (id) { return BILL('tuition_delete', { p_id: id }); };
+    A.trialSet = function (gid, until, secs) { return BILL('trial_set', { p_group: gid, p_until: until || null, p_secs: (secs || ['A', 'B', 'C', 'E']).join('') }); };
+    A.setSectionPrice = function (v) { return BILL('set_section_price', { p_price: parseInt(v, 10) }); };
+    A.setManager = function (email, on) { return BILL('set_manager', { p_email: String(email || '').trim(), p_on: on !== false }); };
+    A.tgLinkStart = function () { return BILL('tg_link_start', {}); };
+    A.noteAdd = function (sid, text) { return BILL('note_add', { p_user: sid, p_text: String(text || '') }); };
+    A.noteDelete = function (id) { return BILL('note_delete', { p_id: id }); };
+    A.actSession = function (dev) { return sb.rpc('act_session', { p_device: dev || '' }).then(function (r) { return r.error ? null : r.data; }, function () { return null; }); };
+    A.actPush = function (sess, items) { return sb.rpc('act_push', { p_session: sess, p_items: items }).then(function () {}, function () {}); };
+    A.actEvent = function (sess, page) { return sb.rpc('act_event', { p_session: sess, p_page: page }).then(function () {}, function () {}); };
+    A.actEnd = function (sess) { return sb.rpc('act_end', { p_session: sess }).then(function () {}, function () {}); };
+    A.actGet = function (sid) { return BILL('act_get', { p_user: sid }); };
     A.phoneStart = function (phone) { return sb.rpc('phone_start', { p_phone: String(phone || '') }).then(function (r) { var d = chk(r); return { phone: d.phone, bot: d.bot, token: d.token }; }); };
     A.phoneConfirm = function (code) { return sb.rpc('phone_confirm', { p_code: String(code || '').trim() }).then(function (r) { chk(r); }); };
     A.phoneManual = function (phone) { return sb.rpc('phone_manual', { p_phone: String(phone || '') }).then(function (r) { chk(r); }); };

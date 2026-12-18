@@ -19,8 +19,22 @@
   var FREE_TOPICS = 5;
   /* разделы, которые открыты только администратору (выдать по почте нельзя). Сейчас пусто: B, C, D выдаются в «Доступ к материалам». */
   var ADMIN_ONLY = [];
-  function hasSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ADMIN_ONLY.indexOf(s) >= 0) return false; return (ME.chem_access || []).indexOf(s) >= 0; }
-  function topicOpen(tid) { if (isCT(tid)) return hasSec(secOf(tid)); return isHT(tid) || tid <= FREE_TOPICS || hasSec('A'); }
+  function hasSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ADMIN_ONLY.indexOf(s) >= 0) return false; if (ME.role === 'student' && !isApproved()) return false; if (secLocked(s)) return false; return (ME.chem_access || []).indexOf(s) >= 0 || accHas(s); }
+  /* раздел временно закрыт администратором для группы ученика (результаты при этом сохраняются) */
+  function LOCKNOTE() { var on = ['A', 'B', 'C', 'D', 'E'].some(secLocked); return on ? '<div class="notice info" style="margin:8px 0 0">🛠 ' + __('Раздел временно закрыт на обновление. Ваши результаты сохранены — всё вернётся, когда раздел откроют.') + '</div>' : ''; }
+  function secLocked(s) { return !!ME && ME.role === 'student' && !!ME.acc && (ME.acc.locks || []).some(function (l) { return (l.secs || []).indexOf(s) >= 0 && (!l.until || dayStr() <= String(l.until).slice(0, 10)); }); }
+  /* оплаты (billing.sql): менеджер, одобрение ученика, подписки на 30 дней и пробный доступ группы */
+  function isMgr() { return !!ME && ME.role === 'manager'; }
+  function canBill() { return !!ME && (ME.role === 'admin' || ME.role === 'manager'); }
+  function isApproved(p) { p = p || ME; return !p || p.role !== 'student' || p.approved_at !== null; }
+  function dayStr(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function tms(x) { var t = new Date(x).getTime(); return isNaN(t) ? 0 : t; }
+  function accHas(s, acc) {
+    var a = acc || (ME && ME.acc); if (!a) return false; var now = Date.now();
+    if ((a.subs || []).some(function (x) { return x.sec === s && tms(x.until) > now && (!x.starts_at || tms(x.starts_at) <= now); })) return true;
+    return !!(a.trial && (a.trial.secs || []).indexOf(s) >= 0 && dayStr() <= String(a.trial.until).slice(0, 10));
+  }
+  function topicOpen(tid) { if (isCT(tid)) return hasSec(secOf(tid)); return isHT(tid) || (tid <= FREE_TOPICS && !secLocked('A')) || hasSec('A'); }
   function lockChip() { return '<span class="chip lockc">🔒 ' + __('доступ закрыт') + '</span>'; }
   function inHist() { return location.hash.indexOf('#/h') === 0; }
   function isHT(tid) { return tid >= 600; }               /* id теста по истории = класс*100 + номер темы */
@@ -69,18 +83,21 @@
   function shell(cur, main, banner) {
     var mh = /^#\/([bc])(\/|$)/.exec(location.hash), sk = mh ? mh[1] : secChosen() === 'C' ? 'c' : secChosen() === 'B' ? 'b' : '', tpH = sk ? '#/' + sk : '#/topics', tsH = sk ? '#/' + sk + '/tests' : '#/tests';
     var nav = '', r = ME.role, pend = D.links.filter(function (l) { return l.status === 'pending'; }).length;
-    if (r === 'student') { nav = nvl('#/sections', __('Разделы'), cur) + nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl(tpH, __('Темы'), cur) + nvl('#/formulas', __('Формулы'), cur) + nvl(tsH, __('Тесты'), cur); }
+    var waitSt = r === 'student' && !isApproved();
+    if (waitSt) nav = nvl('#/', __('Главная'), cur);
+    else if (r === 'student') { nav = nvl('#/sections', __('Разделы'), cur) + nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl(tpH, __('Темы'), cur) + nvl('#/formulas', __('Формулы'), cur) + nvl(tsH, __('Тесты'), cur); }
     else if (r === 'parent') nav = nvl('#/', __('Главная'), cur);
+    else if (r === 'manager') nav = '<div class="nav-h">' + __('Менеджер') + '</div>' + nvl('#/admin/billing', __('Группы и оплаты'), cur) + nvl('#/admin', __('Новые ученики'), cur, D.profiles.filter(function (p) { return p.role === 'student' && !isApproved(p); }).length) + nvl('#/admin/parents', __('Родители'), cur);
     else {
       nav = __('<div class="nav-h">Группы</div>') + nvl('#/admin', __('Ученики'), cur) + nvl('#/admin/parents', __('Родители'), cur) + nvl('#/admin/requests', __('Запросы родителей'), cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/access', __('Доступ к материалам'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur);
+      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/access', __('Доступ к материалам'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur) + nvl('#/admin/billing', __('Группы и оплаты'), cur);
       nav += __('<div class="nav-h">Материалы</div>') + nvl('#/sections', __('Разделы'), cur) + nvl(tpH, __('Темы'), cur) + (sk ? nvl(tsH, __('Тесты'), cur) : '') + nvl('#/formulas', __('Формулы'), cur);
     }
-    if (r !== 'parent' && (r !== 'student' || ME.group_id)) nav += nvl('#/group', __('Группа'), cur);
-    var lockedSt = r === 'student' && !ME.group_id;
+    if (r !== 'parent' && r !== 'manager' && (r !== 'student' || ME.group_id) && !waitSt) nav += nvl('#/group', __('Группа'), cur);
+    var lockedSt = (r === 'student' && !ME.group_id) || r === 'manager' || waitSt;
     if (!lockedSt && (r !== 'parent' || D.exams.length)) nav += nvl('#/exams', __('Экзамены'), cur) + nvl('#/journal', __('Журнал'), cur);
     nav += (lockedSt ? '' : '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur)) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur);
-    var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[r];
+    var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор'), manager: __('Менеджер') }[r];
     var back = !isHome() ? '<button type="button" class="backbtn" data-act="back" aria-label="' + __('Назад') + '">' + BACK_IC + '<span>' + __('Назад') + '</span></button>' : '';
     /* у учителя, администратора и тех, кому открыта история, логотип открывает выбор предмета (Химия / История) */
     var logoSide = canHist() ? subjBtn(C.logoMark(40), __('Химия')) : '<a class="site-logo" href="' + homeHash() + '">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>');
@@ -99,8 +116,8 @@
   /* ---------- кнопка «Назад» ---------- */
   var navStack = [];
   function curHash() { return location.hash && location.hash !== '#' ? location.hash : '#/'; }
-  function homeHash() { return isStaff() ? '#/admin' : '#/'; }
-  function isHome(h) { h = h || curHash(); return h === '#/' || (isStaff() && /^#\/admin\/?$/.test(h)); }
+  function homeHash() { return isMgr() ? '#/admin/billing' : isStaff() ? '#/admin' : '#/'; }
+  function isHome(h) { h = h || curHash(); return h === '#/' || (isStaff() && /^#\/admin\/?$/.test(h)) || (isMgr() && /^#\/admin\/billing$/.test(h)); }
   function trackNav() {
     var h = curHash();
     if (navStack[navStack.length - 1] === h) return;
@@ -114,7 +131,7 @@
     if (p[0] === 'result') return ME.role === 'student' ? '#/tests' : homeHash();
     if (p[0] === 'exam') return '#/exams';
     if (p[0] === 'messages' && p[1]) return '#/messages';
-    if (p[0] === 'view') return p[1] === 'parent' ? '#/admin/parents' : '#/admin';
+    if (p[0] === 'view') return p[1] === 'parent' ? '#/admin/parents' : isMgr() ? '#/admin/billing' : '#/admin';
     if (p[0] === 'admin' && p[1]) return '#/admin';
     if (p[0] === 'profile' && p[1]) return '#/profile';
     if (p[0] === 'child') return '#/';
@@ -212,6 +229,7 @@
   }
   function pageDemo() {
     var items = [['adm', __('Администратор'), __('Хумоюн: все группы, ученики, родители, учителя')], ['tch', __('Учитель'), __('Видит только открытую ему группу 105')], ['s1', __('Ученик в группе'), __('Айдана К.: темы, тесты, достижения')],
+      ['mgr', __('Менеджер'), __('Малика Ю.: ученики, оплаты, активность')], ['s6', __('Ученик ждёт одобрения'), __('Шахзода А.: зарегистрировалась, ждёт администратора')],
       ['s4', __('Ученик ждёт группу'), __('Дилноза Р.: видит только общий раздел')], ['p1', __('Родитель подтверждён'), __('Гульнара К.: видит успехи Айданы')], ['p2', __('Родитель ждёт подтверждения'), __('Бахтиёр К.: экран ожидания')]];
     paint(authShell(__('<span class="label">Временная страница</span><h1>Проверка ролей</h1><p class="muted sub">Эта страница не показывается пользователям и исчезнет, когда будет подключён Supabase. Здесь можно открыть сайт глазами любой роли.</p><div class="rolecards" style="max-width:820px;text-align:left">') +
       items.map(function (i) { return '<a class="rolecard" style="align-items:flex-start" href="#/roles-check" data-act="demoLogin" data-id="' + i[0] + '"><h3 style="font-size:20px">' + i[1] + '</h3><p style="margin:2px 0 0">' + i[2] + '</p></a>'; }).join('') + '</div>', { noLogin: false }));
@@ -282,7 +300,7 @@
   var profOpen = {};
   function pageProfile(focus) {
     if (focus) profOpen[focus] = true;
-    var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
+    var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор'), manager: __('Менеджер') }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
     var avs = AVATARS.forRole(ME.role), curAv = avs.filter(function (x) { return x.id === cur; })[0];
     var h = '<section class="prof-head">' + AVATARS.img(ME, 72) + '<div class="ph-main"><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>';
     var avInner = '<div class="avpick" role="group" aria-label="' + __('Аватар') + '">' + avs.map(function (x) {
@@ -304,6 +322,8 @@
       { k: 'avatar', ic: PS_IC.avatar, t: __('Аватар'), st: curAv ? curAv.label : '', inner: avInner },
       { k: 'data', ic: PS_IC.data, t: __('Мои данные'), st: pend ? __('запрос отправлен') : nm(ME), inner: cardInner(dataCard) },
       hasPhone ? { k: 'phone', ic: PS_IC.phone, t: __('Телефон'), st: ps === 'ok' ? phoneFmt(ME.phone) + ' · ' + __('подтверждён') : ps === 'manual' ? __('ждём подтверждения') : __('не добавлен'), inner: cardInner(phoneCard()) } : null,
+      ME.role !== 'teacher' && ME.acc ? { k: 'tg', ic: PS_IC.contact, t: __('Уведомления в Telegram'), st: ME.acc.tg ? __('подключены') : __('не подключены'), inner: '<p class="muted small" style="margin:0 0 10px">' + (ME.role === 'parent' ? __('Сюда придут напоминания об оплате ребёнка: за 5, 3 и 1 день до конца оплаченного периода.') : canBill() ? __('Сюда придут напоминания об оплатах, новые покупки и предупреждения о нарушениях.') : __('Сюда придут напоминания об оплате: за 5, 3 и 1 день до конца оплаченного периода.')) + '</p>' + (ME.acc.tg ? '<span class="chip ok">✓ ' + __('подключены') + '</span> ' : '') + '<button class="btn sm' + (ME.acc.tg ? ' ghost' : '') + '" data-act="tgLink">' + (ME.acc.tg ? __('Подключить заново') : __('Подключить')) + '</button>' } : null,
+      ME.role === 'student' && ME.acc && accCard() ? { k: 'pay', ic: PS_IC.data, t: __('Оплата и доступ'), st: accSum(), inner: cardInner(accCard()) } : null,
       { k: 'pass', ic: PS_IC.pass, t: __('Пароль'), st: '••••••••', inner: cardInner(passCard) },
       { k: 'online', ic: PS_IC.online, t: __('Статус «Онлайн»'), st: ME.hide_online ? __('скрыт') : __('показывается'), inner: cardInner(onlineCard) },
       { k: 'theme', ic: THEME_IC[THEME.get()].replace('width="22" height="22"', 'width="20" height="20"'), t: __('Тема оформления'), st: themeName(THEME.get()), inner: themeInner() },
@@ -397,7 +417,7 @@
   function secChosen() { try { return sessionStorage.getItem(secKey()); } catch (e) { return null; } }
   function pageSections() {
     var S = window.SECTIONS, h = '<div class="secpage"><header class="sec-head"><a class="logo" href="#/sections">' + C.logoMark(36) + '<span class="wordmark">Cheminy</span></a>' + langTop().replace('class="langtop"', 'class="langtop show"') + '</header>' +
-      '<main class="sec-main"><span class="label sec-kicker">Cheminy · ' + __('Химия') + '</span><h1>' + __('Выберите раздел') + '</h1><p class="muted">' + __('Темы, тесты и статьи. Один раздел пока скрыт.') + '</p><div class="seccards">';
+      '<main class="sec-main">' + accNotice() + '<span class="label sec-kicker">Cheminy · ' + __('Химия') + '</span><h1>' + __('Выберите раздел') + '</h1><p class="muted">' + __('Темы, тесты и статьи. Один раздел пока скрыт.') + '</p><div class="seccards">';
     S.list.forEach(function (x) {
       var cls = 'seccard' + (x.locked ? ' locked' : '') + (x.dark ? ' dark' : '');
       var shut = !x.locked && x.id !== 'A' && !hasSec(x.id);
@@ -422,12 +442,12 @@
   function pageSecSoon(id) {
     var x = window.SECTIONS.list.filter(function (s) { return s.id === id; })[0]; if (!x || x.locked) return go('#/sections');
     paint(shell('#/sections', '<a class="crumb link" href="#/sections">← ' + __('Все разделы') + '</a><span class="label">' + __('Раздел') + ' ' + x.id + '</span><h1>' + x.title + '</h1><p class="muted" style="margin-top:8px">' + x.text + '</p>' +
-      (!hasSec(x.id) ? '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3><p class="muted" style="margin:8px 0 16px">' + __('Раздел виден в списке, но доступ к нему пока закрыт. Сейчас открыты темы 1–5 раздела A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>' :
+      (!hasSec(x.id) ? '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3>' + LOCKNOTE() + '<p class="muted" style="margin:8px 0 16px">' + __('Раздел виден в списке, но доступ к нему пока закрыт. Сейчас открыты темы 1–5 раздела A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>' :
       '<div class="card" style="margin-top:22px"><h3>' + __('Раздел готовится') + '</h3><p class="muted" style="margin:8px 0 16px">' + __('Темы и тесты этого раздела появятся позже. Сейчас открыт раздел A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>')));
   }
   function pageStudentHome() {
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
-    paint(shell('#/', studentDash(ME.id, false)));
+    paint(shell('#/', accNotice() + studentDash(ME.id, false)));
   }
   function pendingStudent() {
     var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + __('!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>');
@@ -442,14 +462,14 @@
   function phoneFmt(p) { var d = String(p || '').replace(/\D/g, ''); return d.length === 12 ? '+' + d.slice(0, 3) + ' ' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8, 10) + ' ' + d.slice(10) : (p || ''); }
   function phoneState(u) { return u.phone_verified_at ? 'ok' : u.phone_manual ? 'manual' : 'none'; }
   function stepper(u) {
-    var ps = phoneState(u), hasG = !!u.group_id;
+    var ps = phoneState(u), hasG = !!u.group_id && isApproved(u);
     var st2 = ps === 'ok' ? 'done' : 'cur', st3 = hasG ? 'done' : (ps === 'ok' ? 'cur' : 'wait');
     var d2 = ps === 'ok' ? esc(phoneFmt(u.phone)) + __(' · подтверждён') : ps === 'manual' ? __('Ждём, пока учитель или администратор подтвердит номер') : __('Укажите номер телефона: код придёт в Telegram');
     var btn2 = ps === 'none' ? '<button class="btn sm" data-act="phoneOpen">' + __('Подтвердить номер') + '</button>' : '';
     return __('<div class="card stepper"><h3>Ваш путь к занятиям</h3><ol>') +
       '<li class="done"><i>✓</i><div><b>' + __('Регистрация') + '</b><span>' + __('Аккаунт создан') + '</span></div></li>' +
       '<li class="' + st2 + '"><i>' + (st2 === 'done' ? '✓' : '2') + '</i><div><b>' + __('Подтверждение телефона') + '</b><span>' + d2 + '</span>' + btn2 + '</div></li>' +
-      '<li class="' + st3 + '"><i>' + (st3 === 'done' ? '✓' : '3') + '</i><div><b>' + __('Одобрение администратором') + '</b><span>' + (hasG ? __('Вы в группе') : __('Администратор добавит вас в группу, и откроются темы и тесты')) + '</span></div></li></ol></div>';
+      '<li class="' + st3 + '"><i>' + (st3 === 'done' ? '✓' : '3') + '</i><div><b>' + __('Одобрение администратором') + '</b><span>' + (hasG ? __('Вы в группе') : !isApproved(u) ? __('Ждём одобрения администратора') : __('Администратор добавит вас в группу, и откроются темы и тесты')) + '</span></div></li></ol></div>';
   }
   var ph = null;
   function phoneClose() { var o = document.getElementById('phov'); if (o) o.remove(); ph = null; }
@@ -715,6 +735,9 @@
 
   /* ---------- тесты ---------- */
   var TS = window.TESTS, run = null, runTimer = null, resFilter = 'all';
+  /* строгий режим тестов: у ученика тест идёт в полном экране под защитой PROCTOR, по настройке администратора — без интернета */
+  function strictTest() { return !!ME && ME.role === 'student'; }
+  function testOffline() { return true; }   /* все тесты на сайте — только без интернета */
   function testMinutes(tid) { if (tid && isHT(tid)) return HMIN; return (D && D.settings && D.settings.test_minutes) || TS.DEFAULT_MINUTES; }
   function tShell(tid, cur, h, banner) { if (isCT(tid)) return shell(cur === '#/tests' ? '#/' + secOf(tid).toLowerCase() + '/tests' : cur, h, banner); if (!isHT(tid)) return shell(cur, h, banner); var g = hOf(tid).g; return histShell(cur === '#/tests' ? '#/h/' + g + '/tests' : cur, h, g, banner); }
   function pctChip(score, total) {
@@ -743,7 +766,7 @@
     var inside = t.combo ? [__('50 задач из книги'), __('тест: 35 задач')] : [__('определения'), __('формулы'), __('объяснение'), __('примеры с решением'), __('рисунки'), __('тест: 35 вопросов')];
     var terms = (t.defs || []).map(function (d) { return d.t; }).filter(Boolean).slice(0, 8);
     var h = '<a class="crumb link" href="#/topics">' + __('← Все темы') + '</a><span class="label">' + (t.combo ? __('Раздел') : __('Тема')) + ' ' + t.num + '</span><h1>' + t.title + '</h1>' + (t.subtitle ? '<p class="muted" style="margin-top:8px">' + t.subtitle + '</p>' : '') +
-      '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3><p class="muted" style="margin:8px 0 14px">' + __('Сейчас открыты темы 1–5. Эта тема видна в списке, но конспект и тест к ней пока закрыты.') + '</p>' +
+      '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3>' + LOCKNOTE() + '<p class="muted" style="margin:8px 0 14px">' + __('Сейчас открыты темы 1–5. Эта тема видна в списке, но конспект и тест к ней пока закрыты.') + '</p>' +
       '<span class="fc-k">' + __('Что внутри') + '</span><div class="chips" style="margin:6px 0 14px">' + inside.map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('') + '</div>' +
       (terms.length ? '<span class="fc-k">' + __('Понятия темы') + '</span><div class="chips" style="margin:6px 0 16px">' + terms.map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('') + '</div>' : '') +
       '<div class="row"><a class="btn" href="#/topics">' + __('К списку тем') + '</a><a class="btn ghost" href="#/topic/1">' + __('Открыть тему 1') + '</a></div></div>';
@@ -775,21 +798,18 @@
     /* комбинированный раздел без конспекта: чтобы база приняла результат, ученику при открытии теста ставится отметка «прочитано» */
     if (combo && ME.role === 'student' && !wasRead(ME.id, tid)) API.markRead(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
     if (isHT(tid)) h += __('<div class="card testrules"><h3>Прочитайте правила перед началом</h3><ul class="rules">') + histRules(tid, mins); else if (isCT(tid)) h += '<div class="card testrules"><h3>' + __('Прочитайте правила перед началом') + '</h3><ul class="rules">' + inorgRules(tid, mins); else
-    h += __('<div class="card testrules"><h3>Прочитайте правила перед началом</h3><ul class="rules">') + (combo ?
-      __('<li>Это комбинированный раздел: задачи взяты из книги. В банке 50 задач, в каждую попытку попадают <b>35 разных</b>, ни одна не повторяется. Все вопросы закрытые: нужно выбрать один ответ.</li>') +
-      __('<li>Баллы: вопросы 1–10 по 1 баллу, 11–20 по 2 балла, 21–30 по 3 балла, 31-й и 32-й по 3 балла, 33-й 4 балла, 34-й и 35-й по 5 баллов.</li>') :
-      __('<li>В тесте <b>35 вопросов</b>: 10 лёгких (по 1 баллу), 10 средних (по 2 балла), 10 сложных (по 3 балла) и 5 вопросов с открытым ответом.</li>') +
-      __('<li>Открытые вопросы стоят по-разному: 31-й 3 балла, 32-й 3 балла, 33-й 4 балла, 34-й 5 баллов, 35-й 5 баллов. В них несколько пунктов: полный балл за все верные пункты, за часть пунктов часть балла.</li>')) +
-      __('<li>Всего за тест <b>80 баллов</b>.</li>') +
-      __('<li>На весь тест даётся <b>') + mins + __(' минут</b>. Таймер идёт сверху и не останавливается, даже если вы закроете страницу.</li>') +
-      '<li>' + __('Вопросы идут по одному, с 1-го до 35-го. Кнопками «Назад» и «Дальше» можно вернуться к любому вопросу и изменить ответ до завершения.') + '</li>' +
-      __('<li>Когда время закончится, тест завершится сам и засчитается то, что вы успели ответить.</li>') +
-      __('<li>Копировать текст вопросов нельзя. Решайте самостоятельно: учитель и родители увидят ваш результат.</li>') +
-      __('<li>После завершения вы увидите результат и разбор: где верно, где ошибка, правильный ответ и объяснение. Время начала, окончания и сколько минут потрачено сохранятся.</li></ul>');
+    h += '<div class="card testrules"><h3>' + __('Перед началом') + '</h3><ul class="rules">' +
+      '<li><b>' + __('35 вопросов') + ' · ' + __('80 баллов') + ' · ' + mins + ' ' + __('мин') + '</b></li>' +
+      (combo ? '<li>' + __('Задачи из книги: 35 из 50, каждая попытка разная.') + '</li>' : '') +
+      '<li>' + __('Таймер не останавливается. Когда время выйдет, засчитается то, что успели.') + '</li>' +
+      '<li>' + __('Ответ можно менять до конца теста. После — разбор ошибок.') + '</li></ul>';
+    if (strictTest()) h += '<div class="notice warn" style="margin-top:12px"><ul style="margin:0 0 0 18px"><li>' + __('Только полный экран. Выход, другое приложение, копирование — нарушения.') + '</li>' +
+      (testOffline() ? '<li>' + __('✈ Перед началом включите авиарежим.') + '</li>' : '') +
+      '<li>' + __('3 нарушения — тест завершится.') + '</li></ul></div>';
     if (going) {
       h += __('<div class="notice info" style="margin-top:14px">У вас есть начатый тест. Осталось ') + clock(leftSec(going)) + '.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="runResume" data-id="' + tid + __('">Продолжить тест</button></div>');
     } else {
-      h += __('<label class="check" style="margin-top:16px"><input type="checkbox" id="rulesok"> <span>Я прочитал(а) правила и готов(а) начать</span></label><div class="row" style="margin-top:14px"><button class="btn" id="startbtn" data-act="runStart" data-id="') + tid + __('" disabled>Начать тест</button></div>');
+      h += '<label class="check" style="margin-top:16px"><input type="checkbox" id="rulesok"> <span>' + __('Понятно, готов(а) начать') + '</span></label><div class="row" style="margin-top:14px"><button class="btn" id="startbtn" data-act="runStart" data-id="' + tid + '" disabled>' + __('Начать тест') + '</button></div>';
     }
     h += '</div>';
     var list = attemptsOf(ME.id, tid);
@@ -797,9 +817,9 @@
     paint(tShell(tid, '#/tests', h));
   }
 
-  function startRun(tid) {
+  function startRun(tid, offline) {
     var items = TS.build(tid);
-    run = { tid: tid, items: items, answers: {}, cur: 1, started: new Date().toISOString(), limitMin: testMinutes(tid) };
+    run = { tid: tid, items: items, answers: {}, cur: 1, started: new Date().toISOString(), limitMin: testMinutes(tid), strict: strictTest(), offline: !!offline, strikes: 0, events: [] };
     saveRun(); go(tUrl(tid, 'run'));
   }
 
@@ -814,7 +834,7 @@
     var pts = it.points + ' ' + C.plural(it.points, [__('балл'), __('балла'), __('баллов')]);
     var h = '<div class="tshell">' +
       '<header class="tbar"><div class="tb-t"><span class="label">' + (isCombo(tid) ? __('Раздел') : __('Тема')) + ' ' + tNum(tid) + ' · ' + __('Тест') + '</span><b class="rt">' + esc(t.title) + '</b></div>' +
-      '<div class="tb-r">' + (isHT(tid) ? langTopHist() : langTop()) + '<span class="timer" id="timer">' + clock(leftSec(run)) + '</span></div></header>' +
+      '<div class="tb-r">' + (isHT(tid) ? langTopHist() : langTop()) + (run.strict ? '<span class="muted small">' + __('Нарушения') + ' <span id="tstr" class="chip ' + (run.strikes ? 'bad' : 'ok') + '">' + (run.strikes || 0) + ' / ' + EXIT_LIMIT + '</span></span>' + (run.offline ? '<span class="chip">✈ ' + __('без интернета') + '</span>' : '') : '') + '<span class="timer" id="timer">' + clock(leftSec(run)) + '</span></div></header>' +
       '<div class="tprog" aria-hidden="true"><i style="width:' + pct(it.n, total) + '%"></i></div>' +
       '<div class="tmeta"><b>' + __('Вопрос') + ' ' + it.n + ' ' + __('из') + ' ' + total + '</b><span id="runans">' + __('Отвечено:') + ' ' + answeredCount() + ' ' + __('из') + ' ' + total + '</span></div>' +
       '<div class="card quiz nocopy' + (isCT(tid) ? ' cquiz' : '') + '"><div class="qhead"><span class="chip ' + (it.kind === 'open' ? 'brand' : '') + '">' + (it.kind === 'open' ? (isCT(tid) ? __('задача · ') : __('открытый · ')) + pts : (isCT(tid) ? __('карточка') : lv[it.level]) + ' · ' + pts) + '</span></div><div class="q">' + qHtml(it.text) + '</div>';
@@ -832,6 +852,28 @@
     document.body.classList.add('test-mode');
     clearInterval(runTimer);
     runTimer = setInterval(tick, 1000);
+    if (run.strict) runProc();
+  }
+  var procPending = null;
+  function runStrikeChip() { var b = document.getElementById('tstr'); if (b && run) { b.textContent = (run.strikes || 0) + ' / ' + EXIT_LIMIT; b.className = 'chip ' + (run.strikes ? 'bad' : 'ok'); } }
+  /* защита теста: те же правила, что на экзамене; журнал нарушений хранится в попытке и виден учителю, родителю и ученику */
+  function runProc() {
+    var a = PROCTOR.active(); if ((a && a.runId === run.started) || procPending === run.started) return;
+    var r0 = run, resumed = !!run.beat, gap = resumed ? Date.now() - run.beat : 0; procPending = run.started;
+    var begin = function () {
+      procPending = null; if (run !== r0) return;
+      PROCTOR.start({ kind: 'test', runId: run.started, user: ME.id, exam: 't' + run.tid, name: nm(ME), code: String(ME.id).slice(-4).toUpperCase(), strikes: run.strikes || 0, limit: EXIT_LIMIT, resumed: resumed, offline: !!run.offline,
+        report: function (kind, detail, strike) { if (run === r0) { (run.events = run.events || []).push({ at: new Date().toISOString(), kind: kind, detail: detail || '', strike: !!strike }); if (run.events.length > 300) run.events.splice(0, 100); saveRun(); } return Promise.resolve(); },
+        onStrike: function (n) { if (run !== r0) return; run.strikes = n; saveRun(); runStrikeChip(); },
+        onUnload: function () { if (run === r0) { run.beat = Date.now(); saveRun(); } },
+        onEnd: function () { if (run !== r0) return; toast(__('Работа завершена из-за нарушений. Решённые ответы засчитаны.')); finishRun(false, true); },
+        ping: function () { if (run === r0) { run.beat = Date.now(); saveRun(); } } });
+      if (resumed) { if (gap > 15000) PROCTOR.violation('reopened', Math.round(gap / 1000) + 's'); else PROCTOR.note('reloaded', Math.round(gap / 1000) + 's'); }
+      run.beat = Date.now(); saveRun();
+    };
+    /* тест без интернета открыт заново с включённым интернетом: сначала просим выключить */
+    if (run.offline) PROCTOR.netCheck().then(function (on) { if (!on) return begin(); PROCTOR.gate({ label: __('Продолжение теста') }).then(begin, function () { procPending = null; go(tUrl(r0.tid, 'test')); }); });
+    else begin();
   }
   function tick() {
     if (!run || !/\/run$/.test(location.hash)) { clearInterval(runTimer); return; }
@@ -841,17 +883,29 @@
   }
   function refreshSq() { var c = document.getElementById('runans'); if (c) c.textContent = __('Отвечено:') + ' ' + answeredCount() + ' ' + __('из') + ' ' + run.items.length; }
 
-  function finishRun(timeout, left) {
+  function finishRun(timeout, left, netOk) {
     if (!run) return;
+    if (run.finishing && !netOk) return;
     clearInterval(runTimer);
+    if (run.strict && PROCTOR.active()) {
+      /* работа без интернета: перед отправкой просим включить интернет; включение здесь уже не нарушение */
+      if (run.offline && !netOk) {
+        run.finishing = true; saveRun(); PROCTOR.allowNet();
+        PROCTOR.waitOnline({ title: timeout ? __('Время вышло') : left ? __('Работа завершена из-за нарушений') : __('Включите интернет'), text: __('Ответы сохранены на этом устройстве. Выключите авиарежим (включите Wi‑Fi или мобильные данные) — результат сохранится сам.') })
+          .then(function () { finishRun(timeout, left, true); });
+        return;
+      }
+      run.proc = { strikes: PROCTOR.strikes(), limit: EXIT_LIMIT, offline: !!run.offline, events: (run.events || []).slice(-200) };
+      PROCTOR.stop();
+    }
     var r = run, now = new Date(), startedMs = new Date(r.started).getTime();
     var g = TS.grade(r.items, r.answers, {});
     var dur = Math.min(Math.round((now.getTime() - startedMs) / 1000), r.limitMin * 60);
     var finished = timeout ? new Date(startedMs + r.limitMin * 60000).toISOString() : now.toISOString();
     if (timeout) dur = r.limitMin * 60;
-    API.saveAttempt({ topic_id: r.tid, score: g.score, total: g.max, started_at: r.started, finished_at: finished, duration_sec: dur, limit_min: r.limitMin, detail: { items: r.items, answers: r.answers, overrides: {}, timeout: !!timeout, left: !!left, exits: r.exits || 0 } })
+    API.saveAttempt({ topic_id: r.tid, score: g.score, total: g.max, started_at: r.started, finished_at: finished, duration_sec: dur, limit_min: r.limitMin, detail: { items: r.items, answers: r.answers, overrides: {}, timeout: !!timeout, left: !!left, exits: r.proc ? r.proc.strikes : (r.exits || 0), proc: r.proc || null } })
       .then(function (id) { dropRun(r.tid); run = null; return API.loadAll().then(function (d) { D = d; ME = d.me; go(resUrl(id, r.tid)); }); })
-      .catch(function (e) { toast(API.niceError(e) + __(' Ответы сохранены на этом устройстве, попробуйте завершить ещё раз.')); });
+      .catch(function (e) { if (run) run.finishing = false; toast(API.niceError(e) + __(' Ответы сохранены на этом устройстве, попробуйте завершить ещё раз.')); });
   }
 
   /* разбор попытки: ученик, родитель, учитель и администратор видят одно и то же */
@@ -878,6 +932,12 @@
         (d.items.some(function (x) { return x.kind === 'open'; }) ? '<div class="stat"><div class="n">' + g.open + __(' <small>из ') + (g.openMax || TS.OPEN_MAX) + __('</small></div><div class="t">Открытые вопросы</div></div>') : '') + '</div>';
     } else h += __('<div class="notice info" style="margin-top:14px">Для этой попытки подробного разбора нет.</div>');
     h += '</div>';
+    if (d && d.proc) {
+      var pv = d.proc.events || [], pst = pv.filter(function (x) { return x.strike; }), soft = pv.filter(function (x) { return !x.strike && !EVQUIET[x.kind]; });
+      h += '<div class="card"><h3>' + __('Защита теста') + '</h3><div class="chips" style="margin:8px 0">' + '<span class="chip">' + __('полный экран') + '</span>' + (d.proc.offline ? '<span class="chip">✈ ' + __('без интернета') + '</span>' : '') +
+        '<span class="chip ' + (d.proc.strikes ? 'bad' : 'ok') + '">' + __('Нарушения') + ': ' + d.proc.strikes + ' / ' + (d.proc.limit || EXIT_LIMIT) + '</span>' + (soft.length ? '<span class="chip warn">' + __('попыток:') + ' ' + soft.length + '</span>' : '') + '</div>' +
+        (pst.length || soft.length ? '<details' + (pst.length ? ' open' : '') + '><summary>' + __('Журнал событий') + '</summary><div class="small" style="margin-top:8px">' + pv.filter(function (x) { return !EVQUIET[x.kind] || x.strike; }).map(function (x) { return '<div' + (x.strike ? ' style="color:var(--coral);font-weight:700"' : '') + '>' + evTime(x.at) + ' · ' + esc(x.kind === 'left_page' ? __('Вышел со страницы теста') : evLabel(x.kind)) + (x.detail ? ' <span class="muted">(' + esc(evDetail(x)) + ')</span>' : '') + '</div>'; }).join('') + '</div></details>' : '<p class="muted small" style="margin:0">' + __('Нарушений не было.') + '</p>') + '</div>';
+    }
     if (g) {
       var shownRows = g.rows.filter(function (x) { return !hideUn || x.answered; }), wrongN = shownRows.filter(function (x) { return !x.ok; }).length, hiddenN = g.rows.length - shownRows.length;
       /* квадратики: закрытые 1–30 ровной сеткой по 10 в ряд, открытые 31–35 отдельным рядом точно под ними */
@@ -918,9 +978,15 @@
 
   /* ---------- панель администратора и учителя ---------- */
   function studentsOnly() { return D.profiles.filter(function (p) { return p.role === 'student'; }); }
+  /* последняя оплата обучения и до какого числа открыты разделы — в списке учеников у администратора и менеджера */
+  function payCell(s) {
+    var t = periodFor(s.id) || lastTu(s.id); if (!t) return '<span class="chip">' + __('нет оплат') + '</span>';
+    var left = Math.ceil((tms(t.ends_at) - Date.now()) / 864e5);
+    return '<div class="paycell"><span title="' + esc(__('Оплачено') + ' ' + dmy(t.paid_on + 'T12:00:00') + ' · ' + sumF(t.amount)) + '">' + __('по') + ' ' + lastDay(t.ends_at) + '</span> ' + (left > 0 ? '<span class="chip ' + (left <= 5 ? 'warn' : 'ok') + '">' + left + ' ' + __('дн.') + '</span>' : '<span class="chip bad">' + __('закончился') + '</span>') + '</div>';
+  }
   function stRow(s) {
     var pr = prog(s.id), ag = C.ago(s.last_seen), l = pr.last;
-    return '<tr><td class="nm"><b>' + esc(nm(s)) + '</b><span>' + esc(s.email) + '</span></td><td>' + (s.group_id ? esc(gName(s.group_id)) : __('<span class="chip warn">без группы</span>')) + '</td><td class="mono">' + pr.read.length + __(' из ') + N + '</td><td class="mono">' + (l ? l.score + __(' из ') + l.total : __('нет')) + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><a class="btn sm ghost" href="#/view/student/' + s.id + __('">Открыть</a></td></tr>');
+    return '<tr><td class="nm"><b>' + esc(nm(s)) + '</b><span>' + esc(s.email) + '</span></td><td>' + (s.group_id ? esc(gName(s.group_id)) : __('<span class="chip warn">без группы</span>')) + (canBill() && D.bill ? '</td><td>' + payCell(s) : '') + '</td><td class="mono">' + pr.read.length + __(' из ') + N + '</td><td class="mono">' + (l ? l.score + __(' из ') + l.total : __('нет')) + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><a class="btn sm ghost" href="#/view/student/' + s.id + __('">Открыть</a></td></tr>');
   }
   function filteredStudents() {
     var q = filt.q.trim().toLowerCase();
@@ -937,9 +1003,9 @@
   }
   function stBody() { var l = filteredStudents(); return l.length ? l.map(stRow).join('') : __('<tr><td colspan="6" class="muted">Никого не найдено.</td></tr>'); }
   function pageAdminStudents() {
-    var unassigned = studentsOnly().filter(function (s) { return !s.group_id; }), canGrp = D.groups.length > 0, canPh = ME.role === 'admin' || (ME.role === 'teacher' && (ME.teacher_all || D.teacherGroups.length));
+    var unassigned = studentsOnly().filter(function (s) { return !s.group_id && (!canBill() || isApproved(s)); }), canGrp = D.groups.length > 0, canPh = ME.role === 'admin' || isMgr() || (ME.role === 'teacher' && (ME.teacher_all || D.teacherGroups.length));
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
-    var h = '<span class="label">' + (ME.role === 'admin' ? __('Панель администратора') : __('Панель учителя')) + __('</span><h1>Ученики</h1>');
+    var h = '<span class="label">' + (ME.role === 'admin' ? __('Панель администратора') : isMgr() ? __('Панель менеджера') : __('Панель учителя')) + __('</span><h1>Ученики</h1>') + approvalCard();
     if (unassigned.length) {
       var rowU = function (s) {
         var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
@@ -954,7 +1020,7 @@
         unassigned.map(rowU).join('') + '</div>';
     }
     h += __('<div class="card" style="margin-top:18px"><div class="toolbar"><input id="fq" type="search" placeholder="Поиск по имени или почте" value="') + esc(filt.q) + __('"><select id="fg"><option value="">Все группы</option>') + opts + '<option value="none"' + (filt.g === 'none' ? ' selected' : '') + __('>Без группы</option></select><select id="fs"><option value="name">По имени</option><option value="seen"') + (filt.sort === 'seen' ? ' selected' : '') + __('>Давно не заходили</option><option value="read"') + (filt.sort === 'read' ? ' selected' : '') + __('>Больше прочитано</option></select></div>') +
-      __('<div class="tblwrap"><table class="tbl"><thead><tr><th>Ученик</th><th>Группа</th><th>Прочитано тем</th><th>Последний тест</th><th>Заходил</th><th></th></tr></thead><tbody id="stb">') + stBody() + '</tbody></table></div></div>';
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + __('Ученик') + '</th><th>' + __('Группа') + '</th>' + (canBill() && D.bill ? '<th>' + __('Оплата') + '</th>' : '') + '<th>' + __('Прочитано тем') + '</th><th>' + __('Последний тест') + '</th><th>' + __('Заходил') + '</th><th></th></tr></thead><tbody id="stb">' + stBody() + '</tbody></table></div></div>';
     paint(shell('#/admin', h));
     var g = document.getElementById('fg'); if (g && filt.g && filt.g !== 'none') g.value = filt.g;
   }
@@ -962,7 +1028,7 @@
     var ps = D.profiles.filter(function (p) { return p.role === 'parent'; });
     var h = __('<span class="label">Панель</span><h1>Родители</h1><div class="card" style="margin-top:18px"><div class="tblwrap"><table class="tbl"><thead><tr><th>Родитель</th><th>Дети</th><th>Заходил</th><th></th></tr></thead><tbody>') + (ps.length ? ps.map(function (p) {
       var ag = C.ago(p.last_seen), ls = D.links.filter(function (l) { return l.parent_id === p.id; });
-      return '<tr><td class="nm"><b>' + esc(nm(p)) + '</b><span>' + esc(p.email) + '</span></td><td>' + (ls.length ? ls.map(function (l) { var s = pById(l.student_id); return esc(shortNm(s)) + ' <span class="chip ' + (l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : 'warn') + '">' + { approved: __('подтверждён'), pending: __('ждёт'), rejected: __('отклонён') }[l.status] + '</span>'; }).join('<br>') : __('<span class="muted">не указан</span>')) + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><div class="acts">' + (ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + p.id + __('">Написать родителю</button>') : '') + '<a class="btn sm ghost" href="#/view/parent/' + p.id + __('">Открыть</a></div></td></tr>');
+      return '<tr><td class="nm"><b>' + esc(nm(p)) + '</b><span>' + esc(p.email) + '</span>' + (p.phone ? '<span><a href="tel:' + esc(String(p.phone).replace(/[^\d+]/g, '')) + '">' + esc(phoneFmt(p.phone)) + '</a></span>' : '') + '</td><td>' + (ls.length ? ls.map(function (l) { var s = pById(l.student_id); return esc(shortNm(s)) + ' <span class="chip ' + (l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : 'warn') + '">' + { approved: __('подтверждён'), pending: __('ждёт'), rejected: __('отклонён') }[l.status] + '</span>'; }).join('<br>') : __('<span class="muted">не указан</span>')) + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><div class="acts">' + (ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + p.id + __('">Написать родителю</button>') : '') + '<a class="btn sm ghost" href="#/view/parent/' + p.id + __('">Открыть</a></div></td></tr>');
     }).join('') : __('<tr><td colspan="4" class="muted">Родителей пока нет.</td></tr>')) + '</tbody></table></div></div>';
     paint(shell('#/admin/parents', h));
   }
@@ -1113,16 +1179,17 @@
   }
 
   /* ---------- выходы со страницы во время теста или экзамена: первый выход предупреждение, второй завершает ---------- */
-  var EXIT_LIMIT = 2, exitAway = false;
+  var EXIT_LIMIT = 3, exitAway = false;
   function exitTarget() {
+    if (window.PROCTOR && PROCTOR.active()) return null;
     if (run && /^#\/topic\/\d+\/run/.test(location.hash)) return { get: function () { return run.exits || 0; }, set: function (n) { run.exits = n; saveRun(); }, end: function () { finishRun(false, true); } };
     return null;
   }
   function onLeave() { if (exitAway) return; var t = exitTarget(); if (!t) return; exitAway = true; t.set(t.get() + 1); }
   function onBack() {
     if (!exitAway) return; exitAway = false; var t = exitTarget(); if (!t) return; var n = t.get();
-    if (n >= EXIT_LIMIT) { toast(__('Вы вышли со страницы второй раз. Работа завершена, решённые ответы засчитаны.')); t.end(); return; }
-    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = __('<div class="card mdlg-in" role="alertdialog"><h3>Вы вышли со страницы</h3><p>Это первое предупреждение. Если выйти ещё раз, работа завершится сама, а решённые вопросы будут засчитаны.</p><div class="row" style="margin-top:14px"><button class="btn">Понятно</button></div></div>');
+    if (n >= EXIT_LIMIT) { toast(__('Работа завершена из-за нарушений. Решённые ответы засчитаны.')); t.end(); return; }
+    var o = document.createElement('div'); o.className = 'mdlg'; o.innerHTML = '<div class="card mdlg-in" role="alertdialog"><h3>' + __('Вы вышли со страницы') + '</h3><p>' + __('Это предупреждение. На 3-м выходе работа завершится.') + '</p><div class="row" style="margin-top:14px"><button class="btn">' + __('Понятно') + '</button></div></div>';
     document.body.appendChild(o); o.querySelector('button').onclick = function () { o.remove(); };
   }
   document.addEventListener('visibilitychange', function () { document.hidden ? onLeave() : onBack(); });
@@ -1142,7 +1209,7 @@
   function exEndMs(e) { return e.ends_at ? Date.parse(e.ends_at) : (e.started_at ? Date.parse(e.started_at) + ((e.minutes || 0) + (e.extra_min || 0)) * 60000 : 0); }
   function clk(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + s).slice(-2); }
   function evLabel(k) {
-    var L = { started: __('Вошёл в экзамен'), fullscreen_on: __('Включил полный экран'), left_page: __('Покинул страницу экзамена'), tab_hidden: __('Переключил вкладку'), window_blur: __('Окно потеряло фокус'), fullscreen_exit: __('Вышел из полного экрана'), away_long: __('Долго отсутствует'), returned: __('Вернулся на страницу'), copy: __('Попытка копирования'), cut: __('Попытка вырезать'), paste: __('Попытка вставить'), contextmenu: __('Правая кнопка мыши'), shortcut: __('Запрещённое сочетание клавиш'), devtools_key: __('Попытка открыть инструменты разработчика'), devtools: __('Открыты инструменты разработчика'), print: __('Попытка печати'), screenshot_key: __('Кнопка PrintScreen'), reload_key: __('Попытка обновить страницу'), back_button: __('Кнопка «Назад»'), reloaded: __('Страница перезагружена'), second_tab: __('Открыта вторая вкладка'), offline: __('Пропал интернет'), online: __('Интернет вернулся'), idle: __('Нет действий 3 минуты'), repeated_attempts: __('Повторные попытки нарушений'), teacher_end: __('Работу завершил учитель'), submitted: __('Сдал(а) работу'), time_up: __('Время вышло') };
+    var L = { started: __('Вошёл в экзамен'), fullscreen_on: __('Включил полный экран'), left_page: __('Покинул страницу экзамена'), tab_hidden: __('Переключил вкладку'), window_blur: __('Окно потеряло фокус'), fullscreen_exit: __('Вышел из полного экрана'), away_long: __('Долго отсутствует'), returned: __('Вернулся на страницу'), copy: __('Попытка копирования'), cut: __('Попытка вырезать'), paste: __('Попытка вставить'), contextmenu: __('Правая кнопка мыши'), shortcut: __('Запрещённое сочетание клавиш'), devtools_key: __('Попытка открыть инструменты разработчика'), devtools: __('Открыты инструменты разработчика'), print: __('Попытка печати'), screenshot_key: __('Кнопка PrintScreen'), reload_key: __('Попытка обновить страницу'), back_button: __('Кнопка «Назад»'), reloaded: __('Страница перезагружена'), second_tab: __('Открыта вторая вкладка'), offline: __('Пропал интернет'), online: __('Интернет вернулся'), net_on: __('Включил интернет во время работы без интернета'), net_off: __('Снова выключил интернет'), idle: __('Нет действий 3 минуты'), repeated_attempts: __('Повторные попытки нарушений'), teacher_end: __('Работу завершил учитель'), submitted: __('Сдал(а) работу'), time_up: __('Время вышло') };
     return L[k] || k;
   }
   function evDetail(x) {
@@ -1158,7 +1225,7 @@
     if (r.terminated) return __('<span class="chip bad">Работа завершена</span>');
     if (e.status === 'ended') return __('<span class="chip warn">Не сдал(а)</span>');
     if (!r.seen) return __('<span class="chip warn">Ещё не вошёл(ла)</span>');
-    if (!r.online) return __('<span class="chip bad">Нет связи</span>');
+    if (!r.online) return e.offline ? '<span class="chip brand">✈ ' + __('Пишет офлайн') + '</span>' : __('<span class="chip bad">Нет связи</span>');
     return r.state === 'waiting' ? __('<span class="chip brand">В ожидании</span>') : __('<span class="chip ok">Пишет</span>');
   }
   function pageExams() {
@@ -1222,7 +1289,7 @@
     var stored = null; try { stored = JSON.parse(localStorage.getItem(edKey(id))); } catch (x) {}
     var start = function (st, restored) { ed = st; ed.restored = !!restored; drawExamEdit(); };
     if (stored && stored.v === 2) return start(stored, true);
-    if (!e) return start({ v: 2, id: null, group_id: '', title: '', exam_date: '', exam_time: '', minutes: 60, langs: [I18N.lang === 'en' ? 'en' : I18N.lang], tab: I18N.lang, shuffle_q: false, shuffle_o: false, items: [] });
+    if (!e) return start({ v: 2, id: null, group_id: '', title: '', exam_date: '', exam_time: '', minutes: 60, langs: [I18N.lang === 'en' ? 'en' : I18N.lang], tab: I18N.lang, shuffle_q: true, shuffle_o: true, offline: null, items: [] });
     Promise.all([API.getExamKey(e.id), API.getExamQuestions(e.id).catch(function () { return []; })]).then(function (r) {
       var key = r[0] || { closed: [], open: [] }, its = r[1] || [], ls = exLangs(e);
       var items = exQs(e).map(function (q, i) {
@@ -1231,7 +1298,7 @@
         else it.key = ((key.open || [])[q.slot] || []).join('; ');
         return it;
       });
-      start({ v: 2, id: e.id, group_id: e.group_id, title: e.title, exam_date: e.exam_date, exam_time: e.exam_time || '', minutes: e.minutes, langs: ls, tab: ls[0], shuffle_q: !!e.shuffle_q, shuffle_o: !!e.shuffle_o, items: items, legacy: !exV2(e) });
+      start({ v: 2, id: e.id, group_id: e.group_id, title: e.title, exam_date: e.exam_date, exam_time: e.exam_time || '', minutes: e.minutes, langs: ls, tab: ls[0], shuffle_q: !!e.shuffle_q, shuffle_o: !!e.shuffle_o, offline: !!e.offline, offline_known: typeof e.offline === 'boolean', items: items, legacy: !exV2(e) });
     }).catch(fail);
   }
   function drawExamEdit() {
@@ -1247,7 +1314,7 @@
       '<div class="row"><label class="field" style="flex:1;min-width:150px"><span>' + __('Дата') + '</span><input type="date" data-edf="exam_date" value="' + esc(ed.exam_date) + '"></label><label class="field" style="flex:1;min-width:120px"><span>' + __('Время') + '</span><input type="time" data-edf="exam_time" value="' + esc(ed.exam_time) + '"></label><label class="field" style="flex:1;min-width:120px"><span>' + __('Минут на решение') + '</span><input type="number" min="5" max="300" data-edf="minutes" value="' + esc(ed.minutes) + '"></label></div>' +
       '<label class="field"><span>' + __('Языки экзамена') + '</span><select data-edf="langs">' + EXLANGS.map(function (ls) { var k = ls.join('+'); return '<option value="' + k + '"' + (k === lk ? ' selected' : '') + '>' + esc(exLangName(ls)) + '</option>'; }).join('') + '</select></label>' +
       '<p class="muted small" style="margin:-4px 0 0">' + __('Если языков несколько, каждый вопрос пишется на каждом языке. Ответы и баллы общие. Ученик может переключать язык во время экзамена.') + '</p>' +
-      '<div class="row" style="margin-top:10px;gap:18px"><label class="check"><input type="checkbox" data-edf="shuffle_q"' + (ed.shuffle_q ? ' checked' : '') + '> <span>' + __('Перемешивать порядок вопросов') + '</span></label><label class="check"><input type="checkbox" data-edf="shuffle_o"' + (ed.shuffle_o ? ' checked' : '') + '> <span>' + __('Перемешивать варианты ответов') + '</span></label></div></div>' +
+      '<div class="row" style="margin-top:10px;gap:18px"><label class="check"><input type="checkbox" data-edf="shuffle_q"' + (ed.shuffle_q ? ' checked' : '') + '> <span>' + __('Перемешивать порядок вопросов') + '</span></label><label class="check"><input type="checkbox" data-edf="shuffle_o"' + (ed.shuffle_o ? ' checked' : '') + '> <span>' + __('Перемешивать варианты ответов') + '</span></label></div><div class="exfmt"><b>' + __('Формат экзамена') + '</b><label class="check"><input type="radio" name="exfmt" data-edf="fmt" value="online"' + (ed.offline === false ? ' checked' : '') + '> <span>🌐 ' + __('Онлайн') + ' — ' + __('учитель видит ответы вживую') + '</span></label><label class="check"><input type="radio" name="exfmt" data-edf="fmt" value="offline"' + (ed.offline === true ? ' checked' : '') + '> <span>✈ ' + __('Без интернета') + ' — ' + __('ИИ и поиск не работают') + '</span></label></div></div>' +
       '<div id="exed">' + edBody() + '</div>' +
       '<div class="row" style="margin-top:16px;max-width:860px"><button class="btn" data-act="edSave">' + __('Сохранить экзамен') + '</button><a class="btn ghost" href="#/exams">' + __('Отмена') + '</a></div>';
     paint(shell('#/exams', h));
@@ -1258,7 +1325,7 @@
     if (ed.langs.length > 1) h += '<div class="seg exed-tabs">' + ed.langs.map(function (l) { var miss = ed.items.some(function (q) { return q.t && (!String(q.q[l] || '').trim() || (q.t === 'c' && q.o.some(function (o) { return !String(o[l] || '').trim(); }))); }); return '<button type="button" class="' + (l === tab ? 'on' : '') + '" data-act="edTab" data-l="' + l + '">' + esc(LANGN[l]) + (miss ? ' <span class="exed-dot" title="' + __('не всё заполнено') + '">●</span>' : '') + '</button>'; }).join('') + '</div><p class="muted small" style="margin:6px 0 0">' + __('Сейчас вы пишете на языке:') + ' <b>' + esc(LANGN[tab]) + '</b>. ' + __('Число вопросов и вариантов одинаковое для всех языков.') + '</p>';
     h += ed.items.map(function (q, i) { return edQ(q, i, tab); }).join('');
     h += '<div class="exed-add"><span class="muted">' + __('Добавить вопрос') + ' №' + (ed.items.length + 1) + ':</span><button type="button" class="btn ghost" data-act="edAdd" data-t="c">＋ ' + __('Закрытый (с вариантами)') + '</button><button type="button" class="btn ghost" data-act="edAdd" data-t="o">＋ ' + __('Открытый (ответ пишет ученик)') + '</button></div></div>';
-    h += '<div class="card exed-card" style="margin-top:14px"><h3 style="margin:0 0 6px">' + __('3. Ответы и баллы') + '</h3><p class="muted small" style="margin:0 0 10px">' + __('Ответы видят только учитель и администратор. Для открытого вопроса можно написать несколько допустимых ответов через «;». Регистр, пробелы, «ё/е» и запятая/точка не важны.') + '</p>';
+    h += '<div class="card exed-card" style="margin-top:14px"><h3 style="margin:0 0 6px">' + __('3. Ответы и баллы') + '</h3><p class="muted small" style="margin:0 0 10px">' + __('Ответы видят только учитель и администратор. Для открытого вопроса можно написать несколько допустимых ответов через «;». Регистр, пробелы, «ё/е» и запятая/точка не важны.') + '' + ' ' + __('Если ответы ещё не готовы, оставьте поле пустым — добавите после экзамена кнопкой «Изменить ключ».') + '</p>';
     if (!ed.items.length) h += '<p class="muted" style="margin:0">' + __('Сначала добавьте вопросы.') + '</p>';
     else h += '<div class="exed-keys">' + ed.items.map(function (q, i) {
       var ans = !q.t ? '<span class="muted small">' + __('выберите тип вопроса') + '</span>' : q.t === 'c' ? '<select data-edk="' + i + '"><option value="">—</option>' + q.o.map(function (o, j) { var L = LET[j]; return '<option' + (q.key === L ? ' selected' : '') + '>' + L + '</option>'; }).join('') + '</select>' :
@@ -1281,7 +1348,10 @@
   }
   function edRedraw(focusQ) { var b = document.getElementById('exed'); if (b) b.innerHTML = edBody(); edSave(); if (focusQ != null) { var el = document.getElementById('edq' + focusQ); if (el) { el.scrollIntoView({ block: 'center' }); var t = el.querySelector('textarea,input'); if (t) t.focus(); } } }
   function edCheck() {
-    var errs = [], L = ed.langs;
+    var errs = [], L = ed.langs, exd = ed.id && exById(ed.id), ended = !!(exd && exd.status === 'ended');
+    /* после экзамена меняется только ключ: тексты и формат уже не проверяем (бумажный экзамен мог быть без текстов) */
+    if (ended) L = [];
+    if (!ended && ed.offline !== true && ed.offline !== false) errs.push(__('Выберите формат экзамена: онлайн или без интернета.'));
     if (!String(ed.title || '').trim()) errs.push(__('Введите название.'));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ed.exam_date || '')) errs.push(__('Укажите дату.'));
     if (!ed.items.length) errs.push(__('Добавьте хотя бы один вопрос.'));
@@ -1291,10 +1361,10 @@
       if (!q.t) { errs.push(n + __('выберите тип (закрытый или открытый).')); return; }
       L.forEach(function (l) { if (!String(q.q[l] || '').trim()) errs.push(n + __('нет текста') + ' (' + LANGN[l] + ').'); });
       if (q.t === 'c') {
-        if (q.o.length < 2) errs.push(n + __('нужно минимум 2 варианта.'));
+        if (!ended && q.o.length < 2) errs.push(n + __('нужно минимум 2 варианта.'));
         q.o.forEach(function (o, j) { L.forEach(function (l) { if (!String(o[l] || '').trim()) errs.push(n + __('пустой вариант') + ' ' + LET[j] + ' (' + LANGN[l] + ').'); }); });
-        if (!q.key || LET.indexOf(q.key) >= q.o.length) errs.push(n + __('выберите правильный вариант.'));
-      } else if (!String(q.key || '').split(';').some(function (x) { return x.trim(); })) errs.push(n + __('напишите правильный ответ.'));
+        if (q.key && LET.indexOf(q.key) >= q.o.length) errs.push(n + __('выбранного правильного варианта больше нет — выберите заново или оставьте пустым.'));
+      }
       if (!(+q.p > 0)) errs.push(n + __('баллы должны быть больше нуля.'));
     });
     return errs;
@@ -1302,15 +1372,19 @@
   function edSubmit() {
     var errs = edCheck(), m = document.getElementById('msg6');
     if (errs.length) { if (m) { m.innerHTML = '<div class="notice err"><b>' + __('Нельзя сохранить, исправьте:') + '</b><ul style="margin:6px 0 0 18px">' + errs.slice(0, 12).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + (errs.length > 12 ? '<li>… ' + __('и ещё') + ' ' + (errs.length - 12) + '</li>' : '') + '</ul></div>'; window.scrollTo(0, 0); } return; }
+    /* правильные ответы можно не заполнять сейчас: ответы учеников сохранятся, ключ добавляется потом («Изменить ключ»), работы пересчитываются */
+    var noKey = ed.items.filter(function (q) { return q.t === 'c' ? !q.key : !String(q.key || '').split(';').some(function (x) { return x.trim(); }); }).length;
+    if (noKey && !confirm(__('Правильные ответы не указаны у вопросов:') + ' ' + noKey + '.\n' + __('Сохранить так? Ответы учеников сохранятся, а правильные ответы можно добавить после экзамена кнопкой «Изменить ключ» — работы пересчитаются сами.'))) return;
+    var wasEnded = !!(ed.id && exById(ed.id) && exById(ed.id).status === 'ended');
     var L = ed.langs, pick = function (o) { var r = {}; L.forEach(function (l) { r[l] = String(o[l] || '').trim(); }); return r; };
     var qmeta = [], items = [], closed = [], open = [];
     ed.items.forEach(function (q) {
       qmeta.push(q.t === 'c' ? { t: 'c', n: q.o.length, p: +q.p } : { t: 'o', p: +q.p });
       items.push(q.t === 'c' ? { q: pick(q.q), o: q.o.map(pick) } : { q: pick(q.q) });
-      if (q.t === 'c') closed.push(q.key); else open.push(String(q.key).split(';').map(function (x) { return x.trim(); }).filter(Boolean));
+      if (q.t === 'c') closed.push(q.key || ''); else open.push(String(q.key).split(';').map(function (x) { return x.trim(); }).filter(Boolean));
     });
-    API.saveExam({ id: ed.id, v: 2, group_id: ed.group_id, title: ed.title, exam_date: ed.exam_date, exam_time: ed.exam_time, minutes: ed.minutes, langs: L, shuffle_q: ed.shuffle_q, shuffle_o: ed.shuffle_o, qmeta: qmeta, items: items, closed: closed, open: open })
-      .then(function () { try { localStorage.removeItem(edKey(ed.id)); } catch (x) {} ed = null; return refresh(); }).then(function () { go('#/exams'); toast(__('Экзамен сохранён')); })
+    API.saveExam({ id: ed.id, v: 2, group_id: ed.group_id, title: ed.title, exam_date: ed.exam_date, exam_time: ed.exam_time, minutes: ed.minutes, langs: L, shuffle_q: ed.shuffle_q, shuffle_o: ed.shuffle_o, offline: ed.offline, offline_known: ed.offline_known, qmeta: qmeta, items: items, closed: closed, open: open })
+      .then(function (sid) { var xid = ed.id || sid; try { localStorage.removeItem(edKey(ed.id)); } catch (x) {} ed = null; return (wasEnded && xid ? API.regradeExam(xid) : Promise.resolve()).then(refresh); }).then(function () { go('#/exams'); toast(wasEnded ? __('Ключ сохранён, работы пересчитаны') : __('Экзамен сохранён')); })
       .catch(function (er) { if (m) { m.innerHTML = '<div class="notice err">' + esc(API.niceError(er)) + '</div>'; window.scrollTo(0, 0); } });
   }
   /* ввод в конструкторе: состояние меняется без перерисовки, чтобы не терять курсор */
@@ -1318,6 +1392,7 @@
     if (!ed || !t.dataset) return false; var d = t.dataset, q;
     if (d.edf) {
       if (d.edf === 'shuffle_q' || d.edf === 'shuffle_o') ed[d.edf] = t.checked;
+      else if (d.edf === 'fmt') { ed.offline = t.value === 'offline'; ed.offline_known = true; }
       else if (d.edf === 'langs') { ed.langs = t.value.split('+'); if (ed.langs.indexOf(ed.tab) < 0) ed.tab = ed.langs[0]; edRedraw(); return true; }
       else ed[d.edf] = t.value;
       edSave(); return true;
@@ -1363,7 +1438,7 @@
       if (st.absent) h += __('<div class="card"><h3>Вы отмечены как отсутствующий</h3><p class="muted" style="margin:8px 0 0">Для вас этот экзамен не откроется. Если это ошибка, сообщите учителю.</p></div>');
       else if (exDone(id, ME.id)) h += __('<div class="card"><h3>Вы уже сдали экзамен</h3><p class="muted" style="margin:8px 0 0">Результат появится после публикации учителем.</p></div>');
       else if (st.status === 'scheduled') h += __('<div class="card center" style="padding:36px 20px"><span class="label">Ожидание</span><h2>Экзамен ещё не начался</h2><p class="muted" style="max-width:480px;margin:10px auto 0">Учитель начнёт экзамен в назначенное время. Оставайтесь на этой странице: она обновится сама, когда экзамен начнётся. Подготовьтесь: закройте лишние вкладки и программы, подключите зарядку.</p></div>');
-      else if (st.status === 'live') h += __('<div class="card"><h3>Экзамен начался</h3><p class="muted" style="margin:6px 0 12px">Осталось: <b>') + clk(left) + __('</b></p><div class="notice warn" style="margin-bottom:12px"><b>Правила экзамена</b><ul style="margin:8px 0 0 18px"><li>Экзамен идёт в полном экране. Выход из него, переключение вкладки или окна и попытки копировать, вставлять, печатать или открыть инструменты разработчика записываются и сразу видны учителю.</li><li>Первое серьёзное нарушение предупреждение. На втором работа завершается автоматически, решённые ответы засчитываются.</li><li>Кнопка «Назад», обновление страницы и вторая вкладка не работают или записываются. Музыка выключена.</li><li>Таймер ведёт сервер: если выйти, время не остановится.</li></ul></div><label class="check"><input type="checkbox" id="exrules"> <span>Я прочитал(а) правила и готов(а) начать</span></label><div class="row" style="margin-top:14px"><button class="btn" data-act="exEnter" data-id="') + id + __('">Начать экзамен</button></div></div>');
+      else if (st.status === 'live') h += '<div class="card"><h3>' + __('Экзамен начался') + '</h3><p class="muted" style="margin:6px 0 12px">' + __('Осталось:') + ' <b>' + clk(left) + '</b></p><div class="notice warn" style="margin-bottom:12px"><ul style="margin:0 0 0 18px"><li>' + __('Только полный экран. Выход, другое приложение, копирование — нарушения.') + '</li>' + (e.offline ? '<li>' + __('✈ После загрузки вопросов включите авиарежим. В конце включите интернет, чтобы отправить ответы.') + '</li>' : '') + '<li>' + __('1-е и 2-е нарушение — предупреждения, на 3-м экзамен завершится.') + '</li><li>' + __('Таймер ведёт сервер и не останавливается.') + '</li></ul></div><label class="check"><input type="checkbox" id="exrules"> <span>' + __('Понятно, готов(а) начать') + '</span></label><div class="row" style="margin-top:14px"><button class="btn" data-act="exEnter" data-id="' + id + '">' + __('Начать экзамен') + '</button></div></div>';
       else h += __('<div class="card"><h3>Экзамен завершён</h3><p class="muted" style="margin:8px 0 0">Время вышло или учитель закончил экзамен.</p></div>');
       var root = document.getElementById('waitbox'); if (root) root.innerHTML = h; else paint(shell('#/exams', '<div id="waitbox">' + h + '</div>'));
     };
@@ -1454,7 +1529,16 @@
     exRun.endsAt = exEndMs(e);
     var gap = resumed ? Date.now() - (saved.beat || 0) : 0, wasAway = resumed && saved.away; exRun.beat = Date.now(); exSave();
     var go2 = function () {
-      PROCTOR.start({ user: ME.id, exam: id, name: nm(ME), code: String(ME.id).slice(-4).toUpperCase(), strikes: exRun.strikes || 0, limit: EXIT_LIMIT, resumed: resumed,
+      if (e.offline && exNetOk !== id) {
+        PROCTOR.netCheck().then(function (on) {
+          if (!exRun || exRun.id !== id) return;
+          var cont = function () { if (exRun && exRun.id === id) { exNetOk = id; go2(); exNetOk = null; } };
+          if (!on) return cont();
+          PROCTOR.gate({ label: e.title }).then(cont, function () { exRun = null; go('#/exams'); });
+        });
+        return;
+      }
+      PROCTOR.start({ kind: 'exam', offline: !!e.offline, user: ME.id, exam: id, name: nm(ME), code: String(ME.id).slice(-4).toUpperCase(), strikes: exRun.strikes || 0, limit: EXIT_LIMIT, resumed: resumed,
         report: function (kind, detail, strike) { return API.examEvent(id, kind, detail, strike); },
         onStrike: function (n, away) { if (!exRun) return; exRun.strikes = n; exRun.away = !!away; exSave(); var b = document.getElementById('exstr'); if (b) { b.textContent = n + ' / ' + EXIT_LIMIT; b.className = 'chip ' + (n ? 'bad' : 'ok'); } exPing(); },
         onUnload: function () { if (exRun) { exRun.beat = Date.now(); exRun.away = false; exSave(); } },
@@ -1481,9 +1565,18 @@
     var tick = function () { var t = document.getElementById('extl'); if (!t || !exRun) { clearInterval(exTimer); return; } var s = exLeft(); t.textContent = clk(s); t.classList.toggle('low', s <= 300); if (s <= 0) { clearInterval(exTimer); exFinish(id, false, 'time'); } };
     clearInterval(exTimer); exTimer = setInterval(tick, 1000); tick();
   }
+  var exNetOk = null;
   function exFinish(id, left, reason) {
-    var r = exRun; if (!r || r.id !== id || r.sending) return; r.sending = true;
+    var r = exRun; if (!r || r.id !== id || r.sending) return;
     var e = exById(id), c = [], o = [], i;
+    if (e && e.offline && PROCTOR.active() && !r.netOk) {
+      if (r.waitNet) return; r.waitNet = true; clearInterval(exTimer); PROCTOR.allowNet();
+      document.querySelectorAll('[data-exc]').forEach(function (x) { r.c[+x.dataset.exc] = x.value; }); document.querySelectorAll('[data-exo]').forEach(function (x) { r.o[+x.dataset.exo] = x.value; }); exSave();
+      PROCTOR.waitOnline({ title: reason === 'time' ? __('Время вышло') : reason === 'limit' ? __('Работа завершена из-за нарушений') : __('Включите интернет'), text: __('Ответы сохранены на этом устройстве. Выключите авиарежим — работа отправится учителю сама.') })
+        .then(function () { return PROCTOR.flushAll(); }).then(function () { r.netOk = true; exFinish(id, left, reason); });
+      return;
+    }
+    r.sending = true;
     document.querySelectorAll('[data-exc]').forEach(function (x) { r.c[+x.dataset.exc] = x.value; }); document.querySelectorAll('[data-exo]').forEach(function (x) { r.o[+x.dataset.exo] = x.value; });
     for (i = 0; i < e.n_closed; i++) c.push(r.c[i] || ''); for (i = 0; i < e.n_open; i++) o.push(r.o[i] || '');
     clearInterval(exTimer); var strikes = PROCTOR.strikes();
@@ -1508,7 +1601,7 @@
   }
   /* ---------- онлайн-монитор экзамена для учителя и администратора ---------- */
   var mon = { id: null, timer: null, seen: null, data: null, open: {}, all: false };
-  var HIGH = { left_page: 1, away_long: 1, repeated_attempts: 1, second_tab: 1, devtools: 1, fullscreen_exit: 1 };
+  var HIGH = { left_page: 1, away_long: 1, repeated_attempts: 1, second_tab: 1, devtools: 1, fullscreen_exit: 1, net_on: 1 };
   function pageExamLive(id) {
     if (!isStaff()) return go('#/'); var e0 = exById(id); if (!e0 || e0.status === 'draft') return go('#/exams');
     mon.id = id; mon.seen = null; mon.data = null; mon.prevAns = null; clearInterval(mon.timer);
@@ -1543,7 +1636,7 @@
   function monHid(k) { try { var v = JSON.parse(localStorage.getItem('cheminy_mon_hide') || '{}'); return k in v ? !!v[k] : k === 'ans'; } catch (x) { return k === 'ans'; } }
   function monTog(k) { var v = {}; try { v = JSON.parse(localStorage.getItem('cheminy_mon_hide') || '{}'); } catch (x) {} v[k] = !monHid(k); try { localStorage.setItem('cheminy_mon_hide', JSON.stringify(v)); } catch (x) {} }
   function monBtn(k) { return '<button class="btn sm ghost" data-act="monHide" data-k="' + k + '">' + (monHid(k) ? __('Показать') : __('Скрыть')) + '</button>'; }
-  var EVQUIET = { started: 1, fullscreen_on: 1, returned: 1, online: 1, reloaded: 1, submitted: 1, time_up: 1, teacher_end: 1, idle: 1, offline: 1 };
+  var EVQUIET = { started: 1, fullscreen_on: 1, returned: 1, online: 1, reloaded: 1, submitted: 1, time_up: 1, teacher_end: 1, idle: 1, offline: 1, net_off: 1 };
   function evLog(d) {
     var by = {}, order = [], all = mon.all;
     d.events.forEach(function (x) { if (!all && EVQUIET[x.kind]) return; if (!by[x.user_id]) { by[x.user_id] = []; order.push(x.user_id); } by[x.user_id].push(x); });
@@ -1664,21 +1757,32 @@
     D.profiles.filter(function (p) { return p.role === 'student' && p.group_id === jgroup; }).forEach(function (p) { add(p.id, nm(p)); });
     D.journal.forEach(function (j) { if (j.group_id === jgroup || !j.group_id) add(j.user_id, j.name || '—'); });
     order.sort(function (a, b) { return rows[a] < rows[b] ? -1 : 1; });
-    var h = __('<span class="label">Группа ') + esc(gName(jgroup)) + __('</span><h1>Журнал</h1><p class="muted" style="margin:8px 0 14px">Здесь показаны только проценты. Цвет: от 86% зелёный, 66–85,9% жёлтый, 30–65,9% красный, ниже 30% серый.</p>');
+    var h = '<h1>' + __('Журнал') + ' · ' + esc(gName(jgroup)) + '</h1><div class="jlegend">' + [[90, '86–100%'], [75, '66–85,9%'], [50, '30–65,9%'], [10, '< 30%']].map(function (x) { return '<span class="chip pc-' + TS.band(x[0]) + '">' + x[1] + '</span>'; }).join('') + '</div>';
     if (gids.length > 1) h += __('<label class="field" style="max-width:280px"><span>Группа</span><select id="jgsel">') + gids.map(function (g) { return '<option value="' + g + '"' + (g === jgroup ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
     if (!exs.length) h += __('<div class="card flat"><p class="muted" style="margin:0">В этой группе ещё нет экзаменов.</p></div>');
     else h += __('<div class="card"><div class="tblwrap"><table class="tbl jt"><thead><tr><th>Ученик</th>') + exs.map(function (e) { return '<th>' + esc(e.title) + '<div class="muted small">' + new Date(e.exam_date + 'T00:00:00').toLocaleDateString(I18N.loc, { day: 'numeric', month: 'short' }) + '</div></th>'; }).join('') + '</tr></thead><tbody>' +
       order.map(function (id) {
-        return '<tr' + (id === ME.id ? ' class="me"' : '') + '><td>' + esc(rows[id]) + (id === ME.id ? __(' <span class="muted small">(вы)</span>') : '') + '</td>' + exs.map(function (e) {
+        return '<tr><td>' + esc(rows[id]) + '</td>' + exs.map(function (e) {
           var j = D.journal.filter(function (x) { return x.exam_id === e.id && x.user_id === id; })[0], at = exAtt(e.id, id), kids = ME.role === 'parent' ? D.links.filter(function (l) { return l.status === 'approved'; }).map(function (l) { return l.student_id; }) : [], mine = id === ME.id || kids.indexOf(id) >= 0;
           var pct = at ? at.score / at.total * 100 : (j ? j.pct : null), cell = (j && j.absent) ? __('<span class="chip bad">Отсутствовал</span> ') + pcChip(0) : pct == null ? (exDone(e.id, id) ? __('<span class="muted small">сдан</span>') : '<span class="muted">—</span>') : pcChip(pct);
-          if ((staff || mine) && at) cell += ' <a class="small" href="#/exam/' + e.id + '/review/' + id + __('">Открыть</a>');
+          if ((staff || mine) && at) cell += ' <a class="btn sm ghost jbtn" href="#/exam/' + e.id + '/review/' + id + '">' + (mine && !staff ? '👁 ' + __('Мои ответы') : __('Открыть')) + '</a>';
           return '<td>' + cell + '</td>';
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
     paint(shell('#/journal', h));
   }
 
+  /* чат на всю высоту экрана, как в Telegram: список сообщений растягивается до низа, поле ввода — внизу */
+  var fitFn = null;
+  function fitChat(id) {
+    var fix = function () {
+      var l = document.getElementById(id); if (!l) { window.removeEventListener('resize', fitFn); fitFn = null; return; }
+      var card = l.closest('.card') || l.parentNode, below = card.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom;
+      var h = window.innerHeight - l.getBoundingClientRect().top - window.scrollY * 0 - below - 14;
+      l.style.maxHeight = 'none'; l.style.height = Math.max(240, h) + 'px';
+    };
+    if (fitFn) window.removeEventListener('resize', fitFn); fitFn = fix; window.addEventListener('resize', fix); fix();
+  }
   /* ---------- группа: участники и чат ---------- */
   var grp = { gid: null, tab: 'members', members: [], chat: { messages: [], mutes: [] }, timer: null, prefill: '' };
   function isOnline(p) { return p.last_seen && Date.now() - new Date(p.last_seen).getTime() < 5 * 60000; }
@@ -1695,26 +1799,29 @@
   }
   function msgHtml(m) {
     var staff = isStaff(), own = m.user_id === ME.id, isT = m.author_role !== 'student', muted = grp.chat.mutes.indexOf(m.user_id) >= 0;
-    return '<div class="msg' + (own ? ' own' : '') + (m.reported && staff ? ' rep' : '') + '">' + AVATARS.img({ avatar: m.avatar, role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (isT ? ' <span class="chip brand">' + (m.author_role === 'admin' ? __('администратор') : __('учитель')) + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString(I18N.loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span>' + (m.reported && staff ? __(' <span class="chip bad">жалоба</span>') : '') + '</div><div class="mt">' + esc(m.text) + '</div>' +
-      '<div class="ma">' + (!own ? '<button class="lnk" data-act="msgReport" data-id="' + m.id + __('">Пожаловаться</button>') : '') + (own || staff ? '<button class="lnk" data-act="msgDel" data-id="' + m.id + __('">Удалить</button>') : '') + (staff && !own && !isT ? '<button class="lnk" data-act="msgMute" data-u="' + m.user_id + '" data-on="' + (muted ? 0 : 1) + '">' + (muted ? __('Разрешить писать') : __('Отключить от чата')) + '</button>' : '') + '</div></div></div>';
+    var when = new Date(m.created_at).toLocaleString(I18N.loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    var acts = (!own ? '<button class="lnk" data-act="msgReport" data-id="' + m.id + '">' + __('Пожаловаться') + '</button>' : '') + (own || staff ? '<button class="lnk" data-act="msgDel" data-id="' + m.id + '">' + __('Удалить') + '</button>' : '') + (staff && !own && !isT ? '<button class="lnk" data-act="msgMute" data-u="' + m.user_id + '" data-on="' + (muted ? 0 : 1) + '">' + (muted ? __('Разрешить писать') : __('Отключить от чата')) + '</button>' : '');
+    return '<div class="msg' + (own ? ' own' : '') + (m.reported && staff ? ' rep' : '') + '">' + (own ? '' : AVATARS.img({ avatar: m.avatar, role: m.author_role }, 32)) + '<div class="mb2">' +
+      (own ? '' : '<div class="mh"><b>' + esc(m.author) + '</b>' + (isT ? ' <span class="chip brand">' + (m.author_role === 'admin' ? __('администратор') : __('учитель')) + '</span>' : '') + (m.reported && staff ? ' <span class="chip bad">' + __('жалоба') + '</span>' : '') + '</div>') +
+      '<div class="mt">' + esc(m.text) + '</div><div class="mf"><span class="ma">' + acts + '</span><span class="mtime">' + when + '</span></div></div></div>';
   }
   function chatListHtml() { return grp.chat.messages.length ? grp.chat.messages.map(msgHtml).join('') : __('<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>'); }
   function drawGroup() {
     var ids = groupIds(), teachers = grp.members.filter(function (p) { return p.role === 'teacher'; }), studs = grp.members.filter(function (p) { return p.role === 'student'; });
-    var h = __('<span class="label">Ваш класс</span><h1>Группа ') + esc(gName(grp.gid)) + '</h1>';
+    var h = '<h1>' + __('Группа') + ' ' + esc(gName(grp.gid)) + '</h1>';
     if (ids.length > 1) h += __('<label class="field" style="max-width:280px;margin-top:10px"><span>Группа</span><select id="grpsel">') + ids.map(function (g) { return '<option value="' + g + '"' + (g === grp.gid ? ' selected' : '') + '>' + esc(gName(g)) + '</option>'; }).join('') + '</select></label>';
     h += '<div class="tabs" style="margin:14px 0"><button class="btn sm' + (grp.tab === 'members' ? '' : ' ghost') + __('" data-act="grpTab" data-t="members">Участники</button><button class="btn sm') + (grp.tab === 'chat' ? '' : ' ghost') + __('" data-act="grpTab" data-t="chat">Общий чат</button><a class="btn sm ghost" href="#/journal">Журнал</a></div>');
     if (grp.tab === 'members') {
-      h += '<div class="card"><h3>' + (teachers.length > 1 ? __('Учителя') : __('Учитель')) + '</h3>' + (teachers.length ? teachers.map(function (t) { return '<div class="listrow">' + AVATARS.img({ avatar: t.avatar, role: 'teacher' }, 40) + '<div class="nm"><b>' + esc(t.name) + '</b></div><div class="acts">' + onChip(t) + (ME.role === 'student' ? '<button class="btn sm" data-act="dmTeacher" data-u="' + t.id + __('">Написать учителю</button><button class="btn sm ghost" data-act="writeTeacher">Общий чат</button>') : ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + t.id + __('">Написать учителю</button>') : '') + '</div></div>'; }).join('') : __('<p class="muted" style="margin:6px 0 0">Учитель пока не назначен.</p>')) + '</div>' +
-        __('<div class="card" style="margin-top:14px"><h3>Ученики (') + studs.length + ')</h3>' + studs.map(function (p) { return '<div class="listrow">' + AVATARS.img({ avatar: p.avatar, role: 'student' }, 40) + '<div class="nm"><b>' + esc(p.name) + (p.id === ME.id ? __(' <span class="muted small">(вы)</span>') : '') + '</b></div><div class="acts">' + onChip(p) + (isStaff() && ME.role === 'teacher' || ME.role === 'admin' ? (p.id !== ME.id ? '<button class="btn sm ghost" data-act="dmStudent" data-u="' + p.id + __('">Написать ученику</button>') : '') : '') + '</div></div>'; }).join('') + '</div>';
+      h += '<div class="card grpm"><h3>' + (teachers.length > 1 ? __('Учителя') : __('Учитель')) + '</h3>' + (teachers.length ? teachers.map(function (t) { return '<div class="listrow">' + AVATARS.img({ avatar: t.avatar, role: 'teacher' }, 40) + '<div class="nm"><b>' + esc(t.name) + '</b></div><div class="acts">' + onChip(t) + (ME.role === 'student' ? '<button class="btn sm" data-act="dmTeacher" data-u="' + t.id + '">' + __('Написать') + '</button>' : ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + t.id + __('">Написать учителю</button>') : '') + '</div></div>'; }).join('') : __('<p class="muted" style="margin:6px 0 0">Учитель пока не назначен.</p>')) + '</div>' +
+        __('<div class="card grpm" style="margin-top:14px"><h3>Ученики (') + studs.length + ')</h3>' + studs.map(function (p) { return '<div class="listrow">' + AVATARS.img({ avatar: p.avatar, role: 'student' }, 40) + '<div class="nm">' + (isStaff() ? '<a href="#/view/student/' + p.id + '"><b>' + esc(p.name) + '</b></a>' + (p.last_seen && !isOnline(p) ? '<div class="muted small">' + __('был(а)') + ' ' + dmy(p.last_seen).slice(0, 5) + ', ' + hm(p.last_seen) + '</div>' : '') : '<b>' + esc(p.name) + (p.id === ME.id ? __(' <span class="muted small">(вы)</span>') : '') + '</b>') + '</div><div class="acts">' + (isStaff() && !isOnline(p) ? '' : onChip(p)) + (isStaff() && ME.role === 'teacher' || ME.role === 'admin' ? (p.id !== ME.id ? '<button class="btn sm ghost" data-act="dmStudent" data-u="' + p.id + '">' + __('Написать') + '</button>' : '') : '') + '</div></div>'; }).join('') + '</div>';
     } else if (!rulesOk()) {
       h += __('<div class="card"><h3>Правила чата</h3><ul class="plain" style="margin:10px 0"><li>Пишите вежливо и по делу, оскорбления недопустимы.</li><li>Нельзя делиться ответами во время теста или экзамена.</li><li>Файлы и ссылки отправлять нельзя.</li><li>Учитель и администратор видят весь чат, могут удалять сообщения и отключать от чата. На неподходящее сообщение можно пожаловаться.</li></ul><label class="check"><input type="checkbox" id="chatok"> <span>Я прочитал(а) правила и согласен(на) их соблюдать</span></label><div class="row" style="margin-top:12px"><button class="btn" id="chatgo" data-act="chatRules" disabled>Войти в чат</button></div></div>');
     } else {
       var muted = grp.chat.mutes.indexOf(ME.id) >= 0;
-      h += '<div class="card"><div id="chatlist" class="chatlist">' + chatListHtml() + '</div><div id="msg7" style="margin-top:10px"></div>' + (muted ? __('<div class="notice warn">Вам временно нельзя писать в чат.</div>') : __('<form data-form="chatsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="chatin" required maxlength="500" autocomplete="off" placeholder="Без ссылок и файлов" value="') + esc(grp.prefill) + __('"></label><button class="btn" type="submit">Отправить</button></form>')) + '</div>';
+      h += '<div class="card chatcard"><div id="chatlist" class="chatlist">' + chatListHtml() + '</div><div id="msg7" style="margin-top:10px"></div>' + (muted ? __('<div class="notice warn">Вам временно нельзя писать в чат.</div>') : '<form data-form="chatsend" class="composer"><input name="text" id="chatin" required maxlength="500" autocomplete="off" placeholder="' + __('Без ссылок и файлов') + '" aria-label="' + __('Сообщение') + '" value="' + esc(grp.prefill) + '">' + '<button class="btn sendbtn" type="submit" title="' + __('Отправить') + '" aria-label="' + __('Отправить') + '"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6l-.01 6.53L15 12 3.39 13.87z"/></svg></button></form>') + '</div>';
     }
     paint(shell('#/group', h)); if (document.getElementById('chatin')) grp.prefill = '';
-    var l = document.getElementById('chatlist'); if (l) l.scrollTop = l.scrollHeight;
+    var l = document.getElementById('chatlist'); if (l) { fitChat('chatlist'); l.scrollTop = l.scrollHeight; }
     clearInterval(grp.timer);
     if (grp.tab === 'chat' && rulesOk()) grp.timer = setInterval(function () {
       if (location.hash !== '#/group' || grp.tab !== 'chat') { clearInterval(grp.timer); return; }
@@ -1752,23 +1859,24 @@
   }
   function dmMsgHtml(m) {
     var own = m.sender_id === ME.id, t = m.author_role !== 'student' && m.author_role !== 'parent';
-    return '<div class="msg' + (own ? ' own' : '') + '">' + AVATARS.img({ role: m.author_role }, 32) + '<div class="mb2"><div class="mh"><b>' + esc(m.author) + '</b>' + (t ? ' <span class="chip brand">' + (m.author_role === 'admin' ? __('администратор') : __('учитель')) + '</span>' : '') + ' <span class="muted small">' + new Date(m.created_at).toLocaleString(I18N.loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div><div class="mt">' + esc(m.text) + '</div></div></div>';
+    var when = new Date(m.created_at).toLocaleString(I18N.loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return '<div class="msg' + (own ? ' own' : '') + '">' + (own ? '' : AVATARS.img({ role: m.author_role }, 32)) + '<div class="mb2">' + (own ? '' : '<div class="mh"><b>' + esc(m.author) + '</b>' + (t ? ' <span class="chip brand">' + (m.author_role === 'admin' ? __('администратор') : __('учитель')) + '</span>' : '') + '</div>') + '<div class="mt">' + esc(m.text) + '</div><div class="mf"><span class="mtime">' + when + '</span></div></div></div>';
   }
   function drawMessages() {
-    var h = __('<span class="label">Личные сообщения</span><h1>Сообщения</h1>'), cur = dm.cur;
+    var h = '<h1>' + __('Сообщения') + '</h1>', cur = dm.cur;
     if (cur) dmMarkSeen(cur);
-    h += __('<div class="dmwrap"><div class="card dmlist"><h3 style="margin-bottom:8px">Переписки</h3>') + (dm.threads.length ? dm.threads.map(function (t) {
+    h += '<div class="dmwrap' + (cur ? ' hascur' : '') + '"><div class="card dmlist"><h3 style="margin-bottom:8px">' + __('Переписки') + '</h3>' + (dm.threads.length ? dm.threads.map(function (t) {
       return '<a class="dmrow' + (cur && cur.id === t.id ? ' on' : '') + '" href="#/messages/' + t.id + '"><b>' + esc(dmTitle(t)) + (dmIsUnread(t) && !(cur && cur.id === t.id) ? __(' <span class="cnt">новое</span>') : '') + '</b><span class="muted small">' + esc((t.last_text || __('Пока нет сообщений')).slice(0, 60)) + '</span></a>';
     }).join('') : '<p class="muted small" style="margin:0">' + __('Переписок пока нет. Напишите учителю из раздела «Группа» или администратору из «Профиля» (раздел «Связь с администратором»).') + '</p>') + '</div>';
     if (cur) {
       var canWrite = true;
-      h += '<div class="card dmconv"><h3>' + esc(dmTitle(cur)) + '</h3>' + (ME.role === 'admin' && cur.user_id !== ME.id && cur.peer_id && cur.peer_id !== ME.id ? __('<div class="notice info" style="margin:8px 0">Вы видите эту переписку как администратор.</div>') : '') +
+      h += '<div class="card dmconv"><h3 class="dmhead"><a class="dmback" href="#/messages" aria-label="' + __('Переписки') + '">‹</a>' + esc(dmTitle(cur)) + '</h3>' + (ME.role === 'admin' && cur.user_id !== ME.id && cur.peer_id && cur.peer_id !== ME.id ? __('<div class="notice info" style="margin:8px 0">Вы видите эту переписку как администратор.</div>') : '') +
         '<div id="dmlist" class="chatlist" style="margin-top:10px">' + (dm.msgs.length ? dm.msgs.map(dmMsgHtml).join('') : __('<p class="muted" style="margin:0">Сообщений пока нет. Напишите первым.</p>')) + '</div><div id="msg8" style="margin-top:10px"></div>' +
-        (canWrite ? __('<form data-form="dmsend" class="row" style="margin-top:12px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:220px"><span>Сообщение</span><input name="text" id="dmin" required maxlength="1000" autocomplete="off" placeholder="Без ссылок и файлов"></label><button class="btn" type="submit">Отправить</button></form>') : '') + '</div>';
-    } else h += __('<div class="card dmconv"><p class="muted" style="margin:0">Выберите переписку слева.</p></div>');
+        (canWrite ? '<form data-form="dmsend" class="composer"><input name="text" id="dmin" required maxlength="1000" autocomplete="off" placeholder="' + __('Без ссылок и файлов') + '" aria-label="' + __('Сообщение') + '">' + '<button class="btn sendbtn" type="submit" title="' + __('Отправить') + '" aria-label="' + __('Отправить') + '"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6l-.01 6.53L15 12 3.39 13.87z"/></svg></button></form>' : '') + '</div>';
+    } else h += '<div class="card dmconv dmempty"><p class="muted" style="margin:0">' + __('Выберите переписку.') + '</p></div>';
     h += '</div>';
     paint(shell('#/messages', h));
-    var l = document.getElementById('dmlist'); if (l) l.scrollTop = l.scrollHeight;
+    var l = document.getElementById('dmlist'); if (l) { fitChat('dmlist'); l.scrollTop = l.scrollHeight; }
     clearInterval(dm.timer);
     if (cur) { dm.sig = ''; dm.timer = setInterval(function () {
       if (!/^#\/messages\//.test(location.hash) || !dm.cur) { clearInterval(dm.timer); return; }
@@ -1840,6 +1948,8 @@
   function pageAdminSettings() {
     var h = __('<span class="label">Панель администратора</span><h1>Настройки тестов</h1><div class="card" style="margin-top:18px;max-width:560px"><h3>Время на тест</h3><p class="muted small" style="margin:6px 0 14px">Сколько минут даётся на один тест. Новое время действует для тестов, которые начнутся после сохранения. Менять его может только администратор.</p>') +
       __('<div class="row" style="align-items:end"><label class="field" style="margin:0"><span>Минут</span><input id="mins" type="number" min="5" max="240" value="') + testMinutes() + __('" style="width:120px"></label><button class="btn" data-act="saveMinutes">Сохранить</button></div></div>') +
+      '<div class="card" style="max-width:560px"><h3>' + __('Строгий режим тестов') + '</h3><p class="muted small" style="margin:6px 0 14px">' + __('Тесты учеников всегда идут в полном экране с записью нарушений. На 3-м нарушении тест завершается.') + '</p>' +
+      '<p style="margin:0">✈ <b>' + __('Все тесты — только без интернета.') + '</b> ' + __('Перед началом ученик включает авиарежим, в конце — снова интернет, чтобы сохранить результат.') + '</p></div>' +
       __('<div class="card" style="max-width:560px"><h3>Состав теста</h3><p class="muted small" style="margin:6px 0 0">35 вопросов: 10 лёгких (по 1 баллу), 10 средних (по 2), 10 сложных (по 3) и 5 открытых (31-й 3 балла, 32-й 3, 33-й 4, 34-й 5, 35-й 5). Всего 80 баллов.</p></div>');
     paint(shell('#/admin/settings', h));
   }
@@ -1867,7 +1977,33 @@
   }
 
   /* доступ к материалам по почте: темы 6+ раздела A, разделы B, C, E */
-  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Раздел D (пока без тем)')], ['E', __('Академическая химия')]]; }
+  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Раздел D (пока без тем)')], ['E', __('Педагогическая химия')]]; }
+  /* временно закрыть разделы сразу для групп (на время обновления материалов); результаты не удаляются */
+  function lockCard() {
+    if (!D.bill) return '';
+    var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
+    var act = (D.bill.locks || []).map(function (l) { return '<div class="listrow"><div class="nm"><b>' + (l.group_id ? esc(grpName(l.group_id)) : __('Все группы')) + '</b> · ' + (l.secs || []).map(function (k) { return esc(nmOf[k] || k); }).join(', ') +
+      '<div class="muted small">' + (l.until ? __('закрыто по') + ' ' + dmy(String(l.until).slice(0, 10) + 'T12:00:00') : __('до ручного открытия')) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-act="lockLift" data-id="' + l.id + '">' + __('Открыть') + '</button></div>'; }).join('');
+    return '<div class="card" style="max-width:720px"><h3>🔒 ' + __('Закрыть разделы на время') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('Закрывает выбранные разделы сразу у всех учеников выбранных групп. Прогресс, тесты и оценки не удаляются — после открытия всё на месте.') + '</p>' +
+      (act ? '<div style="margin-bottom:12px">' + act + (D.bill.locks.length > 1 ? '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="lockLift" data-id="">' + __('Открыть всё') + '</button></div>' : '') + '</div>' : '') +
+      '<div class="billsecs"><label class="check"><input type="checkbox" name="lkall" checked> <span><b>' + __('Все группы') + '</b></span></label>' + D.groups.map(function (g) { return '<label class="check"><input type="checkbox" name="lkg" value="' + g.id + '"> <span>' + esc(g.name) + '</span></label>'; }).join('') + '</div>' +
+      '<div class="billsecs" style="margin-top:8px">' + ['A', 'B', 'C', 'D', 'E'].map(function (k) { return '<label class="check"><input type="checkbox" name="lks" value="' + k + '"> <span>' + esc(nmOf[k] || k) + '</span></label>'; }).join('') + '</div>' +
+      '<div class="row billform"><label class="field"><span>' + __('По (необязательно)') + '</span><input id="lkd" type="date"></label><label class="field grow"><span>' + __('Причина') + '</span><input id="lkn" maxlength="200" placeholder="' + esc(__('например: обновление материалов')) + '"></label><button class="btn" data-act="lockSet">' + __('Закрыть') + '</button></div></div>';
+  }
+  /* открыт по оплате: появляется сам после оплаты разделов и исчезает, когда период кончается */
+  function paidAccessCard() {
+    if (!D.bill) return '';
+    var rows = studentsOnly().map(function (p) { var a = accFor(p.id), on = (a.subs || []).filter(function (x) { return tms(x.until) > Date.now(); }); return { p: p, on: on }; }).filter(function (r) { return r.on.length; });
+    return '<div class="card" style="max-width:720px"><h3>' + __('Открыт по оплате') + ' (' + rows.length + ')</h3><p class="muted small" style="margin:4px 0 8px">' + __('Появляется сам после оплаты разделов и закрывается в конце оплаченного периода.') + '</p>' +
+      (rows.length ? byGroup(rows.map(function (r) { return { gid: r.p.group_id, html: '<div class="listrow"><div class="nm"><a href="#/view/student/' + r.p.id + '"><b>' + esc(nm(r.p)) + '</b></a></div><div class="chips">' + r.on.map(function (x) { return '<span class="chip ok">' + x.sec + ' · ' + __('до') + ' ' + lastDay(x.until) + '</span>'; }).join('') + '</div></div>' }; })) : '<p class="muted small" style="margin:0">' + __('Пока никого.') + '</p>') + '</div>';
+  }
+  /* длинные списки — по группам, каждая группа сворачивается */
+  function byGroup(items, openIf) {
+    var gs = {}, order = [];
+    items.forEach(function (it) { var k = it.gid || 'none'; if (!gs[k]) { gs[k] = []; order.push(k); } gs[k].push(it); });
+    order.sort(function (a, b) { return a === 'none' ? 1 : b === 'none' ? -1 : grpName(a).localeCompare(grpName(b)); });
+    return order.map(function (k) { var list = gs[k], open = openIf && list.some(openIf); return '<details class="fold"' + (open ? ' open' : '') + '><summary><b>' + (k === 'none' ? __('Без группы') : esc(grpName(k))) + '</b><span class="muted small">' + list.length + '</span></summary>' + list.map(function (x) { return x.html; }).join('') + '</details>'; }).join('');
+  }
   function pageAdminAccess() {
     var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
       '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 14px">' +
@@ -1877,7 +2013,7 @@
       '<div class="checks">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label' + (only ? ' class="muted"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '> ' + x[0] + ' · ' + x[1] + (only ? ' — ' + __('пока только для администратора') : '') + '</label>'; }).join('') + '</div>' +
       '<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn">' + __('Открыть доступ') + '</button><button type="button" class="btn ghost" data-act="accessRevokeForm">' + __('Убрать доступ') + '</button></div>' +
       '<p class="muted small" style="margin:8px 0 0">' + __('«Убрать доступ» убирает отмеченные разделы у этой почты. Убрать один раздел можно и в списке ниже — крестиком на нём.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
-      '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>';
+      lockCard() + '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>' + paidAccessCard();
     paint(shell('#/admin/access', h));
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
     Promise.all([API.accessList(), API.deviceList().catch(function () { return []; })]).then(function (res) {
@@ -1886,7 +2022,9 @@
       var pend = function (p) { var x = dev[String(p.email).toLowerCase()]; return p.role === 'student' && x && x.pending_at ? 1 : 0; };
       rows = rows.slice().sort(function (a, b) { return pend(b) - pend(a); });
       var np = rows.filter(pend).length;
-      el.innerHTML = (np ? '<div class="notice warn" style="margin:8px 0 4px">🔔 ' + __('Запросов на новое устройство:') + ' ' + np + '</div>' : '') + (rows.length ? rows.map(function (p) {
+      var gOf = function (p) { var x = D.profiles.filter(function (q) { return String(q.email || '').toLowerCase() === String(p.email || '').toLowerCase(); })[0]; return x ? (x.role === 'student' ? x.group_id : 'staff') : null; };
+      el.innerHTML = (np ? '<div class="notice warn" style="margin:8px 0 4px">🔔 ' + __('Запросов на новое устройство:') + ' ' + np + '</div>' : '') + (rows.length ? byGroup(rows.map(function (p) { return { gid: gOf(p), pend: pend(p), html: accRow(p) }; }), function (x) { return x.pend; }) : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>');
+      function accRow(p) {
         var d = p.role === 'student' ? dev[String(p.email).toLowerCase()] : null;
         var devTxt = p.role !== 'student' ? '' : '<div class="muted small" style="margin-top:6px">📱 ' + (d ? __('Устройство:') + ' ' + esc(d.label || '?') + ' · ' + __('привязано') + ' ' + C.fmtDate(d.bound_at) : __('устройство ещё не привязано (привяжется при следующем входе)')) + '</div>';
         if (d && d.pending_at) devTxt += '<div class="notice warn small" style="margin-top:8px">🔔 ' + __('Просит вход с нового устройства:') + ' <b>' + esc(d.pending_label || '?') + '</b> · ' + C.fmtDate(d.pending_at) +
@@ -1895,7 +2033,7 @@
         return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + ' <button type="button" class="chipx" data-act="accessRevokeSec" data-email="' + esc(p.email) + '" data-sec="' + esc(s) + '" aria-label="' + esc(__('Убрать раздел') + ' ' + s) + '" title="' + esc(__('Убрать этот раздел')) + '">×</button></span>'; }).join('') + '</div>' + devTxt + '</div>' +
           '<div class="acts">' + (d ? '<button class="btn sm ghost" data-act="deviceReset" data-email="' + esc(p.email) + '">' + __('Сбросить устройство') + '</button>' : '') +
           '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать весь доступ') + '</button></div></div>';
-      }).join('') : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>');
+      }
     }).catch(function (e) { var el = document.getElementById('acclist'); if (el) el.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
   }
   function activityCard(sid) {
@@ -1918,7 +2056,7 @@
       { k: 'B', name: __('Органическая химия'), list: cl(window.ORG, 300) },
       { k: 'C', name: __('Неорганическая химия'), list: cl(window.INORG, 200) },
       { k: 'D', name: __('скоро'), list: [] },
-      { k: 'E', name: __('Академическая химия'), list: (window.ACAD ? ACAD.items() : []).map(function (a) { return { tid: 400 + a.n, label: (a.track ? ACAD.tracks[a.track].code + ' · ' + a.k : a.n) + '. ' + a.title }; }) }
+      { k: 'E', name: __('Педагогическая химия'), list: (window.ACAD ? ACAD.items() : []).map(function (a) { return { tid: 400 + a.n, label: (a.track ? ACAD.tracks[a.track].code + ' · ' + a.k : a.n) + '. ' + a.title }; }) }
     ];
     var tot = { o: 0, r: 0, t: 0 };
     reads.forEach(function (r) { if (!isHT(r.topic_id)) { tot.o++; if (r.read_at) tot.r++; } });
@@ -1954,14 +2092,329 @@
     return '<div class="card"><h3>' + __('Данные ученика') + '</h3>' +
       '<div class="listrow"><span class="muted">' + __('Телефон') + '</span><b>' + phone + (tel ? ' <a class="btn sm ghost" href="tel:' + esc(tel) + '">' + __('Позвонить') + '</a>' : '') + '</b></div>' +
       '<div class="listrow"><span class="muted">' + __('Почта (логин)') + '</span><b>' + esc(s.email) + '</b></div>' +
-      '<div class="listrow"><span class="muted">' + __('Пароль') + '</span><span><button class="btn sm" data-act="staffPass" data-id="' + s.id + '">' + __('Задать новый пароль') + '</button></span></div>' +
+      (canBill() ? '<div class="listrow"><span class="muted">' + __('Группа') + '</span><span class="stgrp"><select id="stgrp" aria-label="' + esc(__('Группа')) + '"><option value="">' + __('Без группы') + '</option>' + D.groups.map(function (g) { return '<option value="' + g.id + '"' + (g.id === s.group_id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select><button class="btn sm" data-act="stGroup" data-id="' + s.id + '">' + __('Сохранить') + '</button></span></div>' : '') +
+      (ps === 'manual' && canBill() ? '<div class="listrow"><span class="muted">' + __('Телефон') + '</span><span class="row" style="gap:8px"><button class="btn sm" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button><button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="0">' + __('Отклонить') + '</button></span></div>' : '') +
+      (isMgr() ? '</div>' : '<div class="listrow"><span class="muted">' + __('Пароль') + '</span><span><button class="btn sm" data-act="staffPass" data-id="' + s.id + '">' + __('Задать новый пароль') + '</button></span></div>' +
       '<p class="muted small" style="margin:8px 0 0">' + __('Старый пароль увидеть нельзя ни вам, ни нам: сайт хранит его только в зашифрованном виде. Если ученик забыл пароль — задайте новый и передайте ему; потом он сможет сменить его в профиле.') + '</p>' +
-      '<div id="passres"></div></div>';
+      '<div id="passres"></div></div>');
   }
+  /* ---------- оплаты: доступ ученика, страница «Оплаты», карточка ученика, подробная активность ---------- */
+  function SECN(k) { return { A: __('Общая химия'), B: __('Органическая химия'), C: __('Неорганическая химия'), D: __('Раздел D'), E: __('Педагогическая химия') }[k] || k; }
+  var BILL_SECS = ['A', 'B', 'C', 'E'], waitTimer2 = null, bf = { q: '', g: '', st: '' };
+  function sumF(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + __('сум'); }
+  function dmy(x) { var d = new Date(x); return isNaN(d) ? '—' : ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); }
+  function hm(x) { var d = new Date(x); return isNaN(d) ? '' : ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function daysLeft(x) { return Math.ceil((tms(x) - Date.now()) / 864e5); }
+  function monthKey(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function monthName(k) { var p = String(k).slice(0, 7).split('-'); return [__('Январь'), __('Февраль'), __('Март'), __('Апрель'), __('Май'), __('Июнь'), __('Июль'), __('Август'), __('Сентябрь'), __('Октябрь'), __('Ноябрь'), __('Декабрь')][(+p[1] || 1) - 1] + ' ' + p[0]; }
+  function grpName(id) { if (id === 'staff') return __('Сотрудники'); var g = D.groups.filter(function (x) { return x.id === id; })[0]; return g ? g.name : '—'; }
+  function minF(sec) { var m = Math.round((+sec || 0) / 60); return m < 60 ? m + ' ' + __('мин') : Math.floor(m / 60) + ' ' + __('ч') + ' ' + (m % 60) + ' ' + __('мин'); }
+  /* период оплаты: 30 дней с даты начала (по Ташкенту); разделы покупаются внутри периода и закрываются вместе с ним */
+  function startTs(day) { return tms(String(day).slice(0, 10) + 'T00:00:00+05:00'); }
+  function lastDay(end) { return dmy(new Date(tms(end) - 1000)); }
+  function todayT() { return new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); }
+  var METH = function () { return { cash: __('Наличные'), card: __('Карта'), transfer: __('Перевод'), uzum: 'Uzum Bank', other: __('Другое') }; };
+  var TU_METH = ['cash', 'card'];
+  function ordersOf(sid, st) { return ((D.bill && D.bill.orders) || []).filter(function (o) { return (!sid || o.user_id === sid) && (!st || o.status === st); }); }
+  function orderRow(o, withName) {
+    var adm = ME.role === 'admin', s = pById(o.user_id), cr = pById(o.created_by);
+    return '<div class="listrow orderrow"><div class="nm">' + (withName ? '<a href="#/view/student/' + o.user_id + '"><b>' + esc(nm(s)) + '</b></a> · ' : '') + '<b>' + o.secs.map(SECN).map(esc).join(', ') + '</b> — ' + sumF(o.total) +
+      '<div class="muted small">' + o.days + ' ' + __('дн.') + ' × ' + o.secs.length + ' · ' + __('оформил(а)') + ' ' + esc(cr ? nm(cr) : '—') + ', ' + dmy(o.created_at) + ' ' + hm(o.created_at) + '</div></div><div class="acts">' +
+      '<span class="chip warn">' + __('ждёт оплаты') + '</span>' +
+      ((adm || o.created_by === ME.id) ? '<button class="btn sm ghost" data-act="orderCancel" data-id="' + o.id + '">' + __('Отменить') + '</button>' : '') + '</div></div>';
+  }
+  function tuOf(sid) { return ((D.bill && D.bill.tuition) || []).filter(function (t) { return t.user_id === sid && !t.deleted_at; }); }
+  function periodFor(sid) {
+    var now = Date.now(), td = todayT();
+    return tuOf(sid).filter(function (t) { return tms(t.ends_at) > now; }).sort(function (a, b) { var x = a.starts_on <= td, y = b.starts_on <= td; return x !== y ? (x ? -1 : 1) : (a.starts_on < b.starts_on ? -1 : 1); })[0] || null;
+  }
+  function lastTu(sid) { return tuOf(sid).sort(function (a, b) { return tms(b.ends_at) - tms(a.ends_at); })[0] || null; }
+  function quote(t) {
+    var price = (D.bill && D.bill.price) || 60000, st = Math.max(Date.now(), startTs(t.starts_on)), days = Math.max(1, Math.min(30, Math.ceil((tms(t.ends_at) - st) / 864e5)));
+    return { days: days, per: Math.round(price * days / 30), day: Math.round(price / 30) };
+  }
+  /* доступ ученика по данным страницы «Оплаты» (для администратора и менеджера) */
+  function accFor(sid) {
+    var B = D.bill || {}, s = pById(sid) || {}, subs = {};
+    (B.subs || []).forEach(function (x) {
+      if (x.user_id !== sid || x.canceled_at) return;
+      var c = subs[x.sec] || (subs[x.sec] = { sec: x.sec, starts_at: x.starts_at, until: x.ends_at });
+      if (tms(x.ends_at) > tms(c.until)) c.until = x.ends_at; if (tms(x.starts_at) < tms(c.starts_at)) c.starts_at = x.starts_at;
+    });
+    var t = (B.trials || []).filter(function (x) { return x.group_id && x.group_id === s.group_id; })[0];
+    return { subs: Object.keys(subs).sort().map(function (k) { return subs[k]; }), trial: t ? { until: t.until, secs: t.secs } : null };
+  }
+  function trialOn(a, k) { return !!(a && a.trial && (a.trial.secs || []).indexOf(k) >= 0 && dayStr() <= String(a.trial.until).slice(0, 10)); }
+  /* состояние раздела: постоянно / открыт по … / пробный / закрыт */
+  function secState(a, perm, k) {
+    var x = (a.subs || []).filter(function (y) { return y.sec === k; })[0];
+    if ((perm || []).indexOf(k) >= 0) return { on: true, txt: __('открыт постоянно') };
+    if (x && tms(x.until) > Date.now()) return { on: true, txt: __('открыт по') + ' ' + lastDay(x.until), until: x.until };
+    if (trialOn(a, k)) return { on: true, txt: __('пробный доступ по') + ' ' + dmy(String(a.trial.until).slice(0, 10) + 'T12:00:00') };
+    if (x) return { on: false, txt: __('закрыт с') + ' ' + dmy(x.until) };
+    return { on: false, txt: __('закрыт') };
+  }
+  function secLetters(a, perm) { return BILL_SECS.filter(function (k) { return secState(a, perm, k).on; }).join(', '); }
+  /* ученик: оплата и доступ (главная и профиль) */
+  function accCard() {
+    var a = ME.acc; if (!a) return '';
+    var p = a.period, rows = '', tu = (D.tuition || []).slice(0, 6), any = false;
+    BILL_SECS.forEach(function (k) { var st = secState(a, ME.chem_access, k); if (st.on || st.until) any = true; rows += '<div class="listrow"><span>' + esc(SECN(k)) + '</span><b>' + (st.on ? '<span class="chip ok">' + st.txt + '</span>' : '<span class="chip">' + st.txt + '</span>') + '</b></div>'; });
+    if (!p && !tu.length && !any) return '';
+    var h = '<div class="card" style="margin-bottom:18px"><h3>' + __('Оплата и доступ') + '</h3>';
+    if (p) {
+      var left = Math.ceil((tms(p.ends_at) - Date.now()) / 864e5);
+      h += '<div class="payperiod"><b>' + __('Оплачено') + ' ' + dmy(p.paid_on + 'T12:00:00') + ' · ' + sumF(p.amount) + '</b><span>' + __('Период') + ': ' + dmy(p.starts_on + 'T12:00:00') + ' – ' + lastDay(p.ends_at) + '</span>' +
+        (left > 0 ? '<span class="chip ' + (left <= 5 ? 'warn' : 'ok') + '">' + __('осталось') + ' ' + left + ' ' + __('дн.') + '</span>' : '<span class="chip bad">' + __('период закончился') + '</span>') + '</div>';
+    }
+    h += '<h4 style="margin:14px 0 4px">' + __('Разделы') + '</h4>' + rows;
+    if (tu.length) h += '<h4 style="margin:14px 0 4px">' + __('Мои оплаты') + '</h4>' + tu.map(function (t) { return '<div class="listrow"><span>' + dmy(t.paid_on + 'T12:00:00') + ' · ' + __('период') + ' ' + dmy(t.starts_on + 'T12:00:00') + ' – ' + lastDay(t.ends_at) + '</span><b>' + sumF(t.amount) + '</b></div>'; }).join('');
+    return h + '</div>';
+  }
+  function accSum() {
+    var p = ME.acc && ME.acc.period; if (!p) return __('нет оплат');
+    var left = Math.ceil((tms(p.ends_at) - Date.now()) / 864e5);
+    return left > 0 ? __('до') + ' ' + lastDay(p.ends_at) + ' · ' + __('осталось') + ' ' + left + ' ' + __('дн.') : __('период закончился');
+  }
+  function accNotice() {
+    var a = ME && ME.role === 'student' && ME.acc, p = a && a.period; if (!p) return '';
+    var left = Math.ceil((tms(p.ends_at) - Date.now()) / 864e5);
+    if (left <= 0 && left > -14) return '<div class="notice err" style="margin:0 0 14px">🔒 ' + __('Период оплаты закончился') + ' ' + lastDay(p.ends_at) + ', ' + __('доступ к разделам закрыт.') + ' ' + __('Чтобы продлить, обратитесь к менеджеру.') + '</div>';
+    if (left > 0 && left <= 5) return '<div class="notice warn" style="margin:0 0 14px">⏰ ' + __('Осталось') + ' ' + left + ' ' + __('дн.') + ': ' + __('доступ по') + ' ' + lastDay(p.ends_at) + '. ' + __('Чтобы продлить, обратитесь к менеджеру.') + '</div>';
+    return '';
+  }
+  function pageAwaitApproval() {
+    var h = '<section class="hero"><span class="label">' + __('Добро пожаловать') + '</span><h1>✅ ' + __('Регистрация успешно завершена') + '</h1><p>' + __('Подтвердите номер телефона и дождитесь одобрения администратора.') + '</p></section>' + stepper(ME) +
+      '<div style="margin-top:22px">' + generalHtml('s', GENERAL.title, GENERAL.intro) + '</div>';
+    paint(shell('#/', h));
+    clearInterval(waitTimer2);
+    waitTimer2 = setInterval(function () { if (!ME || ME.role !== 'student' || isApproved() || !/^#?\/?$/.test(location.hash || '')) { clearInterval(waitTimer2); return; } softRefresh(); }, 20000);
+  }
+  /* одобрение новых учеников: администратор и менеджер */
+  function approvalCard() {
+    if (!canBill()) return '';
+    var w = studentsOnly().filter(function (p) { return !isApproved(p); }).sort(function (a, b) { return String(b.created_at) < String(a.created_at) ? -1 : 1; });
+    if (!w.length) return '';
+    var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
+    return '<div class="card hl" style="margin:18px 0"><h3>' + __('Ждут одобрения') + ' (' + w.length + ')</h3>' + w.map(function (s) {
+      var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
+      return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + ' · ' + __('регистрация') + ' ' + dmy(s.created_at) + '</div><div style="margin-top:6px">' + chip + '</div></div><div class="acts">' +
+        (ps === 'manual' ? '<button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button>' : '') +
+        (D.groups.length ? '<select aria-label="' + __('Группа') + '">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '">' + __('Одобрить и в группу') + '</button>' : '') +
+        '<button class="btn sm ghost" data-act="approveSt" data-id="' + s.id + '">' + (D.groups.length ? __('Одобрить без группы') : __('Одобрить')) + '</button></div></div>';
+    }).join('') + '</div>';
+  }
+  function billRows() {
+    var q = bf.q.trim().toLowerCase();
+    var rows = studentsOnly().filter(function (p) {
+      if (q) return (nm(p) + ' ' + p.email + ' ' + (p.phone || '')).toLowerCase().indexOf(q) >= 0;
+      return bf.g === 'none' ? !p.group_id : p.group_id === bf.g;
+    }).sort(function (a, b) { return nm(a).localeCompare(nm(b)); });
+    if (!rows.length) return '<tr><td colspan="6" class="muted">' + __('Никого не найдено.') + '</td></tr>';
+    return rows.map(function (p) {
+      var tel = (p.phone || '').replace(/[^\d+]/g, ''), t = periodFor(p.id) || lastTu(p.id), left = t ? Math.ceil((tms(t.ends_at) - Date.now()) / 864e5) : null, ag = C.ago(p.last_seen), sl = secLetters(accFor(p.id), p.chem_access);
+      return '<tr class="rowlink" data-href="#/view/student/' + p.id + '"><td data-l=""><a href="#/view/student/' + p.id + '"><b>' + esc(nm(p)) + '</b></a>' + (isApproved(p) ? '' : ' <span class="chip warn">' + __('ждёт одобрения') + '</span>') + '<div class="muted small">' + (tel ? '<a href="tel:' + esc(tel) + '">' + esc(phoneFmt(p.phone)) + '</a>' : esc(p.email)) + '</div></td>' +
+        '<td data-l="' + esc(__('Оплачено')) + '"><span class="cellin">' + (t ? '<span>' + dmy(t.paid_on + 'T12:00:00') + '</span><span class="muted">' + sumF(t.amount) + '</span>' : '<span class="chip">' + __('нет оплат') + '</span>') + '</span></td>' +
+        '<td data-l="' + esc(__('Доступ до')) + '"><span class="cellin">' + (t ? '<span>' + lastDay(t.ends_at) + '</span>' + (left > 0 ? '<span class="chip ' + (left <= 5 ? 'warn' : 'ok') + '">' + left + ' ' + __('дн.') + '</span>' : '<span class="chip bad">' + __('закончился') + '</span>') : '—') + '</span></td>' +
+        '<td data-l="' + esc(__('Разделы')) + '">' + (sl || '—') + '</td>' +
+        '<td data-l="' + esc(__('Заходил')) + '" class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td>' +
+        '<td><a class="btn sm ghost" href="#/view/student/' + p.id + '">' + __('Открыть') + ' →</a></td></tr>';
+    }).join('');
+  }
+  function pageBilling() {
+    var B = D.bill, adm = ME.role === 'admin';
+    var h = '<span class="label">' + (adm ? __('Панель администратора') : __('Панель менеджера')) + '</span><h1>' + __('Группы и оплаты') + '</h1>';
+    if (!B) { paint(shell('#/admin/billing', h + '<div class="notice warn" style="margin-top:14px">' + __('На сервере нужно один раз запустить файл supabase/billing.sql (SQL Editor в Supabase).') + '</div>')); return; }
+    if (!B.tg) h += '<div class="notice info billtg" style="margin-top:14px"><span>🔔 ' + __('Подключите Telegram, чтобы получать напоминания об оплатах.') + '</span><button class="btn sm" data-act="tgLink">' + __('Подключить') + '</button></div>';
+    h += approvalCard();
+    var pend = ordersOf(null, 'pending');
+    if (pend.length) h += '<div class="card" style="margin-top:16px"><h3>' + __('Ждут оплаты') + ' (' + pend.length + ')</h3>' + pend.map(function (o) { return orderRow(o, true); }).join('') + '</div>';
+    var st = studentsOnly(), cnt = function (g) { return st.filter(function (p) { return g === 'none' ? !p.group_id : p.group_id === g; }).length; };
+    if (!bf.g || (bf.g !== 'none' && !D.groups.some(function (g) { return g.id === bf.g; }))) bf.g = D.groups.length ? D.groups[0].id : 'none';
+    h += '<div class="grpchips">' + D.groups.map(function (g) { return '<button type="button" class="grpchip' + (bf.g === g.id ? ' on' : '') + '" data-act="billGroup" data-g="' + g.id + '"><b>' + esc(g.name) + '</b><span>' + cnt(g.id) + '</span></button>'; }).join('') +
+      '<button type="button" class="grpchip' + (bf.g === 'none' ? ' on' : '') + '" data-act="billGroup" data-g="none"><b>' + __('Без группы') + '</b><span>' + cnt('none') + '</span></button></div>';
+    h += '<div class="card" style="margin-top:14px"><div class="toolbar"><input id="bq" type="search" placeholder="' + esc(__('Поиск по всем: имя, почта, телефон')) + '" value="' + esc(bf.q) + '"></div>' +
+      '<div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Ученик') + '</th><th>' + __('Оплачено') + '</th><th>' + __('Доступ до') + '</th><th>' + __('Разделы') + '</th><th>' + __('Заходил') + '</th><th></th></tr></thead><tbody id="btb">' + billRows() + '</tbody></table></div></div>';
+    if (adm) {
+      var trials = (B.trials || []).map(function (t) { return '<div class="listrow"><span><b>' + esc(grpName(t.group_id)) + '</b> · ' + (t.secs || []).join(', ') + '</span><span>' + __('бесплатно по') + ' ' + dmy(String(t.until).slice(0, 10) + 'T12:00:00') + ' <button class="btn sm ghost" data-act="trialDel" data-g="' + t.group_id + '">' + __('Убрать') + '</button></span></div>'; }).join('');
+      var mgrs = D.profiles.filter(function (p) { return p.role === 'manager'; }).map(function (p) { return '<div class="listrow"><span><b>' + esc(nm(p)) + '</b> <span class="muted small">' + esc(p.email) + '</span></span><button class="btn sm ghost" data-act="mgrSet" data-email="' + esc(p.email) + '" data-on="0">' + __('Снять') + '</button></div>'; }).join('');
+      h += '<div class="grid2" style="margin-top:18px">' +
+        '<div class="card"><h3>' + __('Пробный доступ групп') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('Все ученики группы бесплатно получают выбранные разделы до указанной даты.') + '</p>' + trials +
+        '<div class="row" style="margin-top:10px;align-items:end"><label class="field" style="margin:0"><span>' + __('Группа') + '</span><select id="trg">' + D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="field" style="margin:0"><span>' + __('По') + '</span><input id="trd" type="date" value="2026-12-31"></label></div>' +
+        '<div class="billsecs" style="margin-top:8px">' + BILL_SECS.map(function (k) { return '<label class="check"><input type="checkbox" name="trs" value="' + k + '" checked> <span>' + k + '</span></label>'; }).join('') + '</div>' +
+        '<div class="row" style="margin-top:10px"><button class="btn sm" data-act="trialSet">' + __('Сохранить пробный доступ') + '</button></div></div>' +
+        '<div class="card"><h3>' + __('Цена и менеджеры') + '</h3><div class="row" style="align-items:end"><label class="field" style="margin:0"><span>' + __('Цена раздела на 30 дней, сум') + '</span><input id="bprice" type="number" min="0" step="1000" value="' + (B.price || 60000) + '"></label><button class="btn sm" data-act="billPrice">' + __('Сохранить') + '</button></div>' +
+        '<h4 style="margin:18px 0 6px">' + __('Менеджеры') + '</h4>' + (mgrs || '<p class="muted small" style="margin:0">' + __('Пока нет.') + '</p>') +
+        '<div class="row" style="margin-top:10px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:200px"><span>' + __('Почта зарегистрированного человека') + '</span><input id="mgre" type="email" placeholder="manager@example.com"></label><button class="btn sm" data-act="mgrSet" data-on="1">' + __('Сделать менеджером') + '</button></div></div></div>';
+    }
+    paint(shell('#/admin/billing', h));
+    var bq = document.getElementById('bq'); if (bq) bq.addEventListener('input', function () { bf.q = bq.value; var b = document.getElementById('btb'); if (b) b.innerHTML = billRows(); });
+  }
+  /* страница ученика: оплата, разделы, «Открыть доступ», история */
+  function tuForm(t, sid) {
+    var M = METH(), def = t ? t.starts_on : (function () { var p = periodFor(sid); return p ? new Date(tms(p.ends_at) + 5 * 3600e3).toISOString().slice(0, 10) : todayT(); })();
+    return '<div class="row billform"><label class="field"><span>' + __('Дата начала') + '</span><input name="tst" type="date" value="' + esc(def) + '"></label><label class="field"><span>' + __('Сумма, сум') + '</span><input name="tamt" type="number" min="0" step="1000" value="' + (t ? t.amount : 600000) + '"></label>' +
+      '<label class="field"><span>' + __('Способ') + '</span><select name="tmeth">' + TU_METH.map(function (k) { return '<option value="' + k + '"' + (t && t.method === k ? ' selected' : '') + '>' + M[k] + '</option>'; }).join('') + '</select></label><label class="field grow"><span>' + __('Комментарий') + '</span><input name="tnote" maxlength="300" value="' + esc(t ? t.note || '' : '') + '"></label>' +
+      '<button class="btn" data-act="' + (t ? 'tuSave' : 'tuitionAdd') + '" data-id="' + (t ? t.id : sid) + '">' + (t ? __('Сохранить') : __('Отметить оплату')) + '</button></div>' +
+      '<p class="muted small" style="margin:6px 0 0">' + __('Период — 30 дней с даты начала. 0 — учится бесплатно.') + '</p>';
+  }
+  function billingCard(s) {
+    var B = D.bill; if (!canBill()) return '';
+    if (!B) return '<div class="notice warn" style="margin-top:16px">' + __('На сервере нужно один раз запустить файл supabase/billing.sql (SQL Editor в Supabase).') + '</div>';
+    var adm = ME.role === 'admin', M = METH(), p = periodFor(s.id), a = accFor(s.id), who = function (id) { var x = pById(id); return x ? nm(x) : '—'; };
+    var h = '<div class="card" id="bill" style="margin-top:16px"><h3>' + __('Оплата и доступ') + '</h3>';
+    if (p) {
+      var left = Math.ceil((tms(p.ends_at) - Date.now()) / 864e5);
+      h += '<div class="payperiod"><b>' + __('Оплачено') + ' ' + dmy(p.paid_on + 'T12:00:00') + ' · ' + sumF(p.amount) + '</b><span>' + __('Период') + ': ' + dmy(p.starts_on + 'T12:00:00') + ' – ' + lastDay(p.ends_at) + ' <span class="chip ' + (left <= 5 ? 'warn' : 'ok') + '">' + __('осталось') + ' ' + left + ' ' + __('дн.') + '</span></span>' +
+        '<span class="muted small">' + (M[p.method] || '') + ' · ' + __('отметил(а)') + ' ' + esc(who(p.created_by)) + ', ' + dmy(p.created_at) + ' ' + hm(p.created_at) + '</span>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="tuEdit" data-id="' + p.id + '">' + __('Исправить') + '</button><button class="btn sm ghost" data-act="tuNew">' + __('Отметить следующую оплату') + '</button></div></div>' +
+        '<div id="tuedit-' + p.id + '" class="tubox" hidden>' + tuForm(p, s.id) + '</div><div id="tunew" class="tubox" hidden>' + tuForm(null, s.id) + '</div>';
+    } else {
+      var lt = lastTu(s.id);
+      h += '<div class="notice warn" style="margin:8px 0">' + (lt ? __('Период оплаты закончился') + ' ' + lastDay(lt.ends_at) + '. ' : '') + __('Отметьте оплату обучения — с неё начнётся период доступа (30 дней).') + '</div><div class="tubox">' + tuForm(null, s.id) + '</div>';
+    }
+    h += '<h4 style="margin:18px 0 6px">' + __('Разделы') + '</h4>' + BILL_SECS.map(function (k) { var st = secState(a, s.chem_access, k); return '<div class="listrow"><span>' + k + ' · ' + esc(SECN(k)) + '</span><b><span class="chip' + (st.on ? ' ok' : '') + '">' + st.txt + '</span></b></div>'; }).join('');
+    if (p) {
+      var qt = quote(p), closed = BILL_SECS.filter(function (k) { var x = (a.subs || []).filter(function (y) { return y.sec === k; })[0]; return !(x && tms(x.until) >= tms(p.ends_at)) && (s.chem_access || []).indexOf(k) < 0; });
+      h += closed.length ? '<div class="row" style="margin-top:12px"><button class="btn" data-act="buyOpen">' + __('Открыть доступ') + '</button></div>' +
+        '<div id="buybox" class="buybox" hidden data-per="' + qt.per + '"><p class="muted small" style="margin:0 0 8px">' + __('До конца периода') + ' (' + lastDay(p.ends_at) + ') ' + __('осталось') + ' ' + qt.days + ' ' + __('дн.') + ' · ' + sumF(qt.day) + ' ' + __('в день') + '</p>' +
+        closed.map(function (k) { return '<label class="check buyrow"><input type="checkbox" name="bsec" value="' + k + '"> <span>' + esc(SECN(k)) + '</span><b>' + sumF(qt.per) + '</b></label>'; }).join('') +
+        '<div class="buytotal">' + __('Итого') + ': <b id="buysum">' + sumF(0) + '</b></div>' +
+        (B.pay ? '<button class="btn block" data-act="orderCreate" data-id="' + s.id + '">💳 ' + __('Оплатить картой') + '</button>' : '<button class="btn block" disabled>💳 ' + __('Оплатить картой') + ' · ' + __('скоро') + '</button>') + '</div>' : '<p class="muted small" style="margin:10px 0 0">' + __('Все разделы уже открыты до конца периода.') + '</p>';
+    }
+    var dv = ((B.deliveries) || []).filter(function (d) { return d.about === s.id || (!d.about && d.user_id === s.id); }).sort(function (u, v) { return v.id - u.id; }).slice(0, 12);
+    var dvRead = dv.filter(function (d) { return d.acked_at; }).length, dvBad = dv.filter(function (d) { return !d.acked_at && d.error; }).length;
+    if (dv.length) h += '<details class="fold"><summary><b>' + __('Напоминания в Telegram') + '</b><span class="muted small">' + dv.length + ' · ✅ ' + dvRead + (dvBad ? ' · ⚠️ ' + dvBad : '') + '</span></summary>' + dv.map(function (d) {
+      var to = pById(d.user_id), role = to ? (to.id === s.id ? __('ученик') : to.role === 'parent' ? __('родитель') : to.role === 'manager' ? __('менеджер') : __('администратор')) : '';
+      var stt = d.acked_at ? '<span class="chip ok">✅ ' + __('прочитал(а)') + ' ' + dmy(d.acked_at) + ' ' + hm(d.acked_at) + '</span>' : d.error ? '<span class="chip bad">⚠️ ' + (d.error === 'no_telegram' ? __('бот не запущен') : __('не доставлено')) + '</span>' : d.sent_at ? '<span class="chip warn">📨 ' + __('доставлено, не прочитано') + '</span>' : '<span class="chip">' + __('в очереди') + '</span>';
+      return '<div class="listrow dlvrow"><div class="nm"><b>' + esc(to ? nm(to) : '—') + '</b> <span class="muted small">· ' + role + ' · ' + dmy(d.created_at) + ' ' + hm(d.created_at) + '</span><div class="muted small">' + esc(String(d.text).slice(0, 140)) + '</div></div><div class="acts">' + stt + '</div></div>';
+    }).join('') + '</details>';
+    var po = ordersOf(s.id, 'pending');
+    if (po.length) h += '<h4 style="margin:18px 0 6px">' + __('Ждут оплаты') + '</h4>' + po.map(function (o) { return orderRow(o, false); }).join('');
+    var hist = tuOf(s.id).map(function (t) { return { at: t.created_at, kind: 't', x: t }; }).concat(((B.subs || []).filter(function (x) { return x.user_id === s.id; })).map(function (x) { return { at: x.created_at, kind: 's', x: x }; })).sort(function (u, v) { return tms(v.at) - tms(u.at); });
+    if (hist.length) h += '<details class="fold"><summary><b>' + __('История оплат') + '</b><span class="muted small">' + hist.length + '</span></summary><div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Дата и время') + '</th><th>' + __('Что') + '</th><th>' + __('Сумма') + '</th><th>' + __('Период') + '</th><th>' + __('Отметил') + '</th><th></th></tr></thead><tbody>' + hist.slice(0, 40).map(function (e) {
+      var x = e.x, isT = e.kind === 't';
+      return '<tr' + (x.canceled_at ? ' class="muted"' : '') + '><td data-l="">' + dmy(x.created_at) + ' ' + hm(x.created_at) + '</td><td data-l="' + esc(__('Что')) + '">' + (isT ? __('Оплата обучения') : __('Раздел') + ' ' + x.sec + ' · ' + esc(SECN(x.sec))) + (x.canceled_at ? ' <span class="chip bad">' + __('отменено') + '</span>' : '') + (x.note ? '<div class="muted small">' + esc(x.note) + '</div>' : '') + '</td>' +
+        '<td data-l="' + esc(__('Сумма')) + '">' + sumF(x.amount) + '<div class="muted small">' + (M[x.method] || '') + '</div></td>' +
+        '<td data-l="' + esc(__('Период')) + '">' + (isT ? dmy(x.starts_on + 'T12:00:00') : dmy(x.starts_at)) + ' – ' + lastDay(x.ends_at) + '</td>' +
+        '<td data-l="' + esc(__('Отметил')) + '">' + esc(who(x.created_by)) + (x.updated_at ? '<div class="muted small">' + __('исправил(а)') + ' ' + esc(who(x.updated_by)) + ' ' + dmy(x.updated_at) + ' ' + hm(x.updated_at) + '</div>' : '') + '</td>' +
+        '<td>' + (isT ? '<button class="btn sm ghost" data-act="tuEdit" data-id="' + x.id + '">' + __('Исправить') + '</button>' + (adm ? '<button class="btn sm ghost" data-act="tuitionDel" data-id="' + x.id + '">' + __('Удалить') + '</button>' : '') : (adm && !x.canceled_at ? '<button class="btn sm ghost" data-act="subCancel" data-id="' + x.id + '">' + __('Отменить') + '</button>' : '')) + '</td></tr>' +
+        (isT && (!p || p.id !== x.id) ? '<tr id="tuedit-' + x.id + '" class="tubox" hidden><td colspan="6">' + tuForm(x, s.id) + '</td></tr>' : '');
+    }).join('') + '</tbody></table></div></details>';
+    return h + '</div>';
+  }
+  /* заметки об ученике: пишут администратор и менеджер, ученик не видит */
+  function notesCard(s) {
+    if (!canBill() || !D.bill) return '';
+    var ns = (D.bill.notes || []).filter(function (n) { return n.user_id === s.id; }).sort(function (a, b) { return tms(b.created_at) - tms(a.created_at); });
+    return '<details class="card fold big" style="margin-top:16px"><summary><b>' + __('Заметки') + '</b><span class="muted small">' + (ns.length ? ns.length + ' · ' + esc(String(ns[0].text).slice(0, 40)) + (ns[0].text.length > 40 ? '…' : '') : __('нет')) + '</span></summary><p class="muted small" style="margin:4px 0 10px">' + __('Видят только администратор и менеджер.') + '</p>' +
+      '<label class="field" style="margin:0"><textarea id="ntext" rows="2" maxlength="2000" placeholder="' + esc(__('Например: родители платят 5-го числа, звонить маме')) + '"></textarea></label>' +
+      '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="noteAdd" data-id="' + s.id + '">' + __('Добавить заметку') + '</button></div>' +
+      ns.map(function (n) { var a = pById(n.author_id); return '<div class="note"><p>' + esc(n.text).replace(/\n/g, '<br>') + '</p><div class="muted small">' + esc(a ? nm(a) : '—') + ' · ' + dmy(n.created_at) + ' ' + hm(n.created_at) + ((n.author_id === ME.id || ME.role === 'admin') ? ' · <a href="#" data-act="noteDel" data-id="' + n.id + '">' + __('Удалить') + '</a>' : '') + '</div></div>'; }).join('') + '</details>';
+  }
+  /* подробная активность: входы, время на страницах, по дням (ученик это не видит) */
+  function pageLabel(p) {
+    var m, T_ = window.TOPICS || [];
+    if ((m = /^#\/topic\/(\d+)(\/test|\/run)?/.exec(p))) { var t = topicOf ? topicOf(+m[1]) : null; return (m[2] ? __('Тест') + ' · ' : '') + __('Тема') + ' ' + m[1] + (t ? '. ' + t.title : ''); }
+    if ((m = /^#\/e\/(a|t)\/(\d+)/.exec(p)) && window.ACAD) { var it = ACAD.items().filter(function (x) { return x.n === +m[2]; })[0]; return 'E · ' + (it ? it.title : m[2]); }
+    if ((m = /^#\/(c|b)\/t\/(\d+)/.exec(p))) return m[1].toUpperCase() + ' · ' + __('тема') + ' ' + m[2];
+    if ((m = /^#\/exam\//.exec(p))) return __('Экзамен');
+    var names = { '#/': __('Главная'), '#/sections': __('Разделы'), '#/topics': __('Темы'), '#/tests': __('Тесты'), '#/formulas': __('Формулы'), '#/e': 'E · ' + __('Педагогическая химия'), '#/c': 'C · ' + __('Неорганическая химия'), '#/b': 'B · ' + __('Органическая химия'), '#/profile': __('Профиль'), '#/group': __('Группа'), '#/messages': __('Сообщения'), '#/calendar': __('Календарь'), '#/info': __('Информация'), '#/journal': __('Журнал'), '#/exams': __('Экзамены'), '#/sec/A': 'A · ' + __('Общая химия'), '#/sec/B': 'B · ' + __('Органическая химия'), '#/sec/C': 'C · ' + __('Неорганическая химия'), '#/sec/D': 'D', '#/sec/E': 'E · ' + __('Педагогическая химия') };
+    if (!names[p] && /^#\/messages\//.test(p)) return __('Сообщения');
+    return names[p] || p;
+  }
+  /* хронология по дням: вход, что открывал, тесты и экзамены, выход */
+  function actTimeline(sid, ss, evs) {
+    var it = [], lim = Date.now() - 7 * 864e5, add = function (t, ic, txt, cls) { if (t && tms(t) > lim) it.push({ t: tms(t), ic: ic, txt: txt, cls: cls || '' }); };
+    ss.forEach(function (x) {
+      add(x.started_at, '🟢', __('Вход') + (x.device ? ' · ' + esc(x.device) : ''), 'in');
+      if (x.ended_at) add(x.ended_at, '⚪', __('Выход'), 'out');
+      else if (Date.now() - tms(x.last_at) > 5 * 60000) add(x.last_at, '⚪', __('Ушёл с сайта (последнее действие)'), 'out');
+    });
+    evs.forEach(function (e) { add(e.at, '📄', esc(pageLabel(e.page))); });
+    D.results.filter(function (x) { return x.user_id === sid; }).forEach(function (x) { add(x.created_at, '✏️', '<b>' + esc(pageLabel('#/topic/' + x.topic_id + '/test')) + '</b> — ' + pcChip(pct(x.score, x.total)), 'res'); });
+    D.reads.filter(function (x) { return x.user_id === sid && x.read_at; }).forEach(function (x) { add(x.read_at, '✅', __('Прочитал(а)') + ': ' + esc(pageLabel('#/topic/' + x.topic_id))); });
+    (D.examAttempts || []).filter(function (x) { return x.user_id === sid; }).forEach(function (x) { var e = exById(x.exam_id); add(x.finished_at, '📝', '<b>' + __('Экзамен') + (e ? ': ' + esc(e.title) : '') + '</b>' + (x.total ? ' — ' + pcChip(x.score / x.total * 100) : ''), 'res'); });
+    if (!it.length) return '';
+    it.sort(function (a, b) { return a.t - b.t; });
+    var by = {}, order = [];
+    it.forEach(function (x) { var k = dmy(x.t); if (!by[k]) { by[k] = []; order.push(k); } by[k].push(x); });
+    order.reverse();
+    return '<h4 style="margin:12px 0 6px">' + __('Хронология (7 дней)') + '</h4><div class="tline">' + order.map(function (k, i) {
+      return '<details' + (i === 0 ? ' open' : '') + '><summary><b>' + k + '</b> <span class="muted small">' + by[k].length + '</span></summary>' + by[k].map(function (x) { return '<div class="tl ' + x.cls + '"><time>' + hm(x.t) + '</time><span class="ic">' + x.ic + '</span><span>' + x.txt + '</span></div>'; }).join('') + '</details>';
+    }).join('') + '</div>';
+  }
+  function actDetailCard() { return '<details class="card fold big" style="margin-top:16px"><summary><b>' + __('Входы и время на сайте') + '</b><span class="muted small" id="actsum">' + __('Загрузка…') + '</span></summary><div id="actdet"></div></details>'; }
+  function actDetailLoad(sid) {
+    API.actGet(sid).then(function (r) {
+      var el = document.getElementById('actdet'); if (!el) return; r = r || {};
+      var days = r.days || [], mx = days.reduce(function (a, d) { return Math.max(a, d.seconds); }, 1), ss = r.sessions || [], pg = r.pages || [], evs = r.events || [];
+      var h = '', sm = document.getElementById('actsum');
+      var live = ss[0] && !ss[0].ended_at && Date.now() - tms(ss[0].last_at) < 5 * 60000;
+      if (sm && live) sm.textContent = '🟢 ' + __('сейчас на сайте') + (evs[0] ? ': ' + pageLabel(evs[0].page) : '');
+      else if (sm) sm.textContent = ss.length ? __('последний вход') + ' ' + dmy(ss[0].started_at) + ' ' + hm(ss[0].started_at) + ' · ' + __('за 14 дней') + ' ' + minF(days.reduce(function (a, d) { return a + d.seconds; }, 0)) : __('нет данных');
+      if (!ss.length && !pg.length) { el.innerHTML = h + '<p class="muted small" style="margin:6px 0 0">' + __('Пока нет данных. Время начнёт записываться, когда ученик зайдёт на сайт.') + '</p>'; return; }
+      h += actTimeline(sid, ss, evs);
+      if (days.length) h += '<h4 style="margin:12px 0 6px">' + __('По дням (14 дней)') + '</h4><div class="actdays">' + days.map(function (d) { return '<div title="' + esc(dmy(d.day + 'T12:00:00') + ': ' + minF(d.seconds)) + '"><i style="height:' + Math.max(4, Math.round(60 * d.seconds / mx)) + 'px"></i><span>' + String(d.day).slice(8, 10) + '</span></div>'; }).join('') + '</div>';
+      if (ss.length) h += '<h4 style="margin:16px 0 6px">' + __('Входы') + '</h4><div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Вход') + '</th><th>' + __('Выход') + '</th><th>' + __('На сайте') + '</th><th>' + __('Активно') + '</th><th>' + __('Устройство') + '</th></tr></thead><tbody>' + ss.slice(0, 15).map(function (x) {
+        var end = x.ended_at || x.last_at;
+        return '<tr><td data-l="">' + dmy(x.started_at) + ' ' + hm(x.started_at) + '</td><td data-l="' + esc(__('Выход')) + '">' + hm(end) + (x.ended_at ? '' : ' <span class="muted small">(' + __('последнее действие') + ')</span>') + '</td><td data-l="' + esc(__('На сайте')) + '">' + minF((tms(end) - tms(x.started_at)) / 1000) + '</td><td data-l="' + esc(__('Активно')) + '">' + minF(x.active_sec) + '</td><td data-l="' + esc(__('Устройство')) + '">' + esc(x.device || '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+      if (pg.length) h += '<h4 style="margin:16px 0 6px">' + __('Что открывал (30 дней)') + '</h4><div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Страница') + '</th><th>' + __('Время') + '</th><th>' + __('Последний раз') + '</th></tr></thead><tbody>' + pg.slice(0, 25).map(function (x) {
+        return '<tr><td data-l="">' + esc(pageLabel(x.page)) + '</td><td data-l="' + esc(__('Время')) + '">' + minF(x.seconds) + '</td><td data-l="' + esc(__('Последний раз')) + '">' + dmy(x.last_at) + ' ' + hm(x.last_at) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+      el.innerHTML = h;
+    }).catch(function (e) { var el = document.getElementById('actdet'); if (el) el.innerHTML = '<p class="muted small" style="margin:6px 0 0">' + esc(API.niceError(e)) + '</p>'; var sm = document.getElementById('actsum'); if (sm) sm.textContent = ''; });
+  }
+  /* запись активности ученика: каждые 15 секунд, пока вкладка открыта и было действие за последние 2 минуты */
+  var ACT = { sess: null, uid: null, buf: {}, input: Date.now(), starting: false };
+  function actPage() {
+    var h = (location.hash || '#/').split('?')[0], p = h.split('/').slice(0, 4).join('/'), m, sec = '', tid = null;
+    if ((m = /^#\/topic\/(\d+)(\/(test|run))?/.exec(h))) { tid = +m[1]; sec = tid <= 63 ? 'A' : ''; p = '#/topic/' + tid + (m[2] ? '/test' : ''); }
+    else if ((m = /^#\/(c|b)(\/|$)/.exec(h))) sec = m[1].toUpperCase();
+    else if (/^#\/e(\/|$)/.test(h)) sec = 'E';
+    else if (/^#\/exam\//.test(h)) p = '#/exam/' + h.split('/')[2];
+    return { page: p.slice(0, 80) || '#/', sec: sec, tid: tid };
+  }
+  function actStart() {
+    if (!actOn() || ACT.uid === ME.id || ACT.starting) return;
+    ACT.starting = true; ACT.uid = ME.id;
+    API.actSession((window.DEVICE && DEVICE.label ? DEVICE.label() : navigator.platform || '').slice(0, 60)).then(function (id) { ACT.sess = id; ACT.starting = false; ACT.last = null; actNav(); }, function () { ACT.starting = false; });
+  }
+  function actNav() { actStart(); if (!actOn() || !ACT.sess) return; var p = actPage().page; if (p === ACT.last) return; ACT.last = p; API.actEvent(ACT.sess, p); }
+  function actOn() { return !!ME && ME.role === 'student' && isApproved() && !ME.device_blocked; }
+  function actFlush() {
+    if (!ACT.sess || !navigator.onLine) return;
+    var items = Object.keys(ACT.buf).map(function (k) { return ACT.buf[k]; }); if (!items.length) return;
+    ACT.buf = {}; API.actPush(ACT.sess, items);
+  }
+  /* «Открыть доступ»: сумма считается сразу при выборе разделов; строка таблицы групп открывает ученика */
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (t && t.name === 'lkall' && t.checked) [].forEach.call(document.querySelectorAll('input[name="lkg"]'), function (x) { x.checked = false; });
+    if (t && t.name === 'lkg' && t.checked) { var a = document.querySelector('input[name="lkall"]'); if (a) a.checked = false; }
+    if (!t || t.name !== 'bsec') return; var box = document.getElementById('buybox'), out = document.getElementById('buysum'); if (!box || !out) return;
+    out.textContent = sumF((+box.dataset.per || 0) * box.querySelectorAll('input[name="bsec"]:checked').length);
+  });
+  document.addEventListener('click', function (e) {
+    var tr = e.target.closest && e.target.closest('tr.rowlink'); if (!tr || e.target.closest('a,button,input,select,label')) return; go(tr.dataset.href);
+  });
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { ACT.input = Date.now(); }, { passive: true, capture: true }); });
+  setInterval(function () {
+    if (!actOn()) return;
+    actStart();
+    if (document.hidden || Date.now() - ACT.input > 120000) return;
+    var p = actPage(), b = ACT.buf[p.page] || (ACT.buf[p.page] = { page: p.page, sec: p.sec, tid: p.tid, s: 0 }); b.s = Math.min(b.s + 15, 120);
+  }, 15000);
+  setInterval(actFlush, 60000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) actFlush(); });
   function pageViewStudent(sid) {
     var s = pById(sid); if (!s) return go('#/admin');
     var banner = __('<div class="banner"><span>Просмотр кабинета ученика: ') + esc(nm(s)) + __('. Только чтение.</span><span class="acts" style="display:flex;gap:8px">') + (ME.role === 'admin' && s.group_id ? '<button class="btn sm ghost" data-act="removeFromGroup" data-id="' + s.id + __('">Убрать из группы</button>') : '') + (s.history_access ? '<a class="btn sm ghost" href="#/h/student/' + s.id + '">' + __('История') + '</a>' : '') + __('<a class="btn sm" href="#/admin">Закрыть</a></span></div>');
-    paint(shell('#/admin', studentInfoCard(s) + '<div style="height:16px"></div>' + activityCard(sid) + '<div style="height:22px"></div>' + (s.group_id ? studentDash(sid, true) : pendingViewNote(s)), banner));
+    var wait = !isApproved(s) ? '<div class="notice warn row billtg" style="margin-bottom:14px"><span>' + __('Ученик ждёт одобрения.') + '</span>' + (canBill() ? '<button class="btn sm" data-act="approveSt" data-id="' + s.id + '">' + __('Одобрить') + '</button>' : '') + '</div>' : '';
+    paint(shell('#/admin', wait + studentInfoCard(s) + billingCard(s) + notesCard(s) + actDetailCard() + '<div style="height:16px"></div>' + activityCard(sid) + '<div style="height:22px"></div>' + (s.group_id ? studentDash(sid, true) : pendingViewNote(s)), banner));
+    actDetailLoad(sid);
+    if (/bill/.test(location.search) || sessionStorage.getItem('cheminy_tobill') === '1') { try { sessionStorage.removeItem('cheminy_tobill'); } catch (e) {} var bc = document.getElementById('bill'); if (bc) bc.scrollIntoView({ block: 'start' }); }
     var dc = document.querySelector('[data-act-card]'); if (dc) dc.addEventListener('toggle', function () { localSet('cheminy_act_open', dc.open ? '1' : '0'); var b = dc.querySelector('.actbtn'); if (b) b.textContent = dc.open ? __('Скрыть') : __('Показать'); });
     if (dc && dc.open) { var bb = dc.querySelector('.actbtn'); if (bb) bb.textContent = __('Скрыть'); }
   }
@@ -2340,7 +2793,7 @@
     try { sessionStorage.setItem(secKey(), CS.k); } catch (e) {}
     var h = '<a class="crumb link" href="#/sections">← ' + __('Все разделы') + '</a><span class="label">' + CS.lbl() + ' · ' + __('готово тем: ') + ready + __(' из ') + IG.topics.length + '</span><h1>' + CS.title() + '</h1>' +
       '<p class="muted" style="max-width:680px;margin:8px 0 16px">' + CS.text() + '</p>' +
-      (hasSec(CS.k) ? '' : '<div class="notice info lockn">🔒 ' + __('Раздел закрыт — доступ откроет администратор.') + '</div>');
+      (hasSec(CS.k) ? '' : secLocked(CS.k) ? '<div class="notice info lockn">🛠 ' + __('Раздел временно закрыт на обновление. Ваши результаты сохранены — всё вернётся, когда раздел откроют.') + '</div>' : '<div class="notice info lockn">🔒 ' + __('Раздел закрыт — доступ откроет администратор.') + '</div>');
     if (CS.k === 'C') h += '<div class="ptbar"><button type="button" class="btn ghost sm" data-act="ptToggle" aria-expanded="' + open + '">' + (open ? __('Скрыть таблицу Менделеева') : __('Показать таблицу Менделеева')) + '</button>' +
       '<span class="muted small ptbar-h">' + __('Нажмите на элемент — откроются его темы') + '<span class="mobonly"> · ' + __('таблицу можно листать вбок') + '</span></span></div>' +
       '<div class="ptwrap" id="ptwrap"' + (open ? '' : ' hidden') + '>' + ptHtml() + '<div class="ptinfo" id="ptinfo" hidden></div></div>';
@@ -2374,7 +2827,7 @@
   }
   function pageInorgClosed(t) {
     var h = '<a class="crumb link" href="' + CS.h + '">← ' + CS.lbl() + '</a><span class="label">' + __('Тема') + ' ' + t.n + '</span><h1>' + t.title + '</h1>' +
-      '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3><p class="muted" style="margin:8px 0 14px">' + __('Раздел открывает администратор. Тема видна в списке, но конспект и тест пока закрыты.') + '</p><a class="btn" href="' + CS.h + '">' + CS.back() + '</a></div>';
+      '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3>' + LOCKNOTE() + '<p class="muted" style="margin:8px 0 14px">' + __('Раздел открывает администратор. Тема видна в списке, но конспект и тест пока закрыты.') + '</p><a class="btn" href="' + CS.h + '">' + CS.back() + '</a></div>';
     paint(shell(CS.h, h));
   }
   /* карточка элемента: клетка таблицы, строение атома, модель слоёв */
@@ -2473,7 +2926,7 @@
     var L = ACAD.items().filter(function (a) { var h = '#/topic/' + tid; return (a.topic && a.topic.href === h) || (a.also || []).indexOf(h) >= 0; }); if (!L.length) return '';
     var open = hasSec('E') || isStaff();
     return '<section class="deeper-e"><span class="dk">' + __('Раздел E · Глубже') + '</span><h3>' + __('Хотите понять, почему это так?') + '</h3>' + L.map(function (a) {
-      return '<a href="#/e/' + (a.track ? 't/' : 'a/') + a.n + '"><b>' + a.title + '</b><small>' + (open ? a.mins + ' ' + __('мин · академический разбор') : '🔒 ' + __('откроется вместе с разделом «Академическая химия»')) + '</small><span>→</span></a>';
+      return '<a href="#/e/' + (a.track ? 't/' : 'a/') + a.n + '"><b>' + a.title + '</b><small>' + (open ? a.mins + ' ' + __('мин · разбор') : '🔒 ' + __('откроется вместе с разделом «Педагогическая химия»')) + '</small><span>→</span></a>';
     }).join('') + '</section>';
   }
   /* раздел E — академическая химия (js/acad) */
@@ -2531,10 +2984,11 @@
     return pageHistTopics(g);
   }
   function route() {
-    quizGuard(); trackNav();
+    quizGuard(); trackNav(); actNav();
     if (exRun && ME && !/^#\/exam\/[^/]+\/run/.test(location.hash)) { PROCTOR.note('navigate_away', location.hash.slice(0, 60)); location.hash = '#/exam/' + exRun.id + '/run'; return; }
     MUSIC.lock(RUNRE.test(location.hash) || /^#\/exam\/[^/]+\/run/.test(location.hash));
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), a = parts[0] || '';
+    document.body.classList.toggle('pg-compact', /^(group|journal|messages)$/.test(a));
     if (recovery) return pageNewPass();
     if (!ME) {
       if (a === 'auth') return pageAuth(parts[1] === 'parent' ? 'parent' : 'student', parts[2] === 'register' ? 'register' : 'login');
@@ -2548,11 +3002,13 @@
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     if (ME.device_blocked) return pageDeviceBlocked();
     var r = ME.role;
+    if (r === 'student' && !isApproved() && !/^(profile|info|contact)$/.test(a)) { softRefresh(); return pageAwaitApproval(); }
     document.body.classList.toggle('subj-hist', a === 'h' && canHist());
     themeColor(a === 'h' && canHist());
     if (a === 'h' && I18N.lang === 'en' && canHist()) { I18N.set('ru'); return; }
     if (a === 'h') return routeHist(parts);
     if (!a && canHist()) { var sv = null; try { sv = localStorage.getItem('cheminy_subj'); } catch (e) {} if (sv === 'hist') return go('#/h'); }
+    if (r === 'manager' && !/^(admin|view|profile|info|contact)$/.test(a)) return go('#/admin/billing');
     if (a === 'sections' && r !== 'parent') return pageSections();
     if (a === 'sec' && r !== 'parent') return parts[1] === 'C' ? go('#/c') : parts[1] === 'B' ? go('#/b') : parts[1] === 'E' ? go('#/e') : pageSecSoon(parts[1]);
     if (a === 'e' && r !== 'parent') return routeAcad(parts);
@@ -2580,9 +3036,11 @@
       return parts[2] === 'test' ? pageTestIntro(tid) : pageTopic(tid);
     }
     if (a === 'admin' || a === 'view') {
-      if (!isStaff()) return go('#/');
+      if (!isStaff() && !isMgr()) return go('#/');
       if (a === 'view') return parts[1] === 'parent' ? pageViewParent(parts[2]) : pageViewStudent(parts[2]);
       var b = parts[1] || '';
+      if (b === 'billing' && canBill()) return pageBilling();
+      if (r === 'manager' && b && b !== 'parents') return go('#/admin/billing');
       if (b === 'parents') return pageAdminParents();
       if (b === 'requests') return pageAdminRequests();
       if (b === 'changes' && r === 'admin') return pageAdminChanges();
@@ -2599,10 +3057,10 @@
     if (r === 'parent') return pageParentHome();
     return pageAdminStudents();
   }
-  function sig(d) { return JSON.stringify([d.me && d.me.group_id, d.links.map(function (l) { return l.id + l.status; })]); }
+  function sig(d) { return JSON.stringify([d.me && d.me.group_id, d.me && d.me.approved_at, d.me && d.me.acc, d.links.map(function (l) { return l.id + l.status; })]); }
   function softRefresh() {
-    var before = sig(D);
-    API.loadAll().then(function (d) { var changed = sig(d) !== before; D = d; ME = d.me; if (changed && ME && (location.hash === '' || location.hash === '#/')) route(); }).catch(function () {});
+    var before = sig(D), wasWait = !!ME && ME.role === 'student' && ME.approved_at === null;
+    API.loadAll().then(function (d) { var changed = sig(d) !== before; D = d; ME = d.me; if (changed && ME && (location.hash === '' || location.hash === '#/' || (wasWait && !/^#\/(profile|info|contact)/.test(location.hash)))) route(); }).catch(function () {});
   }
   function quizGuard() { if (!RUNRE.test(location.hash)) { clearInterval(runTimer); } }
 
@@ -2631,7 +3089,7 @@
     fclear: function (el) { var box = el.closest('.fcalc'); [].forEach.call(box.querySelectorAll('input'), function (i) { i.value = ''; i.classList.remove('got'); }); box.querySelector('.fc-out').textContent = ''; },
     pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : id === 'C' ? '#/c' : id === 'B' ? '#/b' : id === 'E' ? '#/e' : '#/sec/' + id); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
-    logout: function () { MUSIC.stop(); API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
+    logout: function () { MUSIC.stop(); actFlush(); if (ACT.sess) API.actEnd(ACT.sess); ACT.sess = null; ACT.uid = null; ACT.last = null; API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     subjMenu: function () { menuClose(); var o = document.querySelector('.subjov'); if (o) return o.remove(); document.body.insertAdjacentHTML('beforeend', subjMenuHtml()); var f = document.querySelector('.subjitem'); if (f) f.focus(); },
     subjClose: function (el, e) { if (e && e.target.closest('.subjmenu')) return; var o = document.querySelector('.subjov'); if (o) o.remove(); },
     subj: function (el) {
@@ -2659,7 +3117,15 @@
     scroll: function (el) { var n = document.getElementById(el.dataset.id); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     needRead: function (el) { var tid = parseInt(el.dataset.id, 10); needReadToast(tNum(tid)); if (location.hash !== tUrl(tid)) go(tUrl(tid)); },
     markRead: function (el) { var st = readState(); if (st && !(st.scroll && st.time && st.ctl)) return toast(__('Сначала долистайте до конца, подождите и ответьте на вопросы.')); API.markRead(parseInt(el.dataset.id, 10)).then(refresh).then(function () { toast(__('Тема отмечена как прочитанная')); }).catch(fail); },
-    runStart: function (el) { var ok = document.getElementById('rulesok'); if (!ok || !ok.checked) return toast(__('Отметьте, что прочитали правила.')); musicGate(function () { startRun(parseInt(el.dataset.id, 10)); }); },
+    saveOffline: function () { var c = document.getElementById('toff'); API.setTestOffline(c && c.checked).then(refresh).then(function () { toast(__('Сохранено')); }).catch(fail); },
+    runStart: function (el) {
+      var ok = document.getElementById('rulesok'), tid = parseInt(el.dataset.id, 10); if (!ok || !ok.checked) return toast(__('Поставьте галочку «Понятно».'));
+      musicGate(function () {
+        if (!strictTest()) return startRun(tid);
+        if (!testOffline()) { PROCTOR.requestFS(); return startRun(tid, false); }
+        PROCTOR.gate({ label: __('Тест') + ' ' + tNum(tid) }).then(function () { startRun(tid, true); }, function () {});
+      });
+    },
     musicOn: function () { musicStart(ME.music_url); },
     musicOff: function () { MUSIC.stop(); },
     musicClear: function (el) { if (!confirm(__('Убрать ссылку на музыку у этого пользователя?'))) return; API.clearMusic(el.dataset.id).then(refresh).catch(fail); },
@@ -2709,7 +3175,7 @@
     exEndAll: function (el) { if (confirm(__('Завершить экзамен для всех? У тех, кто ещё пишет, работа сдастся сама. Вы уверены?'))) API.endExam(el.dataset.id).then(function () { toast(__('Экзамен завершён')); }).catch(fail); },
     exExtend: function (el) { API.extendExam(el.dataset.id, el.dataset.m).then(function () { toast(__('Время добавлено')); }).catch(fail); },
     exKick: function (el) { if (confirm(__('Завершить работу этого ученика? Решённые ответы будут засчитаны. Вы уверены?'))) API.terminateStudent(el.dataset.id, el.dataset.u).then(function () { toast(__('Ученик получит команду завершить работу')); }).catch(fail); },
-    exEnter: function (el) { var ok = document.getElementById('exrules'); if (!ok || !ok.checked) return toast(__('Отметьте, что прочитали правила.')); PROCTOR.requestFS(); clearInterval(waitTimer); MUSIC.stop(); go('#/exam/' + el.dataset.id + '/run'); },
+    exEnter: function (el) { var ok = document.getElementById('exrules'); if (!ok || !ok.checked) return toast(__('Поставьте галочку «Понятно».')); PROCTOR.requestFS(); clearInterval(waitTimer); MUSIC.stop(); go('#/exam/' + el.dataset.id + '/run'); },
     edDrop: function () { var id = ed && ed.id; try { localStorage.removeItem(edKey(id)); } catch (x) {} ed = null; pageExamEdit(id); },
     edTab: function (el) { ed.tab = el.dataset.l; edRedraw(); },
     edAdd: function (el) { ed.items.push(edBlankQ(el.dataset.t)); edRedraw(ed.items.length - 1); },
@@ -2758,7 +3224,66 @@
     phoneCheck: function () { var c = document.getElementById('phcode'); API.phoneConfirm(c ? c.value : '').then(function () { ph.step = 'done'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneManual: function () { phoneVal(); API.phoneManual(ph.phone).then(function () { ph.step = 'manual'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneApprove: function (el) { API.phoneApprove(el.dataset.id, el.dataset.v === '1').then(refresh).then(function () { toast(__('Готово')); }).catch(fail); },
+    stGroup: function (el) {
+      var s = pById(el.dataset.id), sel = document.getElementById('stgrp'); if (!s || !sel) return;
+      var g = sel.value || null; if (g === (s.group_id || null)) return toast(__('Группа не изменилась.'));
+      if (!g && !confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) return;
+      API.setGroup(s.id, g).then(refresh).then(function () { toast(g ? __('Ученик добавлен в группу') + ': ' + grpName(g) : __('Ученик убран из группы.')); }).catch(fail);
+    },
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
+    approveSt: function (el) { API.approveStudent(el.dataset.id, true).then(function () { toast(__('Ученик одобрен.')); return refresh(); }).catch(fail); },
+    tgLink: function () { API.tgLinkStart().then(function (r) { if (!r || r.demo) return toast(__('Демо-режим: бот не подключён.')); window.open('https://t.me/' + r.bot + '?start=' + r.token, '_blank'); toast(__('Откройте бота и нажмите Start. Потом обновите страницу.')); }).catch(fail); },
+    buyOpen: function () { var b = document.getElementById('buybox'); if (b) { b.hidden = !b.hidden; if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); } },
+    orderCreate: function (el) {
+      var secs = [].slice.call(document.querySelectorAll('input[name="bsec"]:checked')).map(function (x) { return x.value; });
+      if (!secs.length) return toast(__('Отметьте хотя бы один раздел.'));
+      var box = document.getElementById('buybox'), total = (+box.dataset.per || 0) * secs.length, s = pById(el.dataset.id);
+      if (!confirm(__('Оплатить картой?') + '\n' + nm(s) + '\n' + secs.map(SECN).join(', ') + '\n' + __('Итого') + ': ' + sumF(total))) return;
+      el.disabled = true;
+      API.orderCreate(el.dataset.id, secs).then(function () { toast(__('Заказ создан. Доступ откроется после подтверждения оплаты.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(function (e) { el.disabled = false; fail(e); });
+    },
+    orderCancel: function (el) { if (!confirm(__('Отменить этот заказ?'))) return; API.orderCancel(el.dataset.id).then(refresh).catch(fail); },
+    tuNew: function () { var b = document.getElementById('tunew'); if (b) b.hidden = !b.hidden; },
+    tuEdit: function (el) { var b = document.getElementById('tuedit-' + el.dataset.id); if (b) { b.hidden = !b.hidden; if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); } },
+    tuSave: function (el) {
+      var f = el.closest('.billform'), g = function (n) { return (f.querySelector('[name="' + n + '"]') || {}).value; }, amt = parseInt(g('tamt'), 10);
+      if (!(amt >= 0)) return toast(__('Укажите сумму (0 — бесплатно).'));
+      el.disabled = true;
+      API.tuitionUpdate(el.dataset.id, g('tst'), amt, g('tmeth'), g('tnote')).then(function () { toast(__('Сохранено.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(function (e) { el.disabled = false; fail(e); });
+    },
+    subCancel: function (el) { if (!confirm(__('Отменить эту оплату? Доступ по ней закроется.'))) return; API.subCancel(el.dataset.id).then(function () { try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(fail); },
+    tuitionAdd: function (el) {
+      var f = el.closest('.billform'), g = function (n) { return (f.querySelector('[name="' + n + '"]') || {}).value; }, amt = parseInt(g('tamt'), 10);
+      if (!(amt >= 0)) return toast(__('Укажите сумму (0 — бесплатно).')); if (!g('tst')) return toast(__('Выберите дату начала.'));
+      el.disabled = true;
+      API.tuitionAdd(el.dataset.id, g('tst'), amt, g('tmeth'), g('tnote')).then(function () { toast(__('Оплата отмечена.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(function (e) { el.disabled = false; fail(e); });
+    },
+    billGroup: function (el) { bf.g = el.dataset.g; bf.q = ''; pageBilling(); },
+    tuitionDel: function (el) { if (!confirm(__('Удалить эту оплату?'))) return; API.tuitionDelete(el.dataset.id).then(function () { try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(fail); },
+    noteAdd: function (el) { var t = document.getElementById('ntext'); if (!t || !t.value.trim()) return toast(__('Напишите текст заметки.')); API.noteAdd(el.dataset.id, t.value).then(function () { toast(__('Заметка добавлена.')); return refresh(); }).catch(fail); },
+    noteDel: function (el) { if (!confirm(__('Удалить заметку?'))) return; API.noteDelete(el.dataset.id).then(refresh).catch(fail); },
+    lockSet: function () {
+      var all = (document.querySelector('input[name="lkall"]') || {}).checked, gs = all ? [] : [].slice.call(document.querySelectorAll('input[name="lkg"]:checked')).map(function (x) { return x.value; });
+      var secs = [].slice.call(document.querySelectorAll('input[name="lks"]:checked')).map(function (x) { return x.value; });
+      if (!secs.length) return toast(__('Отметьте разделы, которые нужно закрыть.')); if (!all && !gs.length) return toast(__('Выберите группы или «Все группы».'));
+      var d = (document.getElementById('lkd') || {}).value, n = (document.getElementById('lkn') || {}).value;
+      if (!confirm(__('Закрыть разделы') + ' ' + secs.join(', ') + ' — ' + (all ? __('Все группы') : gs.map(grpName).join(', ')) + '?\n' + __('Результаты учеников не удалятся.'))) return;
+      API.lockSet(gs, secs, d, n).then(function () { toast(__('Разделы закрыты.')); return refresh(); }).catch(fail);
+    },
+    lockLift: function (el) { if (!confirm(el.dataset.id ? __('Открыть этот раздел обратно?') : __('Открыть все закрытые разделы?'))) return; API.lockLift(el.dataset.id || null).then(function () { toast(__('Разделы открыты.')); return refresh(); }).catch(fail); },
+    billPrice: function () { API.setSectionPrice((document.getElementById('bprice') || {}).value).then(function () { toast(__('Сохранено.')); return refresh(); }).catch(fail); },
+    trialSet: function () {
+      var gid = (document.getElementById('trg') || {}).value, d = (document.getElementById('trd') || {}).value, secs = [].slice.call(document.querySelectorAll('input[name="trs"]:checked')).map(function (x) { return x.value; });
+      if (!gid || !d || !secs.length) return toast(__('Выберите группу, дату и разделы.'));
+      API.trialSet(gid, d, secs).then(function () { toast(__('Сохранено.')); return refresh(); }).catch(fail);
+    },
+    trialDel: function (el) { if (!confirm(__('Убрать пробный доступ у этой группы?'))) return; API.trialSet(el.dataset.g, null).then(refresh).catch(fail); },
+    mgrSet: function (el) {
+      var on = el.dataset.on === '1', email = on ? (document.getElementById('mgre') || {}).value : el.dataset.email;
+      if (!email) return toast(__('Впишите почту.'));
+      if (!confirm(on ? __('Сделать менеджером:') + ' ' + email + '?' : __('Снять роль менеджера:') + ' ' + email + '?')) return;
+      API.setManager(email, on).then(function () { toast(__('Сохранено.')); return refresh(); }).catch(fail);
+    },
     removeFromGroup: function (el) { if (confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) API.setGroup(el.dataset.id, null).then(refresh).then(function () { if (/#\/view/.test(location.hash)) go('#/admin'); }).catch(fail); },
     decide: function (el) { API.decideLink(el.dataset.id, el.dataset.v).then(refresh).then(function () { toast(el.dataset.v === 'approved' ? __('Доступ подтверждён') : __('Доступ закрыт')); }).catch(fail); },
     actTab: function (el) {

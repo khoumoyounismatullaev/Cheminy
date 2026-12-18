@@ -39,7 +39,7 @@
   A.qOf = function (w) { var N = Q.length; return Q[((w % N) + N) % N]; };
   A.qweek = function (ctx, wArg) {
     var cur = A.weekNo(), w = wArg == null || isNaN(wArg) ? cur : Math.min(cur, Math.max(0, wArg)), q = A.qOf(w), art = A.byN[q.a];
-    var h = '<div class="ax" id="axqw" data-w="' + w + '"><a class="crumb link" href="#/e">← Академическая химия</a><span class="ax-kick">Направление · ' + (w === cur ? 'эта неделя' : 'архив') + '</span><h1>Вопрос недели</h1>' +
+    var h = '<div class="ax" id="axqw" data-w="' + w + '"><a class="crumb link" href="#/e">← Педагогическая химия</a><span class="ax-kick">Направление · ' + (w === cur ? 'эта неделя' : 'архив') + '</span><h1>Вопрос недели</h1>' +
       '<section class="ax-disc"><span class="ax-kick">' + (w === cur ? 'Обсуждаем до воскресенья' : 'Обсуждение закрыто') + '</span><p>' + q.q + '</p>' + (art ? '<a href="#/e/a/' + art.n + '">К обсуждению: «' + art.title + '» →</a>' : '') + '</section>' +
       '<p class="ax-lead">Как устроено: сначала напишите свой ответ — после этого откроются ответы других. Учитель отмечает 📌 лучшие ответы. Пишите аргументированно: факты, формулы, ссылки на опыт.</p>' +
       (w === cur ? '<div class="axq-form"><textarea id="axqT" rows="5" maxlength="2000" placeholder="Ваш ответ — от одного полного предложения"></textarea><div class="axm-ctl"><button class="btn" type="button" id="axqSend">Отправить ответ</button><span class="muted small" id="axqN">0 / 2000</span></div></div>' : '') +
@@ -98,7 +98,7 @@
         '<div class="axm-ctl"><button class="btn ghost" type="button" data-sv="draft">Сохранить черновик</button><button class="btn" type="button" data-sv="pending">Отправить на проверку</button><button class="btn ghost" type="button" id="edPv">Предпросмотр</button></div><div id="edPrev" class="axu-body" hidden></div></div></div>';
     }
     if (sub === 'p') return '<div class="ax" id="axpost" data-id="' + esc(id) + '"><a class="crumb link" href="#/e/au">← Пространство учителей</a><div id="axpostIn"><p class="muted">Загрузка…</p></div></div>';
-    return '<div class="ax" id="axau"><a class="crumb link" href="#/e">← Академическая химия</a><span class="ax-kick">Направление</span><h1>Пространство учителей</h1>' +
+    return '<div class="ax" id="axau"><a class="crumb link" href="#/e">← Педагогическая химия</a><span class="ax-kick">Направление</span><h1>Пространство учителей</h1>' +
       '<p class="ax-lead">Статьи учителей Cheminy и приглашённых преподавателей: опыты с уроков, разборы трудных вопросов, методические находки. Каждая статья проходит проверку администратора перед публикацией.</p>' +
       (staff ? '<div class="axm-ctl"><a class="btn" href="#/e/au/new">✍️ Написать статью</a></div>' : '') +
       '<div class="axu-steps"><div><b>1</b>Учитель пишет черновик</div><div><b>2</b>Отправляет на проверку</div><div><b>3</b>Администратор публикует или возвращает с отзывом</div><div><b>4</b>Статью читают ученики раздела E</div></div>' +

@@ -87,7 +87,7 @@ I18N.data(function () {
       { id: 'B', title: __('Органическая химия'), text: __('Углеводороды, спирты, кислоты, белки.') },
       { id: 'C', title: __('Неорганическая химия'), text: __('Неметаллы, кислоты, металлы, осадки.') },
       { id: 'D', title: '? ? ?', text: __('Что здесь появится?'), locked: 1 },
-      { id: 'E', title: __('Академическая химия'), text: __('Статьи и задачи повышенного уровня.'), dark: 1 }
+      { id: 'E', title: __('Педагогическая химия'), text: __('Статьи и задачи повышенного уровня.'), dark: 1 }
     ],
     art: function (id) { return '<svg class="art-d" viewBox="0 0 220 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + ART[id] + '</svg><svg class="art-m" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + ART_M[id] + '</svg>'; }
   };

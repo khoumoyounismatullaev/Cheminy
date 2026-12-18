@@ -29,9 +29,9 @@
 "Bu yerda nima paydo boʻladi?",
 "What will appear here?"
 ],
-"Академическая химия": [
-"Akademik kimyo",
-"Academic chemistry"
+"Педагогическая химия": [
+"Pedagogik kimyo",
+"Pedagogical chemistry"
 ],
 "Научные статьи, обсуждения и задачи повышенного уровня.": [
 "Ilmiy maqolalar, muhokamalar va yuqori darajadagi masalalar.",

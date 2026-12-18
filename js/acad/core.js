@@ -1,4 +1,4 @@
-/* Раздел E «Академическая химия»: реестр статей, оформление «научного журнала», три уровня глубины,
+/* Раздел E «Педагогическая химия»: реестр статей, оформление «научного журнала», три уровня глубины,
    «Проверь себя» с объяснениями. Статьи лежат в js/acad/a*.js и вызывают ACAD.add({...}).
    Номер статьи n хранится в базе как topic_id = 400 + n (чтение и результат «Проверь себя»). */
 (function () {
@@ -70,49 +70,55 @@
       (st.best >= 0 ? '<span class="ax-best">«Проверь себя»: ' + st.best + '%</span>' : '') + '</div></a>';
   }
 
+  /* главная раздела: короткая шапка, поиск, «продолжить» и пять понятных входов */
   A.home = function (ctx) {
-    var all = A.items(), nQ = all.reduce(function (s, a) { return s + (a.quiz || []).length + (a.exam || []).length; }, 0), nM = all.reduce(function (s, a) { return s + (a.myths || []).length; }, 0);
-    var nT = all.reduce(function (s, a) { return s + (a.terms || []).length; }, 0), nF = all.reduce(function (s, a) { return s + (a.figs || 0); }, 0);
-    var first = A.list[0];
-    var h = '<div class="ax ax-home"><section class="ax-hero">' + heroArt() + '<div class="ax-hero-in"><span class="ax-hero-k">Раздел E · Cheminy Academic</span><h1>Академическая<br>химия</h1>' +
-      '<p>Каждая тема — глубже учебника. Не только «что», но и <i>почему</i>: с выводами, данными, историей открытий и честным разбором школьных упрощений.</p>' +
-      '<div class="ax-hero-st"><div><b>' + A.list.length + '</b>статьи</div><div><b>' + (A.topics || []).length + '</b>темы Cambridge</div><div><b>' + nQ + '</b>вопросов и задач</div><div><b>' + nM + '</b>мифов учебника</div><div><b>' + nF + '</b>своих схем</div></div>' +
-      (first ? '<a class="ax-cta" href="#/e/a/' + first.n + '">Начать с первой статьи →</a>' : '') + '</div></section>';
-    if (A.courseCards) h += A.courseCards(ctx);
-    h += '<section class="ax-levels"><h2 class="ax-h2">Три уровня глубины</h2><p class="ax-lead">В каждой статье разделы помечены уровнем. Переключатель «Глубина» скрывает то, что пока рано читать.</p><div class="ax-lvgrid">' +
-      '<div class="ax-lvc l1"><b>1</b><h4>Школа</h4><p>Что написано в учебнике и как это понимать правильно.</p></div>' +
-      '<div class="ax-lvc l2"><b>2</b><h4>A Level · олимпиада</h4><p>Количественно: данные, расчёты, исключения из правил.</p></div>' +
-      '<div class="ax-lvc l3"><b>3</b><h4>Вуз</h4><p>Модели, которыми пользуются учёные, и их границы.</p></div></div></section>';
-    var tiles = [
-      ['#/e/b/phys', '📄', 'Научные статьи', A.list.length + ' статей в 4 блоках', 1],
-      ['#/e/myths', '⚠️', 'Мифы учебника', nM + ' разборов', 1],
-      ['#/e/terms', '🔤', 'Словарь RU · UZ · EN', nT + ' терминов', 1],
-      ['#/e/lib', '📚', 'Библиотека', (A.lib || []).length + ' проверенных источников', 1],
-      ['#/e/x', '🧩', 'Научные задачи', 'с оценкой по шагам', 1],
-      ['#/e/m', '🔬', 'Интерактивные модели', 'орбитали, Больцман, равновесие, титрование, цвет', 1],
-      ['#/e/lab', '⚗️', 'Виртуальная лаборатория', '4 опыта со случайными образцами', 1],
-      ['#/e/q', '💬', 'Вопрос недели', 'научное обсуждение', 1],
-      ['#/e/au', '🎓', 'Пространство учителей', 'статьи авторов', 1],
-      ['#/e/w', '🏆', 'Задача недели', 'олимпиадный уровень', 1]
+    var all = A.items(), byT = {};
+    var last = (ctx.reads || []).filter(function (r) { return r.topic_id > A.BASE && r.topic_id < A.BASE + 100; })
+      .sort(function (x, y) { return String(y.opened_at || y.read_at || '') < String(x.opened_at || x.read_at || '') ? -1 : 1; })[0];
+    all.forEach(function (a) { byT[A.BASE + a.n] = a; });
+    var cont = last && byT[last.topic_id];
+    var h = '<div class="ax ax-home"><header class="ax-top"><div><span class="ax-kick">Раздел E</span><h1>Педагогическая химия</h1>' +
+      '<p>Темы глубже учебника, курсы Cambridge и практика.</p></div>' +
+      '<label class="ax-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+      '<input id="axfind" type="search" placeholder="Найти тему: энтропия, буфер, орбитали…" autocomplete="off"></label><div id="axfound" class="ax-found"></div></header>';
+    if (cont) h += '<a class="ax-cont" href="' + (cont.track ? '#/e/t/' : '#/e/a/') + cont.n + '"><span>Продолжить</span><b>' + cont.title + '</b><i>→</i></a>';
+    var nArt = A.list.length, nIg = (A.topics || []).filter(function (t) { return t.track === 'igcse'; }).length, nAl = (A.topics || []).filter(function (t) { return t.track === 'alevel'; }).length;
+    var main = [
+      ['#/e/b/phys', ICON.atom, 'Статьи', nArt + ' тем глубже учебника, по 4 блокам'],
+      ['#/e/c/igcse', ICON.lattice, 'IGCSE', nIg + ' тем · Cambridge 0620'],
+      ['#/e/c/alevel', ICON.ring, 'A Level', nAl + ' тем · Cambridge 9701'],
+      ['#/e/x', ICON.peaks, 'Задачи', 'с оценкой по шагам']
     ];
-    h += '<section><h2 class="ax-h2">Направления</h2><div class="ax-tiles">' + tiles.map(function (t) {
-      var inner = '<span class="ax-ti">' + t[1] + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small>' + (t[4] ? '' : '<span class="ax-soon">скоро</span>');
-      return t[4] ? '<a class="ax-tile" href="' + t[0] + '">' + inner + '</a>' : '<div class="ax-tile off">' + inner + '</div>';
-    }).join('') + '</div></section>';
-    h += '<section><h2 class="ax-h2">Четыре блока</h2><div class="ax-blocks">' + A.blocks.map(function (b) {
-      var ready = A.list.filter(function (a) { return a.blk === b.k; });
-      return '<a class="ax-blk" href="#/e/b/' + b.k + '"><span class="ax-blk-ic">' + ICON[b.ic] + '</span><div><b>' + b.t + '</b><small>' + b.s + '</small><span class="ax-blk-n">' + ready.length + ' ' + (ready.length % 10 === 1 && ready.length % 100 !== 11 ? 'статья' : ready.length % 10 >= 2 && ready.length % 10 <= 4 && (ready.length % 100 < 10 || ready.length % 100 >= 20) ? 'статьи' : 'статей') + (b.plan.length ? ' · ' + b.plan.length + ' в работе' : '') + '</span></div></a>';
-    }).join('') + '</div></section>';
-    if (A.list.length) h += '<section><h2 class="ax-h2">Статьи</h2><div class="ax-cards">' + A.list.map(function (a) { return artCard(ctx, a); }).join('') + '</div></section>';
-    if (A.qOf && A.weekNo) h += '<section class="ax-disc"><span class="ax-kick">💬 Вопрос недели</span><p>' + A.qOf(A.weekNo()).q + '</p><a href="#/e/q">Ответить и обсудить →</a></section>';
-    else { var d = A.list.filter(function (a) { return a.disc; }).slice(-1)[0]; if (d) h += '<section class="ax-disc"><span class="ax-kick">Вопрос для обсуждения</span><p>' + d.disc + '</p><a href="#/e/a/' + d.n + '#ax-disc">Прочитать статью и подумать →</a></section>'; }
+    h += '<nav class="ax-go">' + main.map(function (t) { return '<a href="' + t[0] + '"><span class="ax-go-ic">' + t[1] + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small></a>'; }).join('') + '</nav>';
+    var more = [['#/e/m', '🔬', 'Модели'], ['#/e/lab', '⚗️', 'Лаборатория'], ['#/e/w', '🏆', 'Задача недели'], ['#/e/q', '💬', 'Вопрос недели'],
+      ['#/e/myths', '⚠️', 'Мифы учебника'], ['#/e/terms', '🔤', 'Словарь'], ['#/e/lib', '📚', 'Библиотека'], ['#/e/au', '🎓', 'Учителям']];
+    h += '<h2 class="ax-h2 sm">Ещё</h2><div class="ax-more">' + more.map(function (t) { return '<a href="' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + '</a>'; }).join('') + '</div>';
+    h += '<h2 class="ax-h2 sm">Блоки статей</h2><div class="ax-blist">' + A.blocks.map(function (b) {
+      var n = A.list.filter(function (a) { return a.blk === b.k; }).length;
+      return '<a href="#/e/b/' + b.k + '"><span class="ax-blk-ic">' + ICON[b.ic] + '</span><b>' + b.t + '</b><small>' + n + '</small></a>';
+    }).join('') + '</div>';
     return h + '</div>';
   };
+  /* поиск по названиям статей и тем курса */
+  A.hooks = A.hooks || [];
+  A.hooks.push(function () {
+    var inp = document.getElementById('axfind'), out = document.getElementById('axfound'); if (!inp || !out) return;
+    var all = A.items();
+    function norm(x) { return String(x || '').toLowerCase().replace(/ё/g, 'е').replace(/<[^>]+>/g, ''); }
+    inp.addEventListener('input', function () {
+      var q = norm(inp.value).trim(); if (q.length < 2) { out.innerHTML = ''; return; }
+      var hit = all.filter(function (a) { return norm(a.title + ' ' + (a.short || '') + ' ' + (a.dek || '') + ' ' + (a.k || '')).indexOf(q) >= 0; }).slice(0, 8);
+      out.innerHTML = hit.length ? hit.map(function (a) {
+        var tag = a.track ? A.tracks[a.track].code + ' ' + a.k : A.blk(a.blk).t;
+        return '<a href="' + (a.track ? '#/e/t/' : '#/e/a/') + a.n + '"><small>' + esc(tag) + '</small>' + a.title + '</a>';
+      }).join('') : '<p class="muted">Ничего не нашлось. Попробуйте другое слово.</p>';
+    });
+  });
 
   A.block = function (ctx, k) {
     var b = A.blk(k); if (!b) return null;
     var ready = A.list.filter(function (a) { return a.blk === k; });
-    var h = '<div class="ax"><a class="crumb link" href="#/e">← Академическая химия</a><div class="ax-bhead"><span class="ax-blk-ic big">' + ICON[b.ic] + '</span><div><span class="ax-kick">Блок</span><h1>' + b.t + '</h1><p class="ax-lead">' + b.s + '</p></div></div>';
+    var h = '<div class="ax"><a class="crumb link" href="#/e">← Педагогическая химия</a><div class="ax-bhead"><span class="ax-blk-ic big">' + ICON[b.ic] + '</span><div><span class="ax-kick">Блок</span><h1>' + b.t + '</h1><p class="ax-lead">' + b.s + '</p></div></div>';
     h += '<div class="ax-chips">' + A.blocks.map(function (x) { return '<a class="ax-chip' + (x.k === k ? ' on' : '') + '" href="#/e/b/' + x.k + '">' + x.t + '</a>'; }).join('') + '</div>';
     h += ready.length ? '<div class="ax-cards">' + ready.map(function (a) { return artCard(ctx, a); }).join('') + '</div>' : '<p class="ax-lead">Первые статьи этого блока сейчас пишутся.</p>';
     if (b.plan.length) h += '<h2 class="ax-h2" style="margin-top:30px">В работе</h2><ol class="ax-plan">' + b.plan.map(function (t) { return '<li>' + t + '<span>скоро</span></li>'; }).join('') + '</ol>';
@@ -164,14 +170,14 @@
 
   /* Мифы и словарь — общие страницы */
   A.myths = function () {
-    var h = '<div class="ax"><a class="crumb link" href="#/e">← Академическая химия</a><span class="ax-kick">Направление</span><h1>Мифы учебника</h1><p class="ax-lead">Школьные упрощения полезны — до тех пор, пока не перестают работать. Здесь собраны все разборы из статей раздела.</p><div class="ax-myths">';
+    var h = '<div class="ax"><a class="crumb link" href="#/e">← Педагогическая химия</a><span class="ax-kick">Направление</span><h1>Мифы учебника</h1><p class="ax-lead">Школьные упрощения полезны — до тех пор, пока не перестают работать. Здесь собраны все разборы из статей раздела.</p><div class="ax-myths">';
     A.items().forEach(function (a) { (a.myths || []).forEach(function (m) { h += '<div class="ax-myth"><div class="ax-myth-m"><span>Миф</span>' + m.m + '</div><div class="ax-myth-t"><span>На самом деле</span>' + m.t + '<a class="ax-from" href="' + (a.track ? '#/e/t/' : '#/e/a/') + a.n + '">из материала «' + a.title + '» →</a></div></div>'; }); });
     return h + '</div></div>';
   };
   A.terms = function () {
     var rows = [], seen = {}; A.items().forEach(function (a) { (a.terms || []).forEach(function (t) { if (seen[t[0]]) return; seen[t[0]] = 1; rows.push([t[0], t[1], t[2], '<a href="' + (a.track ? '#/e/t/' : '#/e/a/') + a.n + '">' + a.short + '</a>']); }); });
     rows.sort(function (x, y) { return x[0].localeCompare(y[0], 'ru'); });
-    return '<div class="ax"><a class="crumb link" href="#/e">← Академическая химия</a><span class="ax-kick">Направление</span><h1>Словарь RU · UZ · EN</h1><p class="ax-lead">Термины из статей на трёх языках — для тех, кто готовится к A Level, IGCSE и олимпиадам.</p>' +
+    return '<div class="ax"><a class="crumb link" href="#/e">← Педагогическая химия</a><span class="ax-kick">Направление</span><h1>Словарь RU · UZ · EN</h1><p class="ax-lead">Термины из статей на трёх языках — для тех, кто готовится к A Level, IGCSE и олимпиадам.</p>' +
       A.table(['Русский', 'Oʻzbekcha', 'English', 'Статья'], rows, 'terms') + '</div>';
   };
 

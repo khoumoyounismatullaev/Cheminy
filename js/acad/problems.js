@@ -35,7 +35,7 @@
   A.week = function () {
     var w = A.weekNo(), N = W.length, cur = ((w % N) + N) % N, d0 = new Date(EPOCH + w * 6048e5), d1 = new Date(EPOCH + (w + 1) * 6048e5 - 864e5);
     var f = function (d) { return d.getUTCDate() + '.' + ('0' + (d.getUTCMonth() + 1)).slice(-2); };
-    var h = '<div class="ax" id="axweek"><a class="crumb link" href="#/e">← Академическая химия</a><span class="ax-kick">Направление · неделя ' + f(d0) + '–' + f(d1) + '</span><h1>Задача недели</h1><p class="ax-lead">Каждый понедельник — новая задача уровня A Level и олимпиады. Сначала попробуйте без подсказок, затем открывайте их по одной. Решение — в конце.</p>' + probHtml(W[cur], cur);
+    var h = '<div class="ax" id="axweek"><a class="crumb link" href="#/e">← Педагогическая химия</a><span class="ax-kick">Направление · неделя ' + f(d0) + '–' + f(d1) + '</span><h1>Задача недели</h1><p class="ax-lead">Каждый понедельник — новая задача уровня A Level и олимпиады. Сначала попробуйте без подсказок, затем открывайте их по одной. Решение — в конце.</p>' + probHtml(W[cur], cur);
     var arch = []; for (var k = 1; k < N && k <= w; k++) arch.push((cur - k + N) % N);
     if (arch.length) h += '<h2 class="ax-h2" style="margin-top:30px">Архив</h2>' + arch.map(function (i) { return probHtml(W[i], i); }).join('');
     return h + '</div>';
@@ -55,7 +55,7 @@
   /* ---------- сборник «Научные задачи» ---------- */
   A.problems = function () {
     var tops = (A.topics || []), all = tops.reduce(function (s, t) { return s + (t.exam || []).length; }, 0), marks = tops.reduce(function (s, t) { return s + (A.examMarks ? A.examMarks(t) : 0); }, 0);
-    var h = '<div class="ax" id="axprob"><a class="crumb link" href="#/e">← Академическая химия</a><span class="ax-kick">Направление</span><h1>Научные задачи</h1><p class="ax-lead">' + all + ' задач в стиле экзаменов Cambridge (' + marks + ' баллов) с оценкой по шагам: числовые ответы проверяются автоматически, письменные — по критериям экзаменатора. Плюс еженедельная олимпиадная задача.</p>';
+    var h = '<div class="ax" id="axprob"><a class="crumb link" href="#/e">← Педагогическая химия</a><span class="ax-kick">Направление</span><h1>Научные задачи</h1><p class="ax-lead">' + all + ' задач в стиле экзаменов Cambridge (' + marks + ' баллов) с оценкой по шагам: числовые ответы проверяются автоматически, письменные — по критериям экзаменатора. Плюс еженедельная олимпиадная задача.</p>';
     var w = W[((A.weekNo() % W.length) + W.length) % W.length];
     h += '<a class="axw-cta" href="#/e/w"><span class="ax-kick">🏆 Задача недели</span><b>' + w.t + '</b><small>' + w.lvl + ' · с подсказками и решением →</small></a>';
     h += '<div class="ax-chips" id="axpf"><button class="ax-chip on" data-pf="">Все</button><button class="ax-chip" data-pf="igcse">IGCSE 0620</button><button class="ax-chip" data-pf="alevel">A Level 9701</button></div><div class="axp-list">';

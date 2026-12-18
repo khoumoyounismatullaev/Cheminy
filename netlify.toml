@@ -1,2 +1,6 @@
 [functions]
   directory = "netlify/functions"
+
+# напоминания об оплате и предупреждения в Telegram (supabase/billing.sql)
+[functions."notify-cron"]
+  schedule = "*/10 * * * *"
