@@ -1674,7 +1674,7 @@ svg.sf{max-width:100%;height:auto;display:block}
 .sf .r{fill:var(--coral);stroke:var(--coral)}.sf text.r{stroke:none}
 .sf .b{fill:#3e63dd;stroke:#3e63dd}.sf text.b{stroke:none}
 html[data-theme="dark"] .sf .b{fill:#8da4ef;stroke:#8da4ef}
-.molcard .elside svg.sf{width:150px;margin:6px auto 0}
+.molcard .elside svg.sf{max-width:170px;margin:6px auto 0}
 .lk-steps{counter-reset:lk;list-style:none;padding:0;margin:12px 0}
 .lk-steps>li{counter-increment:lk;position:relative;padding:2px 0 2px 42px;margin:0 0 12px}
 .lk-steps>li::before{content:counter(lk);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--mint);color:var(--brand-dark);font-weight:800;font-family:var(--mono);display:grid;place-items:center;font-size:14px}
