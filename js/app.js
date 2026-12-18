@@ -248,18 +248,12 @@
   function topicCards(pr, link) {
     return '<div class="tgrid">' + T.map(function (t) { return topicCard(t, pr, link); }).join('') + '</div>';
   }
-  /* в кабинете ученика не весь длинный список: 4 последние темы (с чем ученик работал), остальные — по нажатию */
+  /* в кабинете ученика видны первые 4 темы (2×2 на компьютере, столбиком на телефоне); остальные открывает стрелка внизу */
   var dashAll = false;
   function topicCardsShort(sid, pr, link) {
-    var last = {}, put = function (id, at) { if (at && (!last[id] || at > last[id])) last[id] = at; };
-    D.reads.forEach(function (r) { if (r.user_id === sid) { put(r.topic_id, r.read_at); put(r.topic_id, r.opened_at); } });
-    D.results.forEach(function (r) { if (r.user_id === sid) put(r.topic_id, r.created_at); });
-    var act = T.filter(function (t) { return last[t.id]; }).sort(function (a, b) { return last[a.id] < last[b.id] ? 1 : -1; });
-    var top = (act.length ? act : T.filter(function (t) { return topicOpen(t.id); })).slice(0, 4);
-    if (T.length <= 6) return topicCards(pr, link);
-    return '<p class="muted small" style="margin:-4px 0 10px">' + (act.length ? (link ? __('Последние темы, с которыми вы работали') : __('Последние темы, с которыми работал(а) ученик')) : __('Первые темы')) + '</p>' +
-      '<div class="tgrid">' + top.map(function (t) { return topicCard(t, pr, link); }).join('') + '</div>' +
-      '<details class="fold alltopics"' + (dashAll ? ' open' : '') + '><summary data-act="dashAll"><b>' + __('Все темы') + ' (' + T.length + ')</b><span class="muted small">' + __('нажмите, чтобы открыть') + '</span></summary>' + topicCards(pr, link) + '</details>';
+    if (T.length <= 4) return topicCards(pr, link);
+    return '<div class="tgrid' + (dashAll ? '' : ' clip') + '" id="dashtopics">' + T.map(function (t) { return topicCard(t, pr, link); }).join('') + '</div>' +
+      '<div class="moretopics"><button type="button" class="morebtn" data-act="dashAll" aria-expanded="' + (dashAll ? 'true' : 'false') + '"><span>' + (dashAll ? __('Свернуть') : __('Все темы') + ' (' + T.length + ')') + '</span><i aria-hidden="true">' + (dashAll ? '▴' : '▾') + '</i></button></div>';
   }
   function studentDash(sid, viewing) {
     var s = pById(sid), pr = prog(sid), RN = readable().length, rdN = readable().filter(function (t) { return pr.read.indexOf(t.id) >= 0; }).length, total = RN + N, doneN = rdN + pr.tested, link = !viewing;
@@ -3296,7 +3290,12 @@
     phoneCheck: function () { var c = document.getElementById('phcode'); API.phoneConfirm(c ? c.value : '').then(function () { ph.step = 'done'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneManual: function () { phoneVal(); API.phoneManual(ph.phone).then(function () { ph.step = 'manual'; ph.err = ''; phoneRender(); }).catch(phoneErr); },
     phoneApprove: function (el) { API.phoneApprove(el.dataset.id, el.dataset.v === '1').then(refresh).then(function () { toast(__('Готово')); }).catch(fail); },
-    dashAll: function () { dashAll = !dashAll; },
+    dashAll: function (el) {
+      dashAll = !dashAll; var g = document.getElementById('dashtopics'); if (!g) return;
+      g.classList.toggle('clip', !dashAll); el.setAttribute('aria-expanded', dashAll ? 'true' : 'false');
+      el.innerHTML = '<span>' + (dashAll ? __('Свернуть') : __('Все темы') + ' (' + T.length + ')') + '</span><i aria-hidden="true">' + (dashAll ? '▴' : '▾') + '</i>';
+      if (!dashAll) g.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    },
     billNoTg: function () { bf.tg = !bf.tg; route(); },
     stGroup: function (el) {
       var s = pById(el.dataset.id), sel = document.getElementById('stgrp'); if (!s || !sel) return;
