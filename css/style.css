@@ -1700,3 +1700,10 @@ html[data-theme="dark"] .sf .b{fill:#8da4ef;stroke:#8da4ef}
 .lk-why{margin:8px 0 2px;font-size:15px}.lk-why.ok{color:var(--good)}.lk-why.bad{color:var(--bad)}
 .lk-score{font-weight:800;font-size:18px;text-align:center;border-top:1px solid var(--line);padding:12px 0 8px;margin:0}
 .lk-hl{color:var(--coral)}.lk-hg{color:var(--brand)}
+/* орбитальные клетки в темах общей химии */
+.orbr{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:10px 0 14px}
+.orbg{display:flex;flex-direction:column;align-items:center;gap:4px}
+.orbg>small{color:var(--muted);font-weight:700}
+.orbx{display:inline-flex}
+.orbx i{font-style:normal;min-width:36px;height:32px;letter-spacing:-2px;border:2px solid var(--ink);margin-left:-2px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:var(--brand)}
+.orbx i:first-child{margin-left:0}
