@@ -464,7 +464,7 @@
   function stepper(u) {
     var ps = phoneState(u), hasG = !!u.group_id && isApproved(u);
     var st2 = ps === 'ok' ? 'done' : 'cur', st3 = hasG ? 'done' : (ps === 'ok' ? 'cur' : 'wait');
-    var d2 = ps === 'ok' ? esc(phoneFmt(u.phone)) + __(' · подтверждён') : ps === 'manual' ? __('Ждём, пока учитель или администратор подтвердит номер') : __('Укажите номер телефона: код придёт в Telegram');
+    var d2 = ps === 'ok' ? esc(phoneFmt(u.phone)) + __(' · подтверждён') : ps === 'manual' ? __('Ждём, пока учитель или администратор подтвердит номер') : __('Укажите номер телефона: код придёт в Telegram. Через этого же бота будут приходить напоминания об оплате.');
     var btn2 = ps === 'none' ? '<button class="btn sm" data-act="phoneOpen">' + __('Подтвердить номер') + '</button>' : '';
     return __('<div class="card stepper"><h3>Ваш путь к занятиям</h3><ol>') +
       '<li class="done"><i>✓</i><div><b>' + __('Регистрация') + '</b><span>' + __('Аккаунт создан') + '</span></div></li>' +
@@ -545,7 +545,7 @@
     var h = __('<section class="hero"><span class="label">Кабинет родителя</span><h1>') + (ok ? __('Успехи ребёнка') : __('Ждём подтверждения')) + '</h1><p>' +
       (ok ? __('Нажмите на карточку ребёнка, чтобы увидеть его темы, тесты, экзамены и календарь. Ниже — о том, как помочь ребёнку учиться.') : __('Администратор или учитель проверит запрос и откроет доступ. Это нужно, чтобы данные ребёнка не попали к чужим людям.')) + '</p></section>';
     if (!ok) h += __('<div class="card"><h3>Что это за сайт</h3><p class="muted" style="margin:8px 0 0">«Химия» — конспекты и тесты по общей химии для учеников лицея. Ученик читает темы и проходит тесты, а вы после подтверждения видите его прогресс и результаты.</p></div>');
-    paint(shell('#/', h + liveKidNotice() + childrenBlock(ME.id, true, null, true) + '<div style="margin-top:26px">' + generalHtml('p', ok ? GENERAL.titleParent : GENERAL.titleParentWait, ok ? GENERAL.introParent : GENERAL.introParentWait) + '</div>'));
+    paint(shell('#/', tgNotice() + h + liveKidNotice() + childrenBlock(ME.id, true, null, true) + '<div style="margin-top:26px">' + generalHtml('p', ok ? GENERAL.titleParent : GENERAL.titleParentWait, ok ? GENERAL.introParent : GENERAL.introParentWait) + '</div>'));
   }
   /* страница ребёнка у родителя: вся информация об успехах */
   function pageChild(sid) {
@@ -1005,7 +1005,7 @@
   function pageAdminStudents() {
     var unassigned = studentsOnly().filter(function (s) { return !s.group_id && (!canBill() || isApproved(s)); }), canGrp = D.groups.length > 0, canPh = ME.role === 'admin' || isMgr() || (ME.role === 'teacher' && (ME.teacher_all || D.teacherGroups.length));
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
-    var h = '<span class="label">' + (ME.role === 'admin' ? __('Панель администратора') : isMgr() ? __('Панель менеджера') : __('Панель учителя')) + __('</span><h1>Ученики</h1>') + approvalCard();
+    var h = '<span class="label">' + (ME.role === 'admin' ? __('Панель администратора') : isMgr() ? __('Панель менеджера') : __('Панель учителя')) + __('</span><h1>Ученики</h1>') + (ME.role === 'admin' ? tgNotice() : '') + approvalCard();
     if (unassigned.length) {
       var rowU = function (s) {
         var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
@@ -2176,12 +2176,19 @@
     var left = Math.ceil((tms(p.ends_at) - Date.now()) / 864e5);
     return left > 0 ? __('до') + ' ' + lastDay(p.ends_at) + ' · ' + __('осталось') + ' ' + left + ' ' + __('дн.') : __('период закончился');
   }
+  /* напоминание подключить Telegram (ученик подключается сам, когда подтверждает номер через бота) */
+  function tgNotice() {
+    if (!ME || ME.role === 'teacher' || !ME.acc || ME.acc.tg !== false || (ME.role === 'student' && !isApproved())) return '';
+    try { if (+localStorage.getItem('cheminy_tgskip_' + ME.id) > Date.now()) return ''; } catch (e) {}
+    return '<div class="notice info billtg" style="margin:0 0 14px"><span>🔔 ' + (ME.role === 'student' || ME.role === 'parent' ? __('Подключите Telegram: туда придут напоминания об оплате и важные сообщения.') : __('Подключите Telegram, чтобы получать напоминания об оплатах.')) + '</span><span class="row" style="gap:6px"><button class="btn sm" data-act="tgLink">' + __('Подключить') + '</button><button class="btn sm ghost" data-act="tgSkip">' + __('Позже') + '</button></span></div>';
+  }
   function accNotice() {
-    var a = ME && ME.role === 'student' && ME.acc, p = a && a.period; if (!p) return '';
+    var tn = tgNotice();
+    var a = ME && ME.role === 'student' && ME.acc, p = a && a.period; if (!p) return tn;
     var left = Math.ceil((tms(p.ends_at) - Date.now()) / 864e5);
-    if (left <= 0 && left > -14) return '<div class="notice err" style="margin:0 0 14px">🔒 ' + __('Период оплаты закончился') + ' ' + lastDay(p.ends_at) + ', ' + __('доступ к разделам закрыт.') + ' ' + __('Чтобы продлить, обратитесь к менеджеру.') + '</div>';
-    if (left > 0 && left <= 5) return '<div class="notice warn" style="margin:0 0 14px">⏰ ' + __('Осталось') + ' ' + left + ' ' + __('дн.') + ': ' + __('доступ по') + ' ' + lastDay(p.ends_at) + '. ' + __('Чтобы продлить, обратитесь к менеджеру.') + '</div>';
-    return '';
+    if (left <= 0 && left > -14) return tn + '<div class="notice err" style="margin:0 0 14px">🔒 ' + __('Период оплаты закончился') + ' ' + lastDay(p.ends_at) + ', ' + __('доступ к разделам закрыт.') + ' ' + __('Чтобы продлить, обратитесь к менеджеру.') + '</div>';
+    if (left > 0 && left <= 5) return tn + '<div class="notice warn" style="margin:0 0 14px">⏰ ' + __('Осталось') + ' ' + left + ' ' + __('дн.') + ': ' + __('доступ по') + ' ' + lastDay(p.ends_at) + '. ' + __('Чтобы продлить, обратитесь к менеджеру.') + '</div>';
+    return tn;
   }
   function pageAwaitApproval() {
     var h = '<section class="hero"><span class="label">' + __('Добро пожаловать') + '</span><h1>✅ ' + __('Регистрация успешно завершена') + '</h1><p>' + __('Подтвердите номер телефона и дождитесь одобрения администратора.') + '</p></section>' + stepper(ME) +
@@ -3230,6 +3237,7 @@
       if (!g && !confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) return;
       API.setGroup(s.id, g).then(refresh).then(function () { toast(g ? __('Ученик добавлен в группу') + ': ' + grpName(g) : __('Ученик убран из группы.')); }).catch(fail);
     },
+    tgSkip: function () { try { localStorage.setItem('cheminy_tgskip_' + ME.id, String(Date.now() + 3 * 864e5)); } catch (e) {} route(); },
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
     approveSt: function (el) { API.approveStudent(el.dataset.id, true).then(function () { toast(__('Ученик одобрен.')); return refresh(); }).catch(fail); },
     tgLink: function () { API.tgLinkStart().then(function (r) { if (!r || r.demo) return toast(__('Демо-режим: бот не подключён.')); window.open('https://t.me/' + r.bot + '?start=' + r.token, '_blank'); toast(__('Откройте бота и нажмите Start. Потом обновите страницу.')); }).catch(fail); },

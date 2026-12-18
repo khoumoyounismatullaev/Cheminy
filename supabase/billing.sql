@@ -645,6 +645,10 @@ begin
   perform set_config('cheminy.bill_ok', '1', true);
   update public.profiles set phone = v.phone, phone_verified_at = now(), phone_manual = null, phone_pending = null, tg_chat_id = coalesce(v.tg_id, tg_chat_id) where id = v.user_id;
   delete from public.phone_verifications where user_id = v.user_id;
+  -- номер подтверждён через бота — значит, Telegram подключён сам; сообщаем об этом в боте
+  if v.tg_id is not null then
+    insert into public.notify_queue(to_user, text, about) values (v.user_id, '✅ Номер подтверждён, Telegram подключён к Cheminy. Сюда будут приходить напоминания об оплате и важные сообщения.', v.user_id);
+  end if;
 end $$;
 
 -- нарушения в тесте → сообщение администратору и менеджеру
@@ -690,6 +694,31 @@ language sql security definer set search_path = public as $$
   insert into public.notify_queue(to_user, text, about) select l.parent_id, '👨‍👩‍👧 ' || public.bill_nm(p_user) || ': ' || p_text, p_user from public.parent_links l where l.student_id = p_user and l.status = 'approved';
   insert into public.notify_queue(to_role, text, about) values ('staff', p_staff, p_user);
 $$;
+-- регистрация, одобрение и перевод в другую группу: сообщения ученику и копия администратору и менеджеру
+create or replace function public.notify_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare nm text; g text;
+begin
+  if new.role::text <> 'student' then return new; end if;
+  nm := coalesce(nullif(trim(coalesce(new.first_name, '') || ' ' || coalesce(new.last_name, '')), ''), new.email);
+  if tg_op = 'INSERT' then
+    insert into public.notify_queue(to_role, text, about) values ('staff', '🆕 Новая регистрация: ' || nm || '. Ждёт одобрения на сайте.', new.id);
+    return new;
+  end if;
+  select name into g from public.groups where id = new.group_id;
+  if old.approved_at is null and new.approved_at is not null then
+    insert into public.notify_queue(to_user, text, about) values (new.id, '✅ Ваша регистрация одобрена' || coalesce('. Группа: ' || g, '') || '. Можно заниматься на сайте.', new.id);
+    insert into public.notify_queue(to_role, text, about) values ('staff', '✅ ' || nm || ' одобрен(а)' || coalesce(', группа ' || g, '') || coalesce('. Одобрил(а): ' || nullif(public.bill_nm(new.approved_by), ''), '') || '.', new.id);
+  elsif old.approved_at is not null and new.group_id is not null and new.group_id is distinct from old.group_id then
+    insert into public.notify_queue(to_user, text, about) values (new.id, '👥 Вы переведены в группу ' || coalesce(g, '—') || '.', new.id);
+    insert into public.notify_queue(to_role, text, about) values ('staff', '👥 ' || nm || ' переведён(а) в группу ' || coalesce(g, '—') || '.', new.id);
+  end if;
+  return new;
+exception when others then return new;   -- уведомление никогда не мешает регистрации и одобрению
+end $$;
+drop trigger if exists profiles_notify on public.profiles;
+create trigger profiles_notify after insert or update of approved_at, group_id on public.profiles for each row execute function public.notify_profile();
+
 create or replace function public.notify_take(p_limit int default 100) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r record; out jsonb := '[]'::jsonb; q record; d numeric; secs text; info text; head text; nm text;

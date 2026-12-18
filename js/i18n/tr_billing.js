@@ -1,6 +1,9 @@
 /* Переводы (billing): менеджер, оплаты, одобрение, активность, заметки, короткие правила. Ключ — русская строка, значение — [uz, en]. */
 (function () {
   var T = {
+    "Укажите номер телефона: код придёт в Telegram. Через этого же бота будут приходить напоминания об оплате.": ["Telefon raqamingizni kiriting: kod Telegramga keladi. Toʻlov eslatmalari ham shu bot orqali keladi.", "Enter your phone number: the code will come in Telegram. Payment reminders will come through the same bot."],
+    "Подключите Telegram: туда придут напоминания об оплате и важные сообщения.": ["Telegramni ulang: u yerga toʻlov eslatmalari va muhim xabarlar keladi.", "Connect Telegram: payment reminders and important messages will come there."],
+    "Позже": ["Keyinroq", "Later"],
     "Группа не изменилась.": ["Guruh oʻzgarmadi.", "The group has not changed."],
     "Ученик убран из группы.": ["Oʻquvchi guruhdan chiqarildi.", "The student was removed from the group."],
     "Одобрить без группы": ["Guruhsiz tasdiqlash", "Approve without a group"],

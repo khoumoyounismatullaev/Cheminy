@@ -6,21 +6,21 @@ const T = {
     hi: 'Здравствуйте! Нажмите кнопку ниже, чтобы поделиться номером: я проверю, что он ваш.', share: '📱 Поделиться номером',
     bad: 'Ссылка устарела. Вернитесь на сайт и нажмите «Получить код в Telegram» ещё раз.', start: 'Откройте бота по кнопке на сайте, чтобы получить код.',
     own: 'Можно поделиться только своим номером. Нажмите кнопку ниже.', nomatch: 'Этот номер не совпадает с введённым на сайте. Вернитесь на сайт и проверьте номер.',
-    code: (c) => 'Ваш код: ' + c + '\nВведите его на сайте. Он действует 5 минут.',
+    code: (c) => 'Ваш код: ' + c + '\nВведите его на сайте. Он действует 5 минут.\n\nПосле подтверждения сюда будут приходить напоминания об оплате и важные сообщения.',
     linked: (n) => 'Готово, ' + n + '! Сюда будут приходить напоминания об оплатах и предупреждения о нарушениях.'
   },
   uz: {
     hi: 'Assalomu alaykum! Raqamni ulashish uchun pastdagi tugmani bosing: uning sizniki ekanini tekshiraman.', share: '📱 Raqamni ulashish',
     bad: 'Havola eskirgan. Saytga qaytib, «Telegramda kod olish» tugmasini yana bosing.', start: 'Kod olish uchun saytdagi tugma orqali botni oching.',
     own: 'Faqat oʻz raqamingizni ulashish mumkin. Pastdagi tugmani bosing.', nomatch: 'Bu raqam saytda kiritilgan raqamga mos kelmadi. Saytga qaytib raqamni tekshiring.',
-    code: (c) => 'Kodingiz: ' + c + '\nUni saytga kiriting. Kod 5 daqiqa amal qiladi.',
+    code: (c) => 'Kodingiz: ' + c + '\nUni saytga kiriting. Kod 5 daqiqa amal qiladi.\n\nTasdiqlangandan keyin bu yerga toʻlov eslatmalari va muhim xabarlar keladi.',
     linked: (n) => 'Tayyor, ' + n + '! Bu yerga toʻlov eslatmalari va qoidabuzarlik haqida ogohlantirishlar keladi.'
   },
   en: {
     hi: 'Hello! Tap the button below to share your number: I will check that it is yours.', share: '📱 Share number',
     bad: 'The link has expired. Go back to the site and tap "Get a code in Telegram" again.', start: 'Open the bot with the button on the site to get a code.',
     own: 'You can only share your own number. Tap the button below.', nomatch: 'This number does not match the one entered on the site. Go back and check the number.',
-    code: (c) => 'Your code: ' + c + '\nEnter it on the site. It is valid for 5 minutes.',
+    code: (c) => 'Your code: ' + c + '\nEnter it on the site. It is valid for 5 minutes.\n\nAfter confirmation, payment reminders and important messages will come here.',
     linked: (n) => 'Done, ' + n + '! Payment reminders and violation alerts will come here.'
   }
 };
