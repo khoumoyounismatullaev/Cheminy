@@ -276,6 +276,10 @@ end $$;
 grant execute on function public.my_access() to authenticated;
 
 -- 4. действия администратора и менеджера
+-- администратор сайта или запуск вручную из SQL Editor в Supabase (там нет входа в аккаунт, но это владелец проекта).
+-- Запрос с сайта без входа (anon) сюда не проходит: у него session_user = authenticator.
+create or replace function public.bill_is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(public.bill_role() = 'admin', false) or (auth.uid() is null and session_user::text not in ('authenticator', 'anon', 'authenticated')) $$;
 create or replace function public.bill_need_staff() returns void language plpgsql stable as $$
 begin if not public.bill_staff() then raise exception 'BILL_STAFF: только администратор или менеджер'; end if; end $$;
 -- языки уведомлений: у каждого человека свой язык (сайт или бот), сообщения хранятся сразу на трёх языках
@@ -404,7 +408,7 @@ create or replace function public.tuition_delete(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare u uuid;
 begin
-  if public.bill_role() <> 'admin' then raise exception 'Удалить оплату может только администратор'; end if;
+  if not public.bill_is_admin() then raise exception 'Удалить оплату может только администратор'; end if;
   update public.tuition_payments set deleted_at = now() where id = p_id and deleted_at is null returning user_id into u;
   if u is null then raise exception 'Запись не найдена'; end if;
   update public.subscriptions set canceled_at = now() where tuition_id = p_id and canceled_at is null;
@@ -502,7 +506,7 @@ create or replace function public.sub_cancel(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare u uuid;
 begin
-  if public.bill_role() <> 'admin' then raise exception 'Отменить оплату может только администратор'; end if;
+  if not public.bill_is_admin() then raise exception 'Отменить оплату может только администратор'; end if;
   update public.subscriptions set canceled_at = now() where id = p_id and canceled_at is null returning user_id into u;
   if u is null then raise exception 'Запись не найдена'; end if;
   insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), u, 'sub_cancel', jsonb_build_object('id', p_id));
@@ -511,7 +515,7 @@ end $$;
 create or replace function public.trial_set(p_group uuid, p_until date, p_secs text default 'ABCE') returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if public.bill_role() <> 'admin' then raise exception 'Пробный доступ задаёт только администратор'; end if;
+  if not public.bill_is_admin() then raise exception 'Пробный доступ задаёт только администратор'; end if;
   if p_until is null then delete from public.group_trials where group_id = p_group;
   else insert into public.group_trials(group_id, secs, until, set_by) values (p_group, public.chem_secs(p_secs), p_until, auth.uid())
        on conflict (group_id) do update set secs = excluded.secs, until = excluded.until, set_by = excluded.set_by, set_at = now();
@@ -524,7 +528,7 @@ create or replace function public.lock_set(p_groups uuid[], p_secs text, p_until
 language plpgsql security definer set search_path = public as $$
 declare arr text[] := public.chem_secs(p_secs); n int := 0; g uuid;
 begin
-  if public.bill_role() <> 'admin' then raise exception 'Закрывать разделы может только администратор'; end if;
+  if not public.bill_is_admin() then raise exception 'Закрывать разделы может только администратор'; end if;
   if cardinality(arr) = 0 then raise exception 'Выберите раздел'; end if;
   if p_groups is null or cardinality(p_groups) = 0 then
     insert into public.section_locks(group_id, secs, until, note, created_by) values (null, arr, p_until, nullif(trim(coalesce(p_note, '')), ''), auth.uid()); n := 1;
@@ -539,7 +543,7 @@ end $$;
 create or replace function public.lock_lift(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if public.bill_role() <> 'admin' then raise exception 'Открывать разделы может только администратор'; end if;
+  if not public.bill_is_admin() then raise exception 'Открывать разделы может только администратор'; end if;
   update public.section_locks set lifted_at = now(), lifted_by = auth.uid() where (p_id is null or id = p_id) and lifted_at is null;
   insert into public.billing_log(actor, action, detail) values (auth.uid(), 'unlock', jsonb_build_object('id', p_id));
 end $$;
@@ -547,7 +551,7 @@ end $$;
 create or replace function public.set_section_price(p_price int) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if public.bill_role() <> 'admin' then raise exception 'Цену меняет только администратор'; end if;
+  if not public.bill_is_admin() then raise exception 'Цену меняет только администратор'; end if;
   if p_price is null or p_price < 0 or p_price > 10000000 then raise exception 'Неверная цена'; end if;
   insert into public.settings(key, value) values ('section_price', to_jsonb(p_price)) on conflict (key) do update set value = excluded.value;
 end $$;
@@ -557,7 +561,7 @@ create or replace function public.set_manager(p_email text, p_on boolean default
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  if public.bill_role() <> 'admin' then raise exception 'Только администратор'; end if;
+  if not public.bill_is_admin() then raise exception 'Только администратор'; end if;
   execute format('update public.profiles set role = %L%s, group_id = null where lower(email) = lower(trim(%L)) and role::text in (''student'', ''manager'', ''parent'')',
     case when p_on then 'manager' else 'student' end,
     case when exists (select 1 from pg_type t join pg_namespace n on n.oid = t.typnamespace where t.typname = 'user_role' and n.nspname = 'public') then '::public.user_role' else '' end, p_email);
@@ -909,6 +913,14 @@ grant execute on function public.bot_link(text, bigint) to service_role;
 revoke all on function public.bot_set_lang(bigint, text) from public, anon, authenticated;
 revoke all on function public.bot_get_lang(bigint) from public, anon, authenticated;
 grant execute on function public.bot_set_lang(bigint, text), public.bot_get_lang(bigint) to service_role;
+-- функции для сайта: только вошедшим пользователям (по умолчанию Postgres разрешает их всем, в том числе без входа)
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname in ('approve_student', 'mgr_set_group', 'order_create', 'order_cancel', 'sub_cancel', 'tuition_add', 'tuition_update',
+              'tuition_delete', 'trial_set', 'set_section_price', 'set_manager', 'lock_set', 'lock_lift', 'bill_overview', 'act_session', 'act_push', 'act_end', 'act_event',
+              'act_get', 'set_my_lang', 'tg_link_start', 'phone_confirm', 'note_add', 'note_delete', 'bill_remind', 'bill_period', 'my_access')
+  loop execute format('revoke all on function %s from public, anon', f); end loop;
+end $$;
 grant execute on function public.approve_student(uuid, boolean), public.mgr_set_group(uuid, uuid), public.order_create(uuid, text), public.order_cancel(uuid),
   public.sub_cancel(uuid), public.tuition_add(uuid, date, int, text, text), public.tuition_update(uuid, date, int, text, text), public.tuition_delete(uuid), public.trial_set(uuid, date, text),
   public.set_section_price(int), public.set_manager(text, boolean), public.lock_set(uuid[], text, date, text), public.lock_lift(uuid), public.bill_overview(), public.act_session(text), public.act_push(uuid, jsonb),
