@@ -1659,9 +1659,9 @@ tr.deleted b.bad{color:var(--bad,#d14b3a);white-space:nowrap}
 .lk-tip p:last-child,.lk-tip ul:last-child{margin-bottom:0}
 .lk-tip.warn{background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
 .lk-tip.warn>b:first-child{color:color-mix(in srgb,var(--gold) 70%,var(--ink))}
-.lk-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.lk-card:last-child:nth-child(odd){grid-column:1/-1}.lk-cards.one{grid-template-columns:1fr}.lk-cards.one .lk-card h4{font-size:15px;color:var(--ink)}
+.lk-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.lk-card:last-child:nth-child(odd){grid-column:1/-1}.lk-cards.one{grid-template-columns:1fr}.lk-cards.one .lk-card h4{font-size:15px;color:var(--ink)}
 .lk-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:center;display:flex;flex-direction:column}
-.lk-card h4{margin:0 0 8px;color:var(--brand);font-size:17px;font-weight:800}
+.lk-card h4{margin:0 0 8px;color:var(--brand);font-size:16px;font-weight:800;overflow-wrap:anywhere;hyphens:auto}
 .lk-card p{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.4}
 .lk-fig{display:flex;justify-content:center;align-items:center;flex:1;overflow-x:auto}
 .lk-figbox{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:14px 0;text-align:center}
