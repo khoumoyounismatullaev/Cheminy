@@ -1232,7 +1232,7 @@ html.cscroll #app{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;ov
 .actsec[hidden]{display:none}
 
 /* ================= Раздел E · Академическая химия ================= */
-.ax{--ax-serif:'Source Serif 4','PT Serif',Georgia,'Times New Roman',serif;--l1:#0b7a69;--l1b:#dcf1ea;--l2:#b07a00;--l2b:#fff1cc;--l3:#5b4bc4;--l3b:#ece9ff;--ax-ink:#0e2322;--ax-paper:#fbfaf6;max-width:880px;margin:0 auto}
+.ax{--ax-serif:'Source Serif 4','PT Serif',Georgia,'Times New Roman',serif;--l1:#0b7a69;--l1b:#dcf1ea;--l2:#b07a00;--l2b:#fff1cc;--l3:#5b4bc4;--l3b:#ece9ff;--ax-ink:#0e2322;--ax-paper:#fbfaf6;max-width:none;margin:0}
 html[data-theme="dark"] .ax{--l1:#4fd1b3;--l1b:#123a33;--l2:#f0c15a;--l2b:#3a2f12;--l3:#a99cff;--l3b:#26214a;--ax-ink:#e7f3f0;--ax-paper:#10201f}
 .ax h1{font-family:var(--ax-serif);font-weight:700;letter-spacing:-.015em}
 .ax-h2{font-family:var(--ax-serif);font-size:clamp(22px,3vw,28px);margin:34px 0 12px}
@@ -1615,3 +1615,28 @@ body.pg-compact .main{padding-top:14px;padding-bottom:16px}
 .tl time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}.tl.in,.tl.out{color:var(--muted)}.tl.in span:last-child{color:var(--ink);font-weight:600}
 .tl .chip{padding:1px 7px;font-size:12px}
 .stgrp{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.stgrp select{min-width:0;max-width:170px}
+/* журнал действий администратора */
+.logday{font-weight:700;font-size:13px;color:var(--muted);margin:12px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.logrow{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:5px 0;font-size:14px;line-height:1.45}
+.logrow time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.logrow.del{background:rgba(209,75,58,.07);border-radius:8px;padding:5px 6px}
+.logrow .chip{padding:1px 7px;font-size:11px}.logrow b.bad{color:var(--bad,#d14b3a)}
+tr.deleted td{opacity:.75}tr.deleted s{text-decoration-thickness:1px}
+.btn.ghost.danger{background:transparent;border-color:var(--line);color:var(--bad,#d14b3a)}.btn.ghost.danger:hover{background:rgba(209,75,58,.08);border-color:var(--bad,#d14b3a)}
+tr.deleted b.bad{color:var(--bad,#d14b3a);white-space:nowrap}
+/* раздел E на ноутбуке: на всю ширину, крупнее */
+@media (min-width:900px){
+  .ax-home .ax-top h1{font-size:40px}
+  .ax-home .ax-top p{font-size:16.5px}
+  .ax-home .ax-find{min-height:54px;border-radius:16px}.ax-home .ax-find input{font-size:16.5px}
+  .ax-home .ax-go{gap:14px}
+  .ax-home .ax-go a{padding:20px;border-radius:18px;min-height:150px}
+  .ax-home .ax-go-ic{width:52px;height:52px;border-radius:14px}.ax-home .ax-go-ic svg{width:32px;height:32px}
+  .ax-home .ax-go b{font-size:19px}.ax-home .ax-go small{font-size:14px}
+  .ax-home .ax-h2.sm{font-size:20px;margin:28px 0 12px}
+  .ax-home .ax-more{gap:10px}.ax-home .ax-more a{padding:10px 16px;font-size:15.5px}
+  .ax-home .ax-blist{gap:12px}.ax-home .ax-blist a{padding:14px 16px;border-radius:16px}
+  .ax-home .ax-blist .ax-blk-ic{width:44px;height:44px}.ax-home .ax-blist .ax-blk-ic svg{width:26px;height:26px}
+  .ax-home .ax-blist b{font-size:16.5px}.ax-home .ax-blist small{font-size:15px}
+  .ax-home .ax-cont{padding:16px 18px}.ax-home .ax-cont b{font-size:17px}
+}

@@ -78,7 +78,8 @@ create table if not exists public.tuition_payments (
   deleted_at timestamptz,
   warned_5d timestamptz, warned_3d timestamptz, warned_1d timestamptz, warned_end timestamptz
 );
-alter table public.tuition_payments add column if not exists overdue_last date;   -- последний день, когда писали «оплата просрочена»
+alter table public.tuition_payments add column if not exists overdue_last date;
+alter table public.tuition_payments add column if not exists deleted_by uuid;   -- последний день, когда писали «оплата просрочена»
 create index if not exists tuition_user_period on public.tuition_payments (user_id, ends_at desc);
 alter table public.tuition_payments enable row level security;
 do $$ declare c record; begin   -- бесплатное обучение: сумма 0 (для базы, где таблица уже была)
@@ -402,17 +403,45 @@ begin
    where id = p_id;
   update public.subscriptions set ends_at = en, starts_at = least(starts_at, en) where tuition_id = p_id and canceled_at is null;
   insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), t.user_id, 'tuition_update', jsonb_build_object('id', p_id, 'old', to_jsonb(t), 'amount', p_amount, 'start', p_start));
+  if not public.bill_is_admin() then
+    perform public.bill_admin_note(t.user_id, '✏️', 'исправил(а) оплату', 'toʻlovni tuzatdi', 'edited a payment',
+      public.bill_sum(t.amount) || ' · ' || to_char(t.starts_on, 'DD.MM.YYYY') || ' → ' || public.bill_sum(p_amount) || ' · ' || to_char(coalesce(p_start, t.starts_on), 'DD.MM.YYYY'));
+  end if;
 end $$;
 
+-- сообщение администратору о действии менеджера с оплатой (на языке администратора)
+create or replace function public.bill_admin_note(p_user uuid, p_icon text, ru text, uz text, en text, p_what text) returns void
+language sql security definer set search_path = public as $$
+  insert into public.notify_queue(to_role, text, about, texts) values ('admin', p_icon || ' ' || public.bill_nm(auth.uid()) || ' ' || ru, p_user,
+    public.t3(p_icon || ' ' || public.bill_nm(auth.uid()) || ' (менеджер) ' || ru || ': ' || public.bill_nm(p_user) || ' — ' || p_what || '.',
+              p_icon || ' ' || public.bill_nm(auth.uid()) || ' (menejer) ' || uz || ': ' || public.bill_nm(p_user) || ' — ' || p_what || '.',
+              p_icon || ' ' || public.bill_nm(auth.uid()) || ' (manager) ' || en || ': ' || public.bill_nm(p_user) || ' — ' || p_what || '.')) $$;
+-- удалить оплату может администратор и менеджер; запись не стирается (видна администратору, её можно восстановить)
 create or replace function public.tuition_delete(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare u uuid;
+declare t public.tuition_payments; at_ timestamptz := now();
 begin
-  if not public.bill_is_admin() then raise exception 'Удалить оплату может только администратор'; end if;
-  update public.tuition_payments set deleted_at = now() where id = p_id and deleted_at is null returning user_id into u;
-  if u is null then raise exception 'Запись не найдена'; end if;
-  update public.subscriptions set canceled_at = now() where tuition_id = p_id and canceled_at is null;
-  insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), u, 'tuition_delete', jsonb_build_object('id', p_id));
+  perform public.bill_need_staff();
+  select * into t from public.tuition_payments where id = p_id and deleted_at is null for update;
+  if not found then raise exception 'Запись не найдена'; end if;
+  update public.tuition_payments set deleted_at = at_, deleted_by = auth.uid() where id = p_id;
+  update public.subscriptions set canceled_at = at_ where tuition_id = p_id and canceled_at is null;
+  insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), t.user_id, 'tuition_delete', jsonb_build_object('id', p_id, 'old', to_jsonb(t)));
+  if not public.bill_is_admin() then
+    perform public.bill_admin_note(t.user_id, '🗑', 'удалил(а) оплату', 'toʻlovni oʻchirdi', 'deleted a payment',
+      public.bill_sum(t.amount) || ', ' || to_char(t.starts_on, 'DD.MM.YYYY') || ' – ' || public.bill_last(t.ends_at));
+  end if;
+end $$;
+create or replace function public.tuition_restore(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare t public.tuition_payments;
+begin
+  if not public.bill_is_admin() then raise exception 'Восстановить оплату может только администратор'; end if;
+  select * into t from public.tuition_payments where id = p_id and deleted_at is not null for update;
+  if not found then raise exception 'Запись не найдена'; end if;
+  update public.subscriptions set canceled_at = null where tuition_id = p_id and canceled_at = t.deleted_at;
+  update public.tuition_payments set deleted_at = null, deleted_by = null where id = p_id;
+  insert into public.billing_log(actor, user_id, action, detail) values (auth.uid(), t.user_id, 'tuition_restore', jsonb_build_object('id', p_id));
 end $$;
 
 -- заказ разделов: деньги за разделы идут картой на счёт владельца (Uzum Bank — после подключения).
@@ -592,7 +621,12 @@ begin
     'orders', coalesce((select jsonb_agg(to_jsonb(o) order by o.created_at desc) from public.section_orders o where o.created_at > now() - interval '120 days'), '[]'::jsonb),
     'notes', coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at desc) from public.student_notes n where n.deleted_at is null), '[]'::jsonb),
     'price', coalesce((select (value #>> '{}')::int from public.settings where key = 'section_price'), 60000),
-    'tg', (select tg_chat_id is not null from public.profiles where id = auth.uid()));
+    'tg', (select tg_chat_id is not null from public.profiles where id = auth.uid()),
+    'tuition_del', case when public.bill_role() = 'admin' then coalesce((select jsonb_agg(to_jsonb(t) || jsonb_build_object('deleted_by_name', public.bill_nm(t.deleted_by)) order by t.deleted_at desc)
+                     from public.tuition_payments t where t.deleted_at is not null and t.deleted_at > now() - interval '13 months'), '[]'::jsonb) else '[]'::jsonb end,
+    'log', case when public.bill_role() = 'admin' then coalesce((select jsonb_agg(x order by (x->>'id')::bigint desc) from (
+                     select to_jsonb(l) || jsonb_build_object('actor_name', public.bill_nm(l.actor), 'actor_role', (select role::text from public.profiles where id = l.actor), 'user_name', public.bill_nm(l.user_id)) x
+                       from public.billing_log l order by l.id desc limit 400) y), '[]'::jsonb) else '[]'::jsonb end);
 end $$;
 
 -- 5. активность: начало сессии, время на страницах (каждую минуту), выход
@@ -918,11 +952,11 @@ do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname in ('approve_student', 'mgr_set_group', 'order_create', 'order_cancel', 'sub_cancel', 'tuition_add', 'tuition_update',
               'tuition_delete', 'trial_set', 'set_section_price', 'set_manager', 'lock_set', 'lock_lift', 'bill_overview', 'act_session', 'act_push', 'act_end', 'act_event',
-              'act_get', 'set_my_lang', 'tg_link_start', 'phone_confirm', 'note_add', 'note_delete', 'bill_remind', 'bill_period', 'my_access')
+              'act_get', 'set_my_lang', 'tuition_restore', 'bill_admin_note', 'tg_link_start', 'phone_confirm', 'note_add', 'note_delete', 'bill_remind', 'bill_period', 'my_access')
   loop execute format('revoke all on function %s from public, anon', f); end loop;
 end $$;
 grant execute on function public.approve_student(uuid, boolean), public.mgr_set_group(uuid, uuid), public.order_create(uuid, text), public.order_cancel(uuid),
-  public.sub_cancel(uuid), public.tuition_add(uuid, date, int, text, text), public.tuition_update(uuid, date, int, text, text), public.tuition_delete(uuid), public.trial_set(uuid, date, text),
+  public.sub_cancel(uuid), public.tuition_add(uuid, date, int, text, text), public.tuition_update(uuid, date, int, text, text), public.tuition_delete(uuid), public.tuition_restore(uuid), public.trial_set(uuid, date, text),
   public.set_section_price(int), public.set_manager(text, boolean), public.lock_set(uuid[], text, date, text), public.lock_lift(uuid), public.bill_overview(), public.act_session(text), public.act_push(uuid, jsonb),
   public.act_end(uuid), public.act_event(uuid, text), public.act_get(uuid), public.set_my_lang(text), public.tg_link_start(), public.phone_confirm(text), public.note_add(uuid, text), public.note_delete(uuid) to authenticated;
 

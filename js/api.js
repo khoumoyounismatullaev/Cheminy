@@ -365,7 +365,9 @@
       });
       out.me = Object.assign({}, out.me, { acc: accOf(db, m) });
       if (m.role === 'student') out.tuition = (db.tuition || []).filter(function (t) { return t.user_id === m.id && !t.deleted_at; }).sort(function (a, b) { return a.starts_on < b.starts_on ? 1 : -1; });
-      if (billStaff(m)) out.bill = { subs: db.subs, tuition: db.tuition.filter(function (t) { return !t.deleted_at; }), trials: db.trials, price: db.price, notes: (db.notes || []).filter(function (n) { return !n.deleted_at; }), orders: db.orders || [], locks: (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)); }), pay: !!db.pay, deliveries: db.deliveries || [], tg: !!m.tg_chat_id, log: m.role === 'admin' ? db.bill_log.slice(-100) : [] };
+      if (billStaff(m)) out.bill = { subs: db.subs, tuition: db.tuition.filter(function (t) { return !t.deleted_at; }), trials: db.trials, price: db.price, notes: (db.notes || []).filter(function (n) { return !n.deleted_at; }), orders: db.orders || [], locks: (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)); }), pay: !!db.pay, deliveries: db.deliveries || [], tg: !!m.tg_chat_id,
+        log: m.role === 'admin' ? db.bill_log.map(function (l, i) { var a = db.profiles.filter(function (p) { return p.id === l.actor; })[0], u = db.profiles.filter(function (p) { return p.id === l.user_id; })[0]; return Object.assign({ id: i + 1, actor_name: a ? (a.first_name + ' ' + a.last_name).trim() : '', actor_role: a ? a.role : null, user_name: u ? (u.first_name + ' ' + u.last_name).trim() : '' }, l); }).reverse().slice(0, 400) : [],
+        tuition_del: m.role === 'admin' ? db.tuition.filter(function (t) { return t.deleted_at; }).map(function (t) { var a = db.profiles.filter(function (p) { return p.id === t.deleted_by; })[0]; return Object.assign({ deleted_by_name: a ? (a.first_name + ' ' + a.last_name).trim() : '' }, t); }) : [] };
       return ok(JSON.parse(JSON.stringify(out)));
     };
     function stOf(db, id) { return db.profiles.filter(function (p) { return p.id === id && p.role === 'student'; })[0]; }
@@ -414,17 +416,30 @@
       var db = load(), m = me(db); if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!stOf(db, sid)) return fail(__('Ученик не найден.'));
       amount = parseInt(amount, 10); if (!(amount >= 0)) return fail(__('Укажите сумму.')); start = /^\d{4}-\d{2}-\d{2}$/.test(start || '') ? start : dayOf(0);
       db.tuition.push({ id: uid(), user_id: sid, paid_on: dayOf(0), starts_on: start, ends_at: periodEnd(start), amount: amount, method: METHODS.indexOf(method) >= 0 ? method : 'other', note: String(note || '').slice(0, 300), created_by: m.id, created_at: new Date().toISOString() });
-      billLog(db, m, sid, 'tuition_add', { amount: amount, start: start }); save(); return ok();
+      billLog(db, m, sid, 'tuition_add', { amount: amount, start: start || dayOf(0) }); save(); return ok();
     };
     A.tuitionUpdate = function (id, start, amount, method, note) {
       var db = load(), m = me(db), t = db.tuition.filter(function (x) { return x.id === id && !x.deleted_at; })[0]; if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!t) return fail(__('Запись не найдена. Обновите страницу.'));
       amount = parseInt(amount, 10); if (!(amount >= 0)) return fail(__('Укажите сумму.'));
+      var old = JSON.parse(JSON.stringify(t));
       if (/^\d{4}-\d{2}-\d{2}$/.test(start || '')) { t.starts_on = start; t.ends_at = periodEnd(start); }
       t.amount = amount; if (METHODS.indexOf(method) >= 0) t.method = method; t.note = String(note || '').slice(0, 300); t.updated_by = m.id; t.updated_at = new Date().toISOString();
       db.subs.forEach(function (x) { if (x.tuition_id === id && !x.canceled_at) x.ends_at = t.ends_at; });
-      billLog(db, m, t.user_id, 'tuition_update', { id: id }); save(); return ok();
+      billLog(db, m, t.user_id, 'tuition_update', { id: id, old: old, amount: amount, start: start }); save(); return ok();
     };
-    A.tuitionDelete = function (id) { var db = load(), m = me(db), x = db.tuition.filter(function (y) { return y.id === id; })[0]; if (!m || m.role !== 'admin') return fail(__('Удалить оплату может только администратор.')); if (x) { x.deleted_at = new Date().toISOString(); db.subs.forEach(function (z) { if (z.tuition_id === id && !z.canceled_at) z.canceled_at = x.deleted_at; }); } save(); return ok(); };
+    A.tuitionDelete = function (id) {
+      var db = load(), m = me(db), x = db.tuition.filter(function (y) { return y.id === id && !y.deleted_at; })[0];
+      if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!x) return fail(__('Запись не найдена. Обновите страницу.'));
+      var old = JSON.parse(JSON.stringify(x)); x.deleted_at = new Date().toISOString(); x.deleted_by = m.id;
+      db.subs.forEach(function (z) { if (z.tuition_id === id && !z.canceled_at) z.canceled_at = x.deleted_at; });
+      billLog(db, m, x.user_id, 'tuition_delete', { id: id, old: old }); save(); return ok();
+    };
+    A.tuitionRestore = function (id) {
+      var db = load(), m = me(db), x = db.tuition.filter(function (y) { return y.id === id && y.deleted_at; })[0];
+      if (!m || m.role !== 'admin') return fail(__('Восстановить оплату может только администратор.')); if (!x) return fail(__('Запись не найдена. Обновите страницу.'));
+      db.subs.forEach(function (z) { if (z.tuition_id === id && z.canceled_at === x.deleted_at) z.canceled_at = null; });
+      x.deleted_at = null; x.deleted_by = null; billLog(db, m, x.user_id, 'tuition_restore', { id: id }); save(); return ok();
+    };
     A.trialSet = function (gid, until, secs) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Пробный доступ задаёт только администратор.'));
       db.trials = db.trials.filter(function (t) { return t.group_id !== gid; }); if (until) db.trials.push({ group_id: gid, until: until, secs: secs || ['A', 'B', 'C', 'E'] }); save(); return ok();
@@ -1077,7 +1092,7 @@
             out.tuition = b[2] || [];
             var o = b[1];
             if (o) {
-              out.bill = { subs: o.subs || [], tuition: o.tuition || [], trials: o.trials || [], notes: o.notes || [], orders: o.orders || [], locks: o.locks || [], pay: !!o.pay, deliveries: o.deliveries || [], price: o.price || 60000, tg: !!o.tg, log: [] };
+              out.bill = { subs: o.subs || [], tuition: o.tuition || [], trials: o.trials || [], notes: o.notes || [], orders: o.orders || [], locks: o.locks || [], pay: !!o.pay, deliveries: o.deliveries || [], price: o.price || 60000, tg: !!o.tg, log: o.log || [], tuition_del: o.tuition_del || [] };
               if (me.role === 'manager') { out.profiles = o.profiles || []; out.groups = o.groups || []; out.links = o.links || []; out.reads = o.reads || []; out.results = o.results || []; }
             }
             return out;
@@ -1248,6 +1263,7 @@
     A.tuitionAdd = function (sid, start, amount, method, note) { return BILL('tuition_add', { p_user: sid, p_start: start || null, p_amount: parseInt(amount, 10), p_method: method || 'cash', p_note: note || null }); };
     A.tuitionUpdate = function (id, start, amount, method, note) { return BILL('tuition_update', { p_id: id, p_start: start || null, p_amount: parseInt(amount, 10), p_method: method || 'cash', p_note: note || null }); };
     A.tuitionDelete = function (id) { return BILL('tuition_delete', { p_id: id }); };
+    A.tuitionRestore = function (id) { return BILL('tuition_restore', { p_id: id }); };
     A.trialSet = function (gid, until, secs) { return BILL('trial_set', { p_group: gid, p_until: until || null, p_secs: (secs || ['A', 'B', 'C', 'E']).join('') }); };
     A.setSectionPrice = function (v) { return BILL('set_section_price', { p_price: parseInt(v, 10) }); };
     A.setManager = function (email, on) { return BILL('set_manager', { p_email: String(email || '').trim(), p_on: on !== false }); };

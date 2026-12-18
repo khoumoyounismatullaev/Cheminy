@@ -2256,9 +2256,49 @@
         '<div class="card"><h3>' + __('Цена и менеджеры') + '</h3><div class="row" style="align-items:end"><label class="field" style="margin:0"><span>' + __('Цена раздела на 30 дней, сум') + '</span><input id="bprice" type="number" min="0" step="1000" value="' + (B.price || 60000) + '"></label><button class="btn sm" data-act="billPrice">' + __('Сохранить') + '</button></div>' +
         '<h4 style="margin:18px 0 6px">' + __('Менеджеры') + '</h4>' + (mgrs || '<p class="muted small" style="margin:0">' + __('Пока нет.') + '</p>') +
         '<div class="row" style="margin-top:10px;align-items:end"><label class="field" style="margin:0;flex:1;min-width:200px"><span>' + __('Почта зарегистрированного человека') + '</span><input id="mgre" type="email" placeholder="manager@example.com"></label><button class="btn sm" data-act="mgrSet" data-on="1">' + __('Сделать менеджером') + '</button></div></div></div>';
+      h += logCard();
     }
     paint(shell('#/admin/billing', h));
     var bq = document.getElementById('bq'); if (bq) bq.addEventListener('input', function () { bf.q = bq.value; var b = document.getElementById('btb'); if (b) b.innerHTML = billRows(); });
+  }
+  /* журнал действий с оплатами и учениками: видит только администратор (кто, когда и что добавил, исправил или удалил) */
+  var logF = { k: 'all', n: 60 };
+  function logText(l) {
+    var d = l.detail || {}, o = d.old || null, day = function (x) { return x ? dmy(String(x).slice(0, 10) + 'T12:00:00') : ''; };
+    switch (l.action) {
+      case 'tuition_add': return __('отметил(а) оплату') + ': <b>' + sumF(d.amount) + '</b>' + (d.start ? ' · ' + __('с') + ' ' + day(d.start) : '');
+      case 'tuition_update': return __('исправил(а) оплату') + ': ' + (o ? sumF(o.amount) + ' · ' + day(o.starts_on) : '') + ' → <b>' + sumF(d.amount) + '</b>' + (d.start ? ' · ' + day(d.start) : '');
+      case 'tuition_delete': return '<b class="bad">' + __('удалил(а) оплату') + '</b>' + (o ? ': ' + sumF(o.amount) + ' · ' + day(o.starts_on) + ' – ' + lastDay(o.ends_at) : '');
+      case 'tuition_restore': return __('восстановил(а) оплату');
+      case 'approve': return __('одобрил(а) ученика');
+      case 'unapprove': return __('снял(а) одобрение');
+      case 'group': return d.group ? __('перевёл(а) в группу') + ' ' + esc(grpName(d.group)) : __('убрал(а) из группы');
+      case 'manager': return (d.on ? __('назначил(а) менеджером') : __('снял(а) менеджера')) + ' ' + esc(d.email || '');
+      case 'order_create': return __('оформил(а) заказ разделов') + ' ' + esc((d.secs || []).join(', ')) + ' · ' + sumF(d.total);
+      case 'order_pay': return __('заказ оплачен');
+      case 'sub_cancel': return __('отменил(а) раздел');
+      case 'trial': return __('пробный доступ группы') + ' ' + esc(grpName(d.group)) + (d.until ? ' · ' + __('до') + ' ' + day(d.until) : ' · ' + __('снят'));
+      case 'lock': return __('закрыл(а) разделы') + ' ' + esc((d.secs || []).join(', '));
+      case 'unlock': return __('открыл(а) разделы');
+      default: return esc(l.action);
+    }
+  }
+  function logCard() {
+    var all = (D.bill && D.bill.log) || [], pay = /^tuition_|^order_|^sub_/;
+    var L = all.filter(function (l) { return logF.k === 'all' || (logF.k === 'mgr' ? l.actor_role === 'manager' : logF.k === 'del' ? l.action === 'tuition_delete' : pay.test(l.action)); });
+    var nDel = all.filter(function (l) { return l.action === 'tuition_delete'; }).length, day = '';
+    var rows = L.slice(0, logF.n).map(function (l) {
+      var dd = dmy(l.at), head = dd !== day ? '<div class="logday">' + dd + '</div>' : ''; day = dd;
+      var role = l.actor_role === 'manager' ? '<span class="chip warn">' + __('менеджер') + '</span>' : l.actor_role === 'admin' ? '<span class="chip">' + __('администратор') + '</span>' : l.actor ? '' : '<span class="chip">' + __('система') + '</span>';
+      return head + '<div class="logrow' + (l.action === 'tuition_delete' ? ' del' : '') + '"><time>' + hm(l.at) + '</time><div><b>' + esc(l.actor_name || (l.actor ? '—' : 'SQL')) + '</b> ' + role + ' ' + logText(l) +
+        (l.user_id ? ' · <a href="#/view/student/' + l.user_id + '">' + esc(l.user_name || '—') + '</a>' : '') + '</div></div>';
+    }).join('');
+    var chip = function (k, t) { return '<button type="button" class="grpchip' + (logF.k === k ? ' on' : '') + '" data-act="logF" data-k="' + k + '"><b>' + t + '</b></button>'; };
+    return '<details class="card fold big" id="billlog" style="margin-top:18px"' + (logF.open ? ' open' : '') + '><summary><b>' + __('Журнал действий') + '</b><span class="muted small">' + all.length + (nDel ? ' · 🗑 ' + nDel : '') + '</span></summary>' +
+      '<p class="muted small" style="margin:4px 0 10px">' + __('Кто и когда отмечал, исправлял и удалял оплаты, одобрял учеников и менял группы. Видит только администратор. Удалённую оплату можно восстановить на странице ученика.') + '</p>' +
+      '<div class="grpchips" style="margin:0 0 10px">' + chip('all', __('Все')) + chip('mgr', __('Менеджеры')) + chip('pay', __('Оплаты')) + chip('del', '🗑 ' + __('Удаления')) + '</div>' +
+      (rows || '<p class="muted small" style="margin:0">' + __('Пока пусто.') + '</p>') +
+      (L.length > logF.n ? '<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act="logMore">' + __('Показать ещё') + '</button></div>' : '') + '</details>';
   }
   /* страница ученика: оплата, разделы, «Открыть доступ», история */
   function tuForm(t, sid) {
@@ -2277,7 +2317,7 @@
       var left = Math.ceil((tms(p.ends_at) - Date.now()) / 864e5);
       h += '<div class="payperiod"><b>' + __('Оплачено') + ' ' + dmy(p.paid_on + 'T12:00:00') + ' · ' + sumF(p.amount) + '</b><span>' + __('Период') + ': ' + dmy(p.starts_on + 'T12:00:00') + ' – ' + lastDay(p.ends_at) + ' <span class="chip ' + (left <= 5 ? 'warn' : 'ok') + '">' + __('осталось') + ' ' + left + ' ' + __('дн.') + '</span></span>' +
         '<span class="muted small">' + (M[p.method] || '') + ' · ' + __('отметил(а)') + ' ' + esc(who(p.created_by)) + ', ' + dmy(p.created_at) + ' ' + hm(p.created_at) + '</span>' +
-        '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="tuEdit" data-id="' + p.id + '">' + __('Исправить') + '</button><button class="btn sm ghost" data-act="tuNew">' + __('Отметить следующую оплату') + '</button></div></div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="tuEdit" data-id="' + p.id + '">' + __('Исправить') + '</button><button class="btn sm ghost danger" data-act="tuitionDel" data-id="' + p.id + '">' + __('Удалить') + '</button><button class="btn sm ghost" data-act="tuNew">' + __('Отметить следующую оплату') + '</button></div></div>' +
         '<div id="tuedit-' + p.id + '" class="tubox" hidden>' + tuForm(p, s.id) + '</div><div id="tunew" class="tubox" hidden>' + tuForm(null, s.id) + '</div>';
     } else {
       var lt = lastTu(s.id);
@@ -2301,14 +2341,17 @@
     }).join('') + '</details>';
     var po = ordersOf(s.id, 'pending');
     if (po.length) h += '<h4 style="margin:18px 0 6px">' + __('Ждут оплаты') + '</h4>' + po.map(function (o) { return orderRow(o, false); }).join('');
-    var hist = tuOf(s.id).map(function (t) { return { at: t.created_at, kind: 't', x: t }; }).concat(((B.subs || []).filter(function (x) { return x.user_id === s.id; })).map(function (x) { return { at: x.created_at, kind: 's', x: x }; })).sort(function (u, v) { return tms(v.at) - tms(u.at); });
+    var hist = tuOf(s.id).map(function (t) { return { at: t.created_at, kind: 't', x: t }; }).concat(((adm && B.tuition_del) || []).filter(function (t) { return t.user_id === s.id; }).map(function (t) { return { at: t.created_at, kind: 'd', x: t }; })).concat(((B.subs || []).filter(function (x) { return x.user_id === s.id; })).map(function (x) { return { at: x.created_at, kind: 's', x: x }; })).sort(function (u, v) { return tms(v.at) - tms(u.at); });
     if (hist.length) h += '<details class="fold"><summary><b>' + __('История оплат') + '</b><span class="muted small">' + hist.length + '</span></summary><div class="tblwrap"><table class="tbl stack"><thead><tr><th>' + __('Дата и время') + '</th><th>' + __('Что') + '</th><th>' + __('Сумма') + '</th><th>' + __('Период') + '</th><th>' + __('Отметил') + '</th><th></th></tr></thead><tbody>' + hist.slice(0, 40).map(function (e) {
       var x = e.x, isT = e.kind === 't';
+      if (e.kind === 'd') return '<tr class="deleted"><td data-l="">' + dmy(x.created_at) + ' ' + hm(x.created_at) + '</td><td data-l="' + esc(__('Что')) + '"><div>' + __('Оплата обучения') + ' · <b class="bad">🗑 ' + __('удалена') + '</b><div class="muted small">' + esc(x.deleted_by_name || '—') + ', ' + dmy(x.deleted_at) + ' ' + hm(x.deleted_at) + '</div></div></td>' +
+        '<td data-l="' + esc(__('Сумма')) + '"><s>' + sumF(x.amount) + '</s></td><td data-l="' + esc(__('Период')) + '"><s>' + dmy(x.starts_on + 'T12:00:00') + ' – ' + lastDay(x.ends_at) + '</s></td><td data-l="' + esc(__('Отметил')) + '">' + esc(who(x.created_by)) + '</td>' +
+        '<td><button class="btn sm ghost" data-act="tuitionRestore" data-id="' + x.id + '">' + __('Восстановить') + '</button></td></tr>';
       return '<tr' + (x.canceled_at ? ' class="muted"' : '') + '><td data-l="">' + dmy(x.created_at) + ' ' + hm(x.created_at) + '</td><td data-l="' + esc(__('Что')) + '">' + (isT ? __('Оплата обучения') : __('Раздел') + ' ' + x.sec + ' · ' + esc(SECN(x.sec))) + (x.canceled_at ? ' <span class="chip bad">' + __('отменено') + '</span>' : '') + (x.note ? '<div class="muted small">' + esc(x.note) + '</div>' : '') + '</td>' +
         '<td data-l="' + esc(__('Сумма')) + '">' + sumF(x.amount) + '<div class="muted small">' + (M[x.method] || '') + '</div></td>' +
         '<td data-l="' + esc(__('Период')) + '">' + (isT ? dmy(x.starts_on + 'T12:00:00') : dmy(x.starts_at)) + ' – ' + lastDay(x.ends_at) + '</td>' +
         '<td data-l="' + esc(__('Отметил')) + '">' + esc(who(x.created_by)) + (x.updated_at ? '<div class="muted small">' + __('исправил(а)') + ' ' + esc(who(x.updated_by)) + ' ' + dmy(x.updated_at) + ' ' + hm(x.updated_at) + '</div>' : '') + '</td>' +
-        '<td>' + (isT ? '<button class="btn sm ghost" data-act="tuEdit" data-id="' + x.id + '">' + __('Исправить') + '</button>' + (adm ? '<button class="btn sm ghost" data-act="tuitionDel" data-id="' + x.id + '">' + __('Удалить') + '</button>' : '') : (adm && !x.canceled_at ? '<button class="btn sm ghost" data-act="subCancel" data-id="' + x.id + '">' + __('Отменить') + '</button>' : '')) + '</td></tr>' +
+        '<td>' + (isT ? '<button class="btn sm ghost" data-act="tuEdit" data-id="' + x.id + '">' + __('Исправить') + '</button>' + '<button class="btn sm ghost danger" data-act="tuitionDel" data-id="' + x.id + '">' + __('Удалить') + '</button>' : (adm && !x.canceled_at ? '<button class="btn sm ghost" data-act="subCancel" data-id="' + x.id + '">' + __('Отменить') + '</button>' : '')) + '</td></tr>' +
         (isT && (!p || p.id !== x.id) ? '<tr id="tuedit-' + x.id + '" class="tubox" hidden><td colspan="6">' + tuForm(x, s.id) + '</td></tr>' : '');
     }).join('') + '</tbody></table></div></details>';
     return h + '</div>';
@@ -3269,7 +3312,15 @@
       API.tuitionAdd(el.dataset.id, g('tst'), amt, g('tmeth'), g('tnote')).then(function () { toast(__('Оплата отмечена.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(function (e) { el.disabled = false; fail(e); });
     },
     billGroup: function (el) { bf.g = el.dataset.g; bf.q = ''; pageBilling(); },
-    tuitionDel: function (el) { if (!confirm(__('Удалить эту оплату?'))) return; API.tuitionDelete(el.dataset.id).then(function () { try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(fail); },
+    tuitionDel: function (el) {
+      var t = (D.tuition || []).concat((D.bill && D.bill.tuition) || []).filter(function (x) { return x.id === el.dataset.id; })[0];
+      var what = t ? sumF(t.amount) + ' · ' + dmy(t.starts_on + 'T12:00:00') + ' – ' + lastDay(t.ends_at) : '';
+      if (!confirm(__('Удалить оплату') + (what ? ' ' + what : '') + '?\n' + __('Доступ ученика по этой оплате закроется.') + (ME.role === 'admin' ? '' : '\n' + __('Администратор увидит, кто и когда удалил оплату.')))) return;
+      API.tuitionDelete(el.dataset.id).then(function () { toast(__('Оплата удалена.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(fail);
+    },
+    tuitionRestore: function (el) { if (!confirm(__('Восстановить эту оплату? Доступ ученика по ней снова откроется.'))) return; API.tuitionRestore(el.dataset.id).then(function () { toast(__('Оплата восстановлена.')); try { sessionStorage.setItem('cheminy_tobill', '1'); } catch (e) {} return refresh(); }).catch(fail); },
+    logF: function (el) { logF.k = el.dataset.k; logF.n = 60; logF.open = true; route(); },
+    logMore: function () { logF.n += 100; logF.open = true; route(); },
     noteAdd: function (el) { var t = document.getElementById('ntext'); if (!t || !t.value.trim()) return toast(__('Напишите текст заметки.')); API.noteAdd(el.dataset.id, t.value).then(function () { toast(__('Заметка добавлена.')); return refresh(); }).catch(fail); },
     noteDel: function (el) { if (!confirm(__('Удалить заметку?'))) return; API.noteDelete(el.dataset.id).then(refresh).catch(fail); },
     lockSet: function () {
