@@ -119,7 +119,7 @@
     sf: sf, chain: chain, ring: ring,
     tag: function (t) { return '<span class="lk-tag">' + t + '</span>'; },
     def: function (t) { return '<p class="lk-def">' + t + '</p>'; },
-    key: function (f, cap) { return '<div class="lk-key"><span>' + __('Запомни!') + '</span><b>' + f + '</b>' + (cap ? '<small>' + cap + '</small>' : '') + '</div>'; },
+    key: function (f, cap) { return '<div class="lk-key' + (f.replace(/<[^>]+>/g, '').length > 14 ? ' txt' : '') + '"><span>' + __('Запомни!') + '</span><b>' + f + '</b>' + (cap ? '<small>' + cap + '</small>' : '') + '</div>'; },
     tip: function (head, html, kind) { return '<div class="lk-tip' + (kind ? ' ' + kind : '') + '"><b>' + head + '</b>' + html + '</div>'; },
     cards: function (list, one) { return '<div class="lk-cards' + (one ? ' one' : '') + '">' + list.map(function (c) { return '<div class="lk-card">' + (c.h ? '<h4>' + c.h.replace(/(\d)-/g, '$1\u2011') + '</h4>' : '') + '<div class="lk-fig">' + c.f + '</div>' + (c.cap ? '<p>' + c.cap + '</p>' : '') + '</div>'; }).join('') + '</div>'; },
     fig: function (f, cap) { return '<div class="lk-figbox"><div class="lk-fig">' + f + '</div>' + (cap ? '<p>' + cap + '</p>' : '') + '</div>'; },
