@@ -257,7 +257,13 @@
     'Новое устройство': ['Yangi qurilma', 'New device'],
     'Аккаунт работает на ваших устройствах': ['Hisob sizning qurilmalaringizda ishlaydi', 'The account works on your devices'],
     'Администратор получил запрос на это устройство. Когда он разрешит, нажмите «Обновить».': ['Administrator bu qurilma uchun soʻrovni oldi. U ruxsat berganda «Yangilash» tugmasini bosing.', 'The administrator has received a request for this device. Once they allow it, tap “Refresh”.'],
-    'Обновить': ['Yangilash', 'Refresh']
+    'Обновить': ['Yangilash', 'Refresh'],
+    'Вместо': ['Oʻrniga:', 'Instead of'],
+    'Сам перепривязывал устройство:': ['Qurilmani oʻzi qayta bogʻlagan:', 'Re-linked a device on their own:'],
+    'из 3 за 30 дней': ['marta (30 kunda 3 tagacha)', 'of 3 in 30 days'],
+    'Сначала запустите в Supabase файл supabase/devices3.sql.': ['Avval Supabase’da supabase/devices3.sql faylini ishga tushiring.', 'First run supabase/devices3.sql in Supabase.'],
+    'Ученик с доступом входит не больше чем с двух устройств. Если браузер забыл устройство, а ученик входит с того же типа (Android, Windows…), сайт сам перепривяжет его — до 3 раз за 30 дней. Иначе — запрос здесь.': ['Ruxsati bor oʻquvchi koʻpi bilan ikkita qurilmadan kiradi. Brauzer qurilmani unutsa va oʻquvchi xuddi shu turdagi qurilmadan (Android, Windows…) kirsa, sayt uni oʻzi qayta bogʻlaydi — 30 kunda 3 martagacha. Aks holda — shu yerda soʻrov.', 'A student with access can use at most two devices. If the browser forgets the device and the student signs in from the same type (Android, Windows…), the site re-links it automatically — up to 3 times in 30 days. Otherwise a request appears here.'],
+    'Сайт открыт внутри приложения. Чтобы не входить каждый раз заново, откройте его в Chrome: меню ⋮ → «Открыть в браузере».': ['Sayt ilova ichida ochilgan. Har safar qayta kirmaslik uchun uni Chrome’da oching: ⋮ menyusi → «Brauzerda ochish».', 'The site is open inside an app. To avoid signing in every time, open it in Chrome: menu ⋮ → “Open in browser”.']
   };
   var keys = Object.keys(T);
   I18N.add('uz', keys, keys.map(function (k) { return T[k][0]; }));

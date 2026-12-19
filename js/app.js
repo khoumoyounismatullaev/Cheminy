@@ -196,11 +196,14 @@
       '<div class="rolecards"><a class="rolecard" href="#/auth/student"><span class="ic">' + C.icons.cap + __('</span><h3>Я ученик</h3><p>Хочу учиться, проходить тесты и отслеживать свой прогресс.</p><span class="go">') + C.icons.arrow + '</span></a>' +
       '<a class="rolecard" href="#/auth/parent"><span class="ic">' + C.icons.people + __('</span><h3>Я родитель</h3><p>Хочу отслеживать успехи ребёнка.</p><span class="go">') + C.icons.arrow + '</span></a></div>', { noLogin: true }));
   }
+  function inAppNote() {
+    return API.inApp && API.inApp() ? '<div class="notice warn small" style="margin:0 0 12px">' + __('Сайт открыт внутри приложения. Чтобы не входить каждый раз заново, откройте его в Chrome: меню ⋮ → «Открыть в браузере».') + '</div>' : '';
+  }
   function authTabs(role, tab) {
     return '<div class="authtabs"><a class="' + (tab === 'login' ? 'on' : '') + '" href="#/auth/' + role + __('">Войти</a><a class="') + (tab === 'register' ? 'on' : '') + '" href="#/auth/' + role + __('/register">Зарегистрироваться</a></div>');
   }
   function pageAuth(role, tab) {
-    var par = role === 'parent', h = '<div class="card authcard"><span class="label">' + (par ? __('Я родитель') : __('Я ученик')) + '</span>' + authTabs(role, tab) + '<div id="msg"></div>';
+    var par = role === 'parent', h = '<div class="card authcard"><span class="label">' + (par ? __('Я родитель') : __('Я ученик')) + '</span>' + authTabs(role, tab) + inAppNote() + '<div id="msg"></div>';
     if (tab === 'login') {
       h += __('<h2>С возвращением</h2><form data-form="login"><label class="field"><span>Почта</span><input type="email" name="email" required autocomplete="email" inputmode="email"></label>') +
         __('<label class="field"><span>Пароль</span><input type="password" name="password" required autocomplete="current-password"></label>') +
@@ -440,7 +443,7 @@
   function pageDeviceBlocked() {
     var lbl = ME.device_label ? ' (' + esc(ME.device_label) + ')' : '';
     paint(authShell('<div class="card authcard" style="max-width:520px"><h1 style="font-size:28px">🔒 ' + __('Новое устройство') + '</h1>' +
-      '<p class="muted" style="margin:10px 0 0">' + __('Аккаунт работает на ваших устройствах') + lbl + '. ' + __('Администратор получил запрос на это устройство. Когда он разрешит, нажмите «Обновить».') + '</p>' +
+      '<p class="muted" style="margin:10px 0 0">' + __('Аккаунт работает на ваших устройствах') + lbl + '. ' + __('Администратор получил запрос на это устройство. Когда он разрешит, нажмите «Обновить».') + '</p>' + inAppNote().replace('margin:0 0 12px', 'margin:12px 0 0') +
       '<div class="row" style="margin-top:18px"><button class="btn" onclick="location.reload()">' + __('Обновить') + '</button><button class="btn ghost" data-act="logout">' + __('Выйти') + '</button></div></div>', { noLogin: true }));
   }
   function pageSecSoon(id) {
@@ -2026,11 +2029,11 @@
       var m = document.getElementById('msg'); if (m && out) m.innerHTML = out;
     });
   }
-  function devFail(e) { var t = String((e && e.message) || e || ''); if (/device_add|device_drop|function .* does not exist|Could not find the function/i.test(t)) return toast(__('Сначала запустите в Supabase файл supabase/devices2.sql.')); fail(e); }
+  function devFail(e) { var t = String((e && e.message) || e || ''); if (/device_add|device_drop|function .* does not exist|Could not find the function/i.test(t)) return toast(__('Сначала запустите в Supabase файл supabase/devices3.sql.')); fail(e); }
   function pageAdminAccess() {
     var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
       '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 10px">' + __('Темы 1–5 общей химии открыты всем. Остальное открывается здесь.') + '</p>' +
-      '<details class="fold" style="margin:0 0 14px"><summary class="small">📱 ' + __('Устройства учеников') + '</summary><p class="muted small" style="margin:0 0 12px">' + __('Ученик с доступом входит не больше чем с двух устройств. Вход с нового — запрос здесь. «Добавить» — работают оба, «Только это устройство» — остальные отключаются.') + '</p></details>' +
+      '<details class="fold" style="margin:0 0 14px"><summary class="small">📱 ' + __('Устройства учеников') + '</summary><p class="muted small" style="margin:0 0 12px">' + __('Ученик с доступом входит не больше чем с двух устройств. Если браузер забыл устройство, а ученик входит с того же типа (Android, Windows…), сайт сам перепривяжет его — до 3 раз за 30 дней. Иначе — запрос здесь.') + '</p></details>' +
       '<form data-form="access"><div class="checks acc-who"><label><input type="radio" name="accwho" value="one" checked> ' + __('Одному человеку по почте') + '</label><label><input type="radio" name="accwho" value="group"> ' + __('Всем ученикам группы') + '</label></div>' +
       '<label class="field" id="accEmailF"><span>' + __('Почта') + '</span><input type="email" name="email" placeholder="pochta@example.com"></label>' +
       '<label class="field" id="accGroupF" style="display:none"><span>' + __('Группа') + '</span><select name="accg"><option value="">—</option>' + D.groups.map(function (g) { var n = studentsOnly().filter(function (p) { return p.group_id === g.id && p.email; }).length; return '<option value="' + g.id + '">' + esc(g.name) + ' (' + n + ')</option>'; }).join('') + '</select></label>' +
@@ -2052,8 +2055,11 @@
         var d = p.role === 'student' ? dev[String(p.email).toLowerCase()] : null;
         var ds = !d ? [] : [[1, d.label, d.bound_at]].concat(d.label2 ? [[2, d.label2, d.bound2_at]] : []), em = esc(p.email);
         var devTxt = p.role !== 'student' ? '' : '<div class="muted small" style="margin-top:6px">' + (ds.length ? ds.map(function (x) { return '📱 ' + esc(x[1] || '?') + ' · ' + C.fmtDate(x[2]) + (ds.length > 1 ? ' <button type="button" class="chipx" data-act="deviceDrop" data-email="' + em + '" data-slot="' + x[0] + '" data-label="' + esc(x[1] || '?') + '" aria-label="' + esc(__('Убрать это устройство')) + '" title="' + esc(__('Убрать это устройство')) + '">×</button>' : ''); }).join('<br>') : '📱 ' + __('устройство ещё не привязано')) + '</div>';
+        if (d && d.swaps30) devTxt += '<div class="muted small" style="margin-top:4px">🔄 ' + __('Сам перепривязывал устройство:') + ' ' + d.swaps30 + ' ' + __('из 3 за 30 дней') + '</div>';
         if (d && d.pending_at) devTxt += '<div class="notice warn small" style="margin-top:8px">🔔 ' + __('Новое устройство:') + ' <b>' + esc(d.pending_label || '?') + '</b> · ' + C.fmtDate(d.pending_at) +
-          '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-two="' + (d.label2 ? '1' : '') + '" data-label2="' + esc(d.label2 || '') + '">' + (d.label2 ? __('Добавить вместо второго') : __('Добавить')) + '</button><button class="btn sm ghost" data-act="deviceApprove" data-email="' + em + '">' + __('Только это устройство') + '</button><button class="btn sm ghost" data-act="deviceReject" data-email="' + em + '">' + __('Отклонить') + '</button></div></div>';
+          '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">' + (d.label2
+            ? '<button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-slot="1">' + __('Вместо') + ' «' + esc(d.label || '?') + '»</button><button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-slot="2">' + __('Вместо') + ' «' + esc(d.label2) + '»</button>'
+            : '<button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-slot="2">' + __('Добавить') + '</button>') + '<button class="btn sm ghost" data-act="deviceApprove" data-email="' + em + '">' + __('Только это устройство') + '</button><button class="btn sm ghost" data-act="deviceReject" data-email="' + em + '">' + __('Отклонить') + '</button></div></div>';
         var who = ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || p.email;
         return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + ' <button type="button" class="chipx" data-act="accessRevokeSec" data-email="' + esc(p.email) + '" data-sec="' + esc(s) + '" aria-label="' + esc(__('Убрать раздел') + ' ' + s) + '" title="' + esc(__('Убрать этот раздел')) + '">×</button></span>'; }).join('') + '</div>' + devTxt + '</div>' +
           '<div class="acts">' + (d ? '<button class="btn sm ghost" data-act="deviceReset" data-email="' + esc(p.email) + '">' + __('Сбросить устройства') + '</button>' : '') +
@@ -3417,8 +3423,7 @@
     },
     deviceApprove: function (el) { if (confirm(__('Оставить только новое устройство для ') + el.dataset.email + '? ' + __('Остальные устройства сразу перестанут работать.'))) API.deviceApprove(el.dataset.email).then(function () { toast(__('Новое устройство разрешено')); route(); }).catch(fail); },
     deviceAdd: function (el) {
-      if (el.dataset.two && !confirm(__('У ученика уже два устройства. Новое встанет вместо') + ' «' + el.dataset.label2 + '». ' + __('Продолжить?'))) return;
-      API.deviceAdd(el.dataset.email).then(function () { toast(__('Устройство добавлено')); route(); }).catch(devFail);
+      API.deviceAdd(el.dataset.email, +el.dataset.slot || 2).then(function () { toast(__('Устройство добавлено')); route(); }).catch(devFail);
     },
     deviceDrop: function (el) { if (confirm(__('Убрать устройство') + ' «' + el.dataset.label + '» ' + __('у') + ' ' + el.dataset.email + '?')) API.deviceDrop(el.dataset.email, +el.dataset.slot).then(function () { toast(__('Устройство убрано')); route(); }).catch(devFail); },
     deviceReject: function (el) { API.deviceReject(el.dataset.email).then(function () { toast(__('Запрос отклонён')); route(); }).catch(fail); },

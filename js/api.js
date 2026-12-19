@@ -40,14 +40,26 @@
      Конфиденциальность: в браузере хранится только случайный ключ (не связан с телефоном, номером, IP);
      на сервер уходит лишь его SHA-256 и грубая подпись «Android · Chrome». Ни IP, ни модели, ни отпечатка браузера. */
   var DEV_KEY = 'cheminy_dev';
+  var DEV_RE = /^[0-9a-f]{32,64}$/;
+  function devCookie(t) {
+    try {
+      if (t) { document.cookie = DEV_KEY + '=' + t + ';max-age=315360000;path=/;SameSite=Lax' + (location.protocol === 'https:' ? ';Secure' : ''); return t; }
+      var m = document.cookie.match(new RegExp('(?:^|; )' + DEV_KEY + '=([0-9a-f]{32,64})')); return m ? m[1] : null;
+    } catch (e) { return null; }
+  }
+  var devPersistAsked = false;
+  /* ключ устройства: в localStorage и запасная копия в cookie — если одно стёрто, берём из другого */
   function devToken() {
     var t = null; try { t = localStorage.getItem(DEV_KEY); } catch (e) {}
-    if (!t || !/^[0-9a-f]{32,64}$/.test(t)) {
+    if (!t || !DEV_RE.test(t)) t = devCookie();
+    if (!t || !DEV_RE.test(t)) {
       var a = new Uint8Array(24);
       if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
       t = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-      try { localStorage.setItem(DEV_KEY, t); } catch (e) {}
     }
+    try { if (localStorage.getItem(DEV_KEY) !== t) localStorage.setItem(DEV_KEY, t); } catch (e) {}
+    if (devCookie() !== t) devCookie(t);
+    if (!devPersistAsked) { devPersistAsked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {} }
     return t;
   }
   function devHash() {
@@ -60,17 +72,27 @@
   function devLabel() {
     var u = navigator.userAgent || '';
     var os = /Android/.test(u) ? 'Android' : /iPhone|iPad|iPod/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac OS X|Macintosh/.test(u) ? 'Mac' : /Linux|CrOS/.test(u) ? 'Linux' : '?';
-    var br = /YaBrowser/.test(u) ? 'Яндекс' : /Edg\//.test(u) ? 'Edge' : /OPR\/|Opera/.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : '?';
+    var br = /Telegram/i.test(u) ? 'Telegram' : /Instagram/.test(u) ? 'Instagram' : /FBAN|FBAV/.test(u) ? 'Facebook' : /MiuiBrowser/.test(u) ? 'Mi Browser' : /; wv\)/.test(u) ? 'WebView' : /YaBrowser/.test(u) ? 'Яндекс' : /Edg\//.test(u) ? 'Edge' : /OPR\/|Opera/.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : '?';
     return os + ' · ' + br;
   }
   API.devLabel = devLabel;
+  /* сайт открыт во встроенном браузере приложения (Telegram, Instagram…) — у него своя память, отдельная от Chrome */
+  API.inApp = function () { var u = navigator.userAgent || ''; return /Telegram|Instagram|FBAN|FBAV|; wv\)/i.test(u); };
   /* правило одно для демо и базы: админ и учитель — без привязки; ученик привязывается при первом входе;
      закрываем вход с чужого устройства, только если ему открыт доступ к материалам */
-  function devDecide(p, bound, hash) {
+  function devDecide(p, bound, hash, label) {
     if (!p || p.role !== 'student') return { st: 'ok' };
     if (!bound) return { st: 'bind' };
     if (bound.device_hash === hash || (bound.device2_hash && bound.device2_hash === hash)) return { st: 'ok' };
-    return (p.chem_access || []).length ? { st: 'blocked', label: bound.label + (bound.label2 ? ' / ' + bound.label2 : '') } : { st: 'ok' };
+    if (!(p.chem_access || []).length) return { st: 'ok' };
+    var plat = String(label || '').split(' · ')[0], since = Date.now() - 30 * 864e5;
+    var recent = (bound.swaps || []).filter(function (s) { return Date.parse(s) > since; }).length;
+    if (plat && plat !== '?' && recent < 3) {
+      var m1 = String(bound.label || '').split(' · ')[0] === plat, m2 = !!bound.device2_hash && String(bound.label2 || '').split(' · ')[0] === plat;
+      var slot = m1 && m2 ? (Date.parse(bound.last_seen || bound.bound_at) <= Date.parse(bound.last2_seen || bound.bound2_at) ? 1 : 2) : m1 ? 1 : m2 ? 2 : 0;
+      if (slot) return { st: 'swap', slot: slot };
+    }
+    return { st: 'blocked', label: bound.label + (bound.label2 ? ' / ' + bound.label2 : '') };
   }
 
   /* ====================== ДЕМО ====================== */
@@ -313,7 +335,13 @@
       var db = load(), m = me(db), out = { me: m, profiles: [], groups: [], links: [], reads: [], results: [], teacherGroups: [], invites: [], settings: { test_minutes: db.settings.test_minutes, test_offline: db.settings.test_offline !== false }, feedback: [], votes: [], goals: [], exams: [], examAttempts: [], examDone: [], journal: [], changes: [] };
       if (!m) return ok(out);
       if (!db.devices) db.devices = {};
-      var dv = devDecide(m, db.devices[m.id], devToken());
+      var dv = devDecide(m, db.devices[m.id], devToken(), devLabel());
+      if (dv.st === 'swap') {
+        var sw = db.devices[m.id], now = new Date().toISOString();
+        if (dv.slot === 1) { sw.device_hash = devToken(); sw.label = devLabel(); sw.bound_at = sw.last_seen = now; }
+        else { sw.device2_hash = devToken(); sw.label2 = devLabel(); sw.bound2_at = sw.last2_seen = now; }
+        sw.pending_hash = sw.pending_label = sw.pending_at = null; sw.swaps = [now].concat(sw.swaps || []).slice(0, 10); save(); dv = { st: 'ok' };
+      }
       if (dv.st === 'bind') { db.devices[m.id] = { device_hash: devToken(), label: devLabel(), bound_at: new Date().toISOString(), last_seen: new Date().toISOString() }; save(); }
       else if (dv.st === 'ok' && db.devices[m.id] && db.devices[m.id].device_hash === devToken()) db.devices[m.id].last_seen = new Date().toISOString();
       else if (dv.st === 'ok' && db.devices[m.id] && db.devices[m.id].device2_hash === devToken()) db.devices[m.id].last2_seen = new Date().toISOString();
@@ -968,7 +996,7 @@
     A.deviceList = function () {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       var dv = db.devices || {};
-      return ok(db.profiles.filter(function (p) { return dv[p.id]; }).map(function (p) { var d = dv[p.id]; return { email: p.email, label: d.label, bound_at: d.bound_at, last_seen: d.last_seen, label2: d.device2_hash ? d.label2 : null, bound2_at: d.bound2_at || null, last2_seen: d.last2_seen || null, pending_label: d.pending_hash ? d.pending_label : null, pending_at: d.pending_hash ? d.pending_at : null }; }));
+      return ok(db.profiles.filter(function (p) { return dv[p.id]; }).map(function (p) { var d = dv[p.id]; return { email: p.email, label: d.label, bound_at: d.bound_at, last_seen: d.last_seen, label2: d.device2_hash ? d.label2 : null, bound2_at: d.bound2_at || null, last2_seen: d.last2_seen || null, pending_label: d.pending_hash ? d.pending_label : null, pending_at: d.pending_hash ? d.pending_at : null, swaps30: (d.swaps || []).filter(function (s) { return Date.parse(s) > Date.now() - 30 * 864e5; }).length }; }));
     };
     function devOf(db, email) { var p = db.profiles.filter(function (x) { return x.email === String(email || '').trim().toLowerCase(); })[0]; return p && db.devices && db.devices[p.id]; }
     A.deviceApprove = function (email) {
@@ -977,10 +1005,12 @@
       d.device_hash = d.pending_hash; d.label = d.pending_label; d.bound_at = d.last_seen = new Date().toISOString(); d.pending_hash = d.pending_label = d.pending_at = null;
       d.device2_hash = d.label2 = d.bound2_at = d.last2_seen = null; save(); return ok();
     };
-    A.deviceAdd = function (email) {
+    A.deviceAdd = function (email, slot) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       var d = devOf(db, email); if (!d || !d.pending_hash) return fail('CHEM_NOREQ');
-      d.device2_hash = d.pending_hash; d.label2 = d.pending_label; d.bound2_at = d.last2_seen = new Date().toISOString(); d.pending_hash = d.pending_label = d.pending_at = null; save(); return ok();
+      if (slot === 1) { d.device_hash = d.pending_hash; d.label = d.pending_label; d.bound_at = d.last_seen = new Date().toISOString(); }
+      else { d.device2_hash = d.pending_hash; d.label2 = d.pending_label; d.bound2_at = d.last2_seen = new Date().toISOString(); }
+      d.pending_hash = d.pending_label = d.pending_at = null; save(); return ok();
     };
     A.deviceDrop = function (email, slot) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
@@ -1306,7 +1336,7 @@
     A.deviceList = function () { return sb.rpc('device_list').then(function (r) { return chk(r) || []; }); };
     A.staffSetPassword = function (sid, pw) { return sb.rpc('staff_set_password', { p_user: sid, p_pass: String(pw || '') }).then(function (r) { return chk(r); }); };
     A.deviceApprove = function (email) { return sb.rpc('device_approve', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
-    A.deviceAdd = function (email) { return sb.rpc('device_add', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
+    A.deviceAdd = function (email, slot) { var a = { p_email: String(email || '').trim() }; if (slot === 1) a.p_slot = 1; return sb.rpc('device_add', a).then(function (r) { return chk(r); }); };
     A.deviceDrop = function (email, slot) { return sb.rpc('device_drop', { p_email: String(email || '').trim(), p_slot: slot }).then(function (r) { return chk(r); }); };
     A.deviceReject = function (email) { return sb.rpc('device_reject', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
     A.deviceReset = function (email) { return sb.rpc('device_reset', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
