@@ -2007,15 +2007,39 @@
     order.sort(function (a, b) { return a === 'none' ? 1 : b === 'none' ? -1 : grpName(a).localeCompare(grpName(b)); });
     return order.map(function (k) { var list = gs[k], open = openIf && list.some(openIf); return '<details class="fold"' + (open ? ' open' : '') + '><summary><b>' + (k === 'none' ? __('Без группы') : esc(grpName(k))) + '</b><span class="muted small">' + list.length + '</span></summary>' + list.map(function (x) { return x.html; }).join('') + '</details>'; }).join('');
   }
+  /* открыть или убрать разделы сразу всем ученикам группы: по очереди для каждой почты, ошибки собираются в конце */
+  function accGroupRun(form, secs, grant) {
+    var sel = form.querySelector('select[name=accg]'), gid = sel ? sel.value : '';
+    if (!gid) return msg(esc(__('Выберите группу.')));
+    var list = studentsOnly().filter(function (p) { return p.group_id === gid && p.email; });
+    if (!list.length) return msg(esc(__('В этой группе нет учеников.')));
+    if (!confirm((grant ? __('Открыть разделы') : __('Убрать разделы')) + ' ' + secs.join(', ') + ' — ' + __('всем ученикам группы') + ' ' + grpName(gid) + ' (' + list.length + ')?')) return;
+    [].forEach.call(form.querySelectorAll('button'), function (b) { b.disabled = true; });
+    var done = 0, bad = [], step = function () { msg(esc(__('Обрабатываю…')) + ' ' + (done + bad.length) + ' / ' + list.length, 'info'); };
+    step();
+    list.reduce(function (pr, p) {
+      return pr.then(function () { return (grant ? API.accessGrant(p.email, secs) : API.accessRevoke(p.email, secs)).then(function () { done++; }, function (e) { bad.push(nm(p) + ' (' + p.email + '): ' + API.niceError(e)); }).then(step); });
+    }, Promise.resolve()).then(function () {
+      toast((grant ? __('Доступ открыт') : __('Доступ убран')) + ': ' + done + ' / ' + list.length);
+      route();
+      var lk = grant && D.bill ? (D.bill.locks || []).filter(function (l) { return (!l.group_id || l.group_id === gid) && (l.secs || []).some(function (k) { return secs.indexOf(k) >= 0; }); }) : [];
+      var out = '';
+      if (bad.length) out += '<div class="notice err">' + esc(__('Не получилось:')) + '<br>' + bad.map(esc).join('<br>') + '</div>';
+      if (lk.length) out += '<div class="notice info" style="margin-top:8px">' + esc(__('У этой группы сейчас закрыты на время разделы:')) + ' ' + esc(lk.map(function (l) { return (l.secs || []).join(', '); }).join(', ')) + '. ' + esc(__('Ученики увидят их, когда вы откроете их в блоке «Закрыть разделы на время».')) + '</div>';
+      var m = document.getElementById('msg'); if (m && out) m.innerHTML = out;
+    });
+  }
   function pageAdminAccess() {
     var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
       '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 14px">' +
       __('Сейчас всем, кроме администратора, открыты только темы 1–5 общей химии. Остальные темы и разделы видны, но закрыты. Впишите почту человека и отметьте, что ему открыть. Человек должен быть уже зарегистрирован на сайте; после этого ему достаточно обновить страницу.') + '</p>' +
       '<p class="notice info small" style="margin:0 0 14px">📱 ' + __('Ученик с открытым доступом может пользоваться сайтом только с одного устройства — того, с которого он вошёл первым (обычно при регистрации). Если он войдёт с другого устройства, здесь появится запрос: «Разрешить это устройство» — новое станет единственным, старое перестанет работать. «Сбросить устройство» — своим станет следующее устройство, с которого он войдёт.') + '</p>' +
-      '<form data-form="access"><label class="field"><span>' + __('Почта') + '</span><input type="email" name="email" required placeholder="pochta@example.com"></label>' +
+      '<form data-form="access"><div class="checks acc-who"><label><input type="radio" name="accwho" value="one" checked> ' + __('Одному человеку по почте') + '</label><label><input type="radio" name="accwho" value="group"> ' + __('Всем ученикам группы') + '</label></div>' +
+      '<label class="field" id="accEmailF"><span>' + __('Почта') + '</span><input type="email" name="email" placeholder="pochta@example.com"></label>' +
+      '<label class="field" id="accGroupF" style="display:none"><span>' + __('Группа') + '</span><select name="accg"><option value="">—</option>' + D.groups.map(function (g) { var n = studentsOnly().filter(function (p) { return p.group_id === g.id && p.email; }).length; return '<option value="' + g.id + '">' + esc(g.name) + ' (' + n + ')</option>'; }).join('') + '</select></label>' +
       '<div class="checks">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label' + (only ? ' class="muted"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '> ' + x[0] + ' · ' + x[1] + (only ? ' — ' + __('пока только для администратора') : '') + '</label>'; }).join('') + '</div>' +
       '<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn">' + __('Открыть доступ') + '</button><button type="button" class="btn ghost" data-act="accessRevokeForm">' + __('Убрать доступ') + '</button></div>' +
-      '<p class="muted small" style="margin:8px 0 0">' + __('«Убрать доступ» убирает отмеченные разделы у этой почты. Убрать один раздел можно и в списке ниже — крестиком на нём.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
+      '<p class="muted small" style="margin:8px 0 0">' + __('«Убрать доступ» убирает отмеченные разделы у этой почты. Убрать один раздел можно и в списке ниже — крестиком на нём.') + ' ' + __('Если выбрана группа, обе кнопки действуют сразу на всех учеников этой группы.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
       lockCard() + '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>' + paidAccessCard();
     paint(shell('#/admin/access', h));
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
@@ -3404,6 +3428,8 @@
       var form = el.closest('form'), em = String(form.querySelector('input[name=email]').value || '').trim(), box = document.getElementById('msg');
       var secs = Array.prototype.map.call(form.querySelectorAll('input[name=sec]:checked'), function (x) { return x.value; });
       var say = function (t, cls) { if (box) box.innerHTML = '<div class="notice ' + (cls || 'err') + '">' + esc(t) + '</div>'; };
+      var grpMode = form.querySelector('input[name=accwho][value=group]:checked');
+      if (grpMode) { if (!secs.length) return say(__('Отметьте разделы, которые нужно убрать.')); return accGroupRun(form, secs, false); }
       if (!/^\S+@\S+\.\S+$/.test(em)) return say(__('Впишите почту.'));
       if (!secs.length) return say(__('Отметьте разделы, которые нужно убрать.'));
       if (!confirm(__('Убрать у ') + em + __(' разделы: ') + secs.join(', ') + '?')) return;
@@ -3453,6 +3479,8 @@
     access: function (f, form) {
       var secs = Array.prototype.map.call(form.querySelectorAll('input[name=sec]:checked'), function (x) { return x.value; });
       if (!secs.length) return msg(esc(__('Отметьте хотя бы один раздел.')));
+      if (f.get('accwho') === 'group') return accGroupRun(form, secs, true);
+      if (!/^\S+@\S+\.\S+$/.test(String(f.get('email') || '').trim())) return msg(esc(__('Впишите почту.')));
       API.accessGrant(f.get('email'), secs).then(function () { toast(__('Доступ открыт')); route(); }).catch(function (e) { msg(esc(API.niceError(e))); });
     },
     teacher: function (f, form) {
@@ -3493,6 +3521,7 @@
       rd.ok[k] = okk; if (mm) mm.innerHTML = okk ? __('<span style="color:var(--good)">✓ Верно. ') + (q.e || '') + '</span>' : __('<span style="color:var(--bad,#d14b3a)">Пока неверно, перечитайте тему и попробуйте другой вариант.</span>');
       readUpdate(); return;
     }
+    if (e.target.name === 'accwho') { var on = e.target.value === 'group', gf = document.getElementById('accGroupF'), ef = document.getElementById('accEmailF'); if (gf) gf.style.display = on ? '' : 'none'; if (ef) ef.style.display = on ? 'none' : ''; return; }
     if (e.target.id === 'grpsel') { grp.gid = e.target.value; grp.sig = null; pageGroup(); return; }
     if (e.target.id === 'chatok') { var cg = document.getElementById('chatgo'); if (cg) cg.disabled = !e.target.checked; return; }
     if (e.target.id === 'hideon') { API.setHideOnline(!e.target.checked).then(refresh).catch(fail); return; }

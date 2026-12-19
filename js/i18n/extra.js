@@ -220,7 +220,18 @@
     'Ответы скрыты, чтобы их не было видно на общем экране.': ['Javoblar umumiy ekranda koʻrinmasligi uchun yashirilgan.', 'Answers are hidden so they are not visible on a shared screen.'],
     'Показать': ['Koʻrsatish', 'Show'],
     'Скрыть': ['Yashirish', 'Hide'],
-    'На сервере нужно один раз запустить файл supabase/exam_v2.sql (SQL Editor в Supabase).': ['Serverda bir marta supabase/exam_v2.sql faylini ishga tushirish kerak (Supabase SQL Editor).', 'Run supabase/exam_v2.sql once on the server (Supabase SQL Editor).']
+    'На сервере нужно один раз запустить файл supabase/exam_v2.sql (SQL Editor в Supabase).': ['Serverda bir marta supabase/exam_v2.sql faylini ishga tushirish kerak (Supabase SQL Editor).', 'Run supabase/exam_v2.sql once on the server (Supabase SQL Editor).'],
+    'Одному человеку по почте': ['Bitta odamga pochta orqali', 'One person by email'],
+    'Всем ученикам группы': ['Guruhning barcha oʻquvchilariga', 'All students in a group'],
+    'Если выбрана группа, обе кнопки действуют сразу на всех учеников этой группы.': ['Guruh tanlangan boʻlsa, ikkala tugma shu guruhning barcha oʻquvchilariga birdaniga taʼsir qiladi.', 'If a group is selected, both buttons apply to every student in that group at once.'],
+    'В этой группе нет учеников.': ['Bu guruhda oʻquvchilar yoʻq.', 'There are no students in this group.'],
+    'Открыть разделы': ['Boʻlimlarni ochish', 'Open sections'],
+    'Убрать разделы': ['Boʻlimlarni olib tashlash', 'Remove sections'],
+    'всем ученикам группы': ['guruhning barcha oʻquvchilariga', 'for all students of group'],
+    'Обрабатываю…': ['Bajarilmoqda…', 'Processing…'],
+    'Не получилось:': ['Bajarilmadi:', 'Failed:'],
+    'У этой группы сейчас закрыты на время разделы:': ['Bu guruhda hozir vaqtincha yopilgan boʻlimlar:', 'This group currently has temporarily closed sections:'],
+    'Ученики увидят их, когда вы откроете их в блоке «Закрыть разделы на время».': ['Ularni «Boʻlimlarni vaqtincha yopish» blokida ochganingizda oʻquvchilar koʻradi.', 'Students will see them once you reopen them in the “Close sections temporarily” block.']
   };
   var keys = Object.keys(T);
   I18N.add('uz', keys, keys.map(function (k) { return T[k][0]; }));
