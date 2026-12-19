@@ -69,8 +69,8 @@
   function devDecide(p, bound, hash) {
     if (!p || p.role !== 'student') return { st: 'ok' };
     if (!bound) return { st: 'bind' };
-    if (bound.device_hash === hash) return { st: 'ok' };
-    return (p.chem_access || []).length ? { st: 'blocked', label: bound.label } : { st: 'ok' };
+    if (bound.device_hash === hash || (bound.device2_hash && bound.device2_hash === hash)) return { st: 'ok' };
+    return (p.chem_access || []).length ? { st: 'blocked', label: bound.label + (bound.label2 ? ' / ' + bound.label2 : '') } : { st: 'ok' };
   }
 
   /* ====================== ДЕМО ====================== */
@@ -316,6 +316,7 @@
       var dv = devDecide(m, db.devices[m.id], devToken());
       if (dv.st === 'bind') { db.devices[m.id] = { device_hash: devToken(), label: devLabel(), bound_at: new Date().toISOString(), last_seen: new Date().toISOString() }; save(); }
       else if (dv.st === 'ok' && db.devices[m.id] && db.devices[m.id].device_hash === devToken()) db.devices[m.id].last_seen = new Date().toISOString();
+      else if (dv.st === 'ok' && db.devices[m.id] && db.devices[m.id].device2_hash === devToken()) db.devices[m.id].last2_seen = new Date().toISOString();
       if (dv.st === 'blocked') { var bd = db.devices[m.id]; if (bd.pending_hash !== devToken()) { bd.pending_hash = devToken(); bd.pending_label = devLabel(); bd.pending_at = new Date().toISOString(); save(); } out.me = JSON.parse(JSON.stringify(m)); out.me.device_blocked = true; out.me.device_label = dv.label; return ok(out); }
       out.changes = m.role === 'admin' ? db.changes : db.changes.filter(function (c) { return c.user_id === m.id; });
       out.feedback = m.role === 'admin' ? db.feedback : db.feedback.filter(function (f) { return f.user_id === m.id || f.proposal; });
@@ -967,13 +968,27 @@
     A.deviceList = function () {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       var dv = db.devices || {};
-      return ok(db.profiles.filter(function (p) { return dv[p.id]; }).map(function (p) { var d = dv[p.id]; return { email: p.email, label: d.label, bound_at: d.bound_at, last_seen: d.last_seen, pending_label: d.pending_hash ? d.pending_label : null, pending_at: d.pending_hash ? d.pending_at : null }; }));
+      return ok(db.profiles.filter(function (p) { return dv[p.id]; }).map(function (p) { var d = dv[p.id]; return { email: p.email, label: d.label, bound_at: d.bound_at, last_seen: d.last_seen, label2: d.device2_hash ? d.label2 : null, bound2_at: d.bound2_at || null, last2_seen: d.last2_seen || null, pending_label: d.pending_hash ? d.pending_label : null, pending_at: d.pending_hash ? d.pending_at : null }; }));
     };
     function devOf(db, email) { var p = db.profiles.filter(function (x) { return x.email === String(email || '').trim().toLowerCase(); })[0]; return p && db.devices && db.devices[p.id]; }
     A.deviceApprove = function (email) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       var d = devOf(db, email); if (!d || !d.pending_hash) return fail('CHEM_NOREQ');
-      d.device_hash = d.pending_hash; d.label = d.pending_label; d.bound_at = d.last_seen = new Date().toISOString(); d.pending_hash = d.pending_label = d.pending_at = null; save(); return ok();
+      d.device_hash = d.pending_hash; d.label = d.pending_label; d.bound_at = d.last_seen = new Date().toISOString(); d.pending_hash = d.pending_label = d.pending_at = null;
+      d.device2_hash = d.label2 = d.bound2_at = d.last2_seen = null; save(); return ok();
+    };
+    A.deviceAdd = function (email) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      var d = devOf(db, email); if (!d || !d.pending_hash) return fail('CHEM_NOREQ');
+      d.device2_hash = d.pending_hash; d.label2 = d.pending_label; d.bound2_at = d.last2_seen = new Date().toISOString(); d.pending_hash = d.pending_label = d.pending_at = null; save(); return ok();
+    };
+    A.deviceDrop = function (email, slot) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
+      var p = db.profiles.filter(function (x) { return x.email === String(email || '').trim().toLowerCase(); })[0], d = p && db.devices && db.devices[p.id]; if (!d) return fail('CHEM_NOUSER');
+      if (slot === 1 && !d.device2_hash) delete db.devices[p.id];
+      else if (slot === 1) { d.device_hash = d.device2_hash; d.label = d.label2; d.bound_at = d.bound2_at; d.last_seen = d.last2_seen; d.device2_hash = d.label2 = d.bound2_at = d.last2_seen = null; }
+      else d.device2_hash = d.label2 = d.bound2_at = d.last2_seen = null;
+      save(); return ok();
     };
     A.deviceReject = function (email) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
@@ -1291,6 +1306,8 @@
     A.deviceList = function () { return sb.rpc('device_list').then(function (r) { return chk(r) || []; }); };
     A.staffSetPassword = function (sid, pw) { return sb.rpc('staff_set_password', { p_user: sid, p_pass: String(pw || '') }).then(function (r) { return chk(r); }); };
     A.deviceApprove = function (email) { return sb.rpc('device_approve', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
+    A.deviceAdd = function (email) { return sb.rpc('device_add', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
+    A.deviceDrop = function (email, slot) { return sb.rpc('device_drop', { p_email: String(email || '').trim(), p_slot: slot }).then(function (r) { return chk(r); }); };
     A.deviceReject = function (email) { return sb.rpc('device_reject', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
     A.deviceReset = function (email) { return sb.rpc('device_reset', { p_email: String(email || '').trim() }).then(function (r) { return chk(r); }); };
     A.accessList = function () { return sb.rpc('chem_access_list').then(function (r) { return chk(r) || []; }); };

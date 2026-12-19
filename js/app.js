@@ -439,11 +439,8 @@
   /* вход с чужого устройства для аккаунта с открытым доступом */
   function pageDeviceBlocked() {
     var lbl = ME.device_label ? ' (' + esc(ME.device_label) + ')' : '';
-    paint(authShell('<div class="card authcard" style="max-width:520px"><span class="label">' + __('Защита аккаунта') + '</span><h1 style="font-size:28px">🔒 ' + __('Другое устройство') + '</h1>' +
-      '<p class="muted" style="margin:10px 0 0">' + __('Этот аккаунт привязан к устройству, с которого вы входили впервые') + lbl + '. ' +
-      __('Аккаунт с открытым доступом работает только на нём — так его нельзя передать другим людям.') + '</p>' +
-      '<div class="notice info" style="margin:14px 0 0">📨 ' + __('Запрос на вход с этого устройства уже отправлен администратору. Если вы сменили телефон или браузер, сообщите ему об этом. Когда он разрешит это устройство, нажмите «Обновить» — старое устройство при этом перестанет работать.') + '</div>' +
-      '<p class="muted small" style="margin:10px 0 0">' + __('Мы храним только необратимый отпечаток (хэш) случайного ключа этого браузера и тип устройства — без IP-адреса, номера и данных телефона.') + '</p>' +
+    paint(authShell('<div class="card authcard" style="max-width:520px"><h1 style="font-size:28px">🔒 ' + __('Новое устройство') + '</h1>' +
+      '<p class="muted" style="margin:10px 0 0">' + __('Аккаунт работает на ваших устройствах') + lbl + '. ' + __('Администратор получил запрос на это устройство. Когда он разрешит, нажмите «Обновить».') + '</p>' +
       '<div class="row" style="margin-top:18px"><button class="btn" onclick="location.reload()">' + __('Обновить') + '</button><button class="btn ghost" data-act="logout">' + __('Выйти') + '</button></div></div>', { noLogin: true }));
   }
   function pageSecSoon(id) {
@@ -1987,7 +1984,7 @@
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
     var act = (D.bill.locks || []).map(function (l) { return '<div class="listrow"><div class="nm"><b>' + (l.group_id ? esc(grpName(l.group_id)) : __('Все группы')) + '</b> · ' + (l.secs || []).map(function (k) { return esc(nmOf[k] || k); }).join(', ') +
       '<div class="muted small">' + (l.until ? __('закрыто по') + ' ' + dmy(String(l.until).slice(0, 10) + 'T12:00:00') : __('до ручного открытия')) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-act="lockLift" data-id="' + l.id + '">' + __('Открыть') + '</button></div>'; }).join('');
-    return '<div class="card" style="max-width:720px"><h3>🔒 ' + __('Закрыть разделы на время') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('Закрывает выбранные разделы сразу у всех учеников выбранных групп. Прогресс, тесты и оценки не удаляются — после открытия всё на месте.') + '</p>' +
+    return '<div class="card" style="max-width:720px"><h3>🔒 ' + __('Закрыть разделы на время') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('Закрывает разделы у всех учеников выбранных групп. Результаты сохраняются.') + '</p>' +
       (act ? '<div style="margin-bottom:12px">' + act + (D.bill.locks.length > 1 ? '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="lockLift" data-id="">' + __('Открыть всё') + '</button></div>' : '') + '</div>' : '') +
       '<div class="billsecs"><label class="check"><input type="checkbox" name="lkall" checked> <span><b>' + __('Все группы') + '</b></span></label>' + D.groups.map(function (g) { return '<label class="check"><input type="checkbox" name="lkg" value="' + g.id + '"> <span>' + esc(g.name) + '</span></label>'; }).join('') + '</div>' +
       '<div class="billsecs" style="margin-top:8px">' + ['A', 'B', 'C', 'D', 'E'].map(function (k) { return '<label class="check"><input type="checkbox" name="lks" value="' + k + '"> <span>' + esc(nmOf[k] || k) + '</span></label>'; }).join('') + '</div>' +
@@ -2029,17 +2026,17 @@
       var m = document.getElementById('msg'); if (m && out) m.innerHTML = out;
     });
   }
+  function devFail(e) { var t = String((e && e.message) || e || ''); if (/device_add|device_drop|function .* does not exist|Could not find the function/i.test(t)) return toast(__('Сначала запустите в Supabase файл supabase/devices2.sql.')); fail(e); }
   function pageAdminAccess() {
     var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
-      '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 14px">' +
-      __('Сейчас всем, кроме администратора, открыты только темы 1–5 общей химии. Остальные темы и разделы видны, но закрыты. Впишите почту человека и отметьте, что ему открыть. Человек должен быть уже зарегистрирован на сайте; после этого ему достаточно обновить страницу.') + '</p>' +
-      '<p class="notice info small" style="margin:0 0 14px">📱 ' + __('Ученик с открытым доступом может пользоваться сайтом только с одного устройства — того, с которого он вошёл первым (обычно при регистрации). Если он войдёт с другого устройства, здесь появится запрос: «Разрешить это устройство» — новое станет единственным, старое перестанет работать. «Сбросить устройство» — своим станет следующее устройство, с которого он войдёт.') + '</p>' +
+      '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 10px">' + __('Темы 1–5 общей химии открыты всем. Остальное открывается здесь.') + '</p>' +
+      '<details class="fold" style="margin:0 0 14px"><summary class="small">📱 ' + __('Устройства учеников') + '</summary><p class="muted small" style="margin:0 0 12px">' + __('Ученик с доступом входит не больше чем с двух устройств. Вход с нового — запрос здесь. «Добавить» — работают оба, «Только это устройство» — остальные отключаются.') + '</p></details>' +
       '<form data-form="access"><div class="checks acc-who"><label><input type="radio" name="accwho" value="one" checked> ' + __('Одному человеку по почте') + '</label><label><input type="radio" name="accwho" value="group"> ' + __('Всем ученикам группы') + '</label></div>' +
       '<label class="field" id="accEmailF"><span>' + __('Почта') + '</span><input type="email" name="email" placeholder="pochta@example.com"></label>' +
       '<label class="field" id="accGroupF" style="display:none"><span>' + __('Группа') + '</span><select name="accg"><option value="">—</option>' + D.groups.map(function (g) { var n = studentsOnly().filter(function (p) { return p.group_id === g.id && p.email; }).length; return '<option value="' + g.id + '">' + esc(g.name) + ' (' + n + ')</option>'; }).join('') + '</select></label>' +
       '<div class="checks">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label' + (only ? ' class="muted"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '> ' + x[0] + ' · ' + x[1] + (only ? ' — ' + __('пока только для администратора') : '') + '</label>'; }).join('') + '</div>' +
       '<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn">' + __('Открыть доступ') + '</button><button type="button" class="btn ghost" data-act="accessRevokeForm">' + __('Убрать доступ') + '</button></div>' +
-      '<p class="muted small" style="margin:8px 0 0">' + __('«Убрать доступ» убирает отмеченные разделы у этой почты. Убрать один раздел можно и в списке ниже — крестиком на нём.') + ' ' + __('Если выбрана группа, обе кнопки действуют сразу на всех учеников этой группы.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
+      '<p class="muted small" style="margin:8px 0 0">' + __('Один раздел можно убрать крестиком в списке ниже.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
       lockCard() + '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>' + paidAccessCard();
     paint(shell('#/admin/access', h));
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
@@ -2053,12 +2050,13 @@
       el.innerHTML = (np ? '<div class="notice warn" style="margin:8px 0 4px">🔔 ' + __('Запросов на новое устройство:') + ' ' + np + '</div>' : '') + (rows.length ? byGroup(rows.map(function (p) { return { gid: gOf(p), pend: pend(p), html: accRow(p) }; }), function (x) { return x.pend; }) : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>');
       function accRow(p) {
         var d = p.role === 'student' ? dev[String(p.email).toLowerCase()] : null;
-        var devTxt = p.role !== 'student' ? '' : '<div class="muted small" style="margin-top:6px">📱 ' + (d ? __('Устройство:') + ' ' + esc(d.label || '?') + ' · ' + __('привязано') + ' ' + C.fmtDate(d.bound_at) : __('устройство ещё не привязано (привяжется при следующем входе)')) + '</div>';
-        if (d && d.pending_at) devTxt += '<div class="notice warn small" style="margin-top:8px">🔔 ' + __('Просит вход с нового устройства:') + ' <b>' + esc(d.pending_label || '?') + '</b> · ' + C.fmtDate(d.pending_at) +
-          '<div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" data-act="deviceApprove" data-email="' + esc(p.email) + '">' + __('Разрешить это устройство') + '</button><button class="btn sm ghost" data-act="deviceReject" data-email="' + esc(p.email) + '">' + __('Отклонить') + '</button></div></div>';
+        var ds = !d ? [] : [[1, d.label, d.bound_at]].concat(d.label2 ? [[2, d.label2, d.bound2_at]] : []), em = esc(p.email);
+        var devTxt = p.role !== 'student' ? '' : '<div class="muted small" style="margin-top:6px">' + (ds.length ? ds.map(function (x) { return '📱 ' + esc(x[1] || '?') + ' · ' + C.fmtDate(x[2]) + (ds.length > 1 ? ' <button type="button" class="chipx" data-act="deviceDrop" data-email="' + em + '" data-slot="' + x[0] + '" data-label="' + esc(x[1] || '?') + '" aria-label="' + esc(__('Убрать это устройство')) + '" title="' + esc(__('Убрать это устройство')) + '">×</button>' : ''); }).join('<br>') : '📱 ' + __('устройство ещё не привязано')) + '</div>';
+        if (d && d.pending_at) devTxt += '<div class="notice warn small" style="margin-top:8px">🔔 ' + __('Новое устройство:') + ' <b>' + esc(d.pending_label || '?') + '</b> · ' + C.fmtDate(d.pending_at) +
+          '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-two="' + (d.label2 ? '1' : '') + '" data-label2="' + esc(d.label2 || '') + '">' + (d.label2 ? __('Добавить вместо второго') : __('Добавить')) + '</button><button class="btn sm ghost" data-act="deviceApprove" data-email="' + em + '">' + __('Только это устройство') + '</button><button class="btn sm ghost" data-act="deviceReject" data-email="' + em + '">' + __('Отклонить') + '</button></div></div>';
         var who = ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || p.email;
         return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + ' <button type="button" class="chipx" data-act="accessRevokeSec" data-email="' + esc(p.email) + '" data-sec="' + esc(s) + '" aria-label="' + esc(__('Убрать раздел') + ' ' + s) + '" title="' + esc(__('Убрать этот раздел')) + '">×</button></span>'; }).join('') + '</div>' + devTxt + '</div>' +
-          '<div class="acts">' + (d ? '<button class="btn sm ghost" data-act="deviceReset" data-email="' + esc(p.email) + '">' + __('Сбросить устройство') + '</button>' : '') +
+          '<div class="acts">' + (d ? '<button class="btn sm ghost" data-act="deviceReset" data-email="' + esc(p.email) + '">' + __('Сбросить устройства') + '</button>' : '') +
           '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать весь доступ') + '</button></div></div>';
       }
     }).catch(function (e) { var el = document.getElementById('acclist'); if (el) el.innerHTML = '<div class="notice err">' + esc(API.niceError(e)) + '</div>'; });
@@ -3417,9 +3415,14 @@
         if (box) box.innerHTML = '<div class="notice ok" style="margin-top:12px">' + __('Новый пароль для') + ' <b>' + esc(s.email) + '</b>: <code style="font-size:18px;user-select:all">' + esc(pw) + '</code><br><span class="small">' + __('Запишите и передайте ученику — после обновления страницы он больше не покажется.') + '</span></div>';
       }).catch(fail);
     },
-    deviceApprove: function (el) { if (confirm(__('Разрешить новое устройство для ') + el.dataset.email + '? ' + __('Старое устройство сразу перестанет работать.'))) API.deviceApprove(el.dataset.email).then(function () { toast(__('Новое устройство разрешено')); route(); }).catch(fail); },
+    deviceApprove: function (el) { if (confirm(__('Оставить только новое устройство для ') + el.dataset.email + '? ' + __('Остальные устройства сразу перестанут работать.'))) API.deviceApprove(el.dataset.email).then(function () { toast(__('Новое устройство разрешено')); route(); }).catch(fail); },
+    deviceAdd: function (el) {
+      if (el.dataset.two && !confirm(__('У ученика уже два устройства. Новое встанет вместо') + ' «' + el.dataset.label2 + '». ' + __('Продолжить?'))) return;
+      API.deviceAdd(el.dataset.email).then(function () { toast(__('Устройство добавлено')); route(); }).catch(devFail);
+    },
+    deviceDrop: function (el) { if (confirm(__('Убрать устройство') + ' «' + el.dataset.label + '» ' + __('у') + ' ' + el.dataset.email + '?')) API.deviceDrop(el.dataset.email, +el.dataset.slot).then(function () { toast(__('Устройство убрано')); route(); }).catch(devFail); },
     deviceReject: function (el) { API.deviceReject(el.dataset.email).then(function () { toast(__('Запрос отклонён')); route(); }).catch(fail); },
-    deviceReset: function (el) { if (confirm(__('Сбросить привязку к устройству у ') + el.dataset.email + '? ' + __('Следующее устройство, с которого человек войдёт, станет его устройством.'))) API.deviceReset(el.dataset.email).then(function () { toast(__('Устройство сброшено')); route(); }).catch(fail); },
+    deviceReset: function (el) { if (confirm(__('Сбросить все устройства у ') + el.dataset.email + '? ' + __('Своим станет следующее устройство, с которого он войдёт.'))) API.deviceReset(el.dataset.email).then(function () { toast(__('Устройство сброшено')); route(); }).catch(fail); },
     accessRevokeSec: function (el) {
       var e = el.dataset.email, sc = el.dataset.sec;
       if (confirm(__('Убрать у ') + e + __(' раздел ') + sc + '?')) API.accessRevoke(e, [sc]).then(function () { toast(__('Раздел убран')); route(); }).catch(fail);
