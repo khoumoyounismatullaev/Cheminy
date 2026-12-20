@@ -589,6 +589,8 @@
   var SECS = mkSecs();
   /* автоотметка «прочитано»: пролистать до конца, провести на странице время, ответить на 2 контрольных вопроса */
   var rd = null, rdTimer = null, READ_SECS = 45;
+  var READ_GATE = false;   /* ожидания после чтения выключены: тесты открыты сразу вместе с темами */
+  function readBar(href) { return '<div class="done-bar"><div></div><div class="row" style="flex:0 0 auto"><a class="btn" href="' + href + '">' + __('Пройти тест') + '</a></div></div>'; }
   function localGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function localSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
@@ -617,7 +619,7 @@
     setTimeout(readScroll, 300);
   }
   function needReadToast(tid) { toast(__('Сначала прочитайте тему ') + tid + __(': долистайте до конца и ответьте на два вопроса.')); }
-  function isLocked(tid) { return ME && ME.role === 'student' && !isCombo(tid) && !wasRead(ME.id, tid); }
+  function isLocked(tid) { return READ_GATE && ME && ME.role === 'student' && !isCombo(tid) && !wasRead(ME.id, tid); }
 
   function defLink(term) { var l = __(' — это '); if (I18N.lang === 'en') { var p = term.replace(/<[^>]*>/g, '').trim(); if (/ and |s$/i.test(p) && !/(ss|us|ics)$/i.test(p)) l = ' are '; } return l; }
   /* с заглавной — только если начало обычное слово; формулы (n = m / M, pV, sp³, σ-связь) не трогаем */
@@ -723,7 +725,7 @@
     h += __('<section class="sec" id="s-img"><span class="label">4</span><h2>Изображения</h2>') + t.figures.map(function (f) { return '<figure class="bf">' + f.html + '<figcaption>' + f.cap + '</figcaption></figure>'; }).join('') + '</section>';
     h += __('<section class="sec" id="s-sum"><span class="label">5</span><div class="summary"><h2>Вывод</h2><ul>') + t.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
     h += __('<section class="sec" id="s-more"><span class="label">6</span><h2>Дополнительно</h2>') + t.extra.map(function (x, i) { return '<details class="extra"><summary>' + x.h + '</summary><p>' + x.p + '</p>' + figBlk(tid, 'extra', i) + '</details>'; }).join('') + '</section>';
-    var gate = own && !isRead;
+    var gate = READ_GATE && own && !isRead;
     if (gate) {
       rd = { id: tid, scrolled: false, secs: parseInt(sessionStorageGet('cheminy_rt_' + ME.id + '_' + tid) || '0', 10), ok: {}, qs: pickQs(t) };
       h += __('<section class="sec" id="s-ctl"><span class="label">Контроль</span><h2>Два быстрых вопроса по теме</h2><p class="muted small" style="margin:0 0 10px">Ответьте верно на оба вопроса, это покажет, что вы прочитали тему.</p>') + rd.qs.map(function (qi, k) {
@@ -731,13 +733,14 @@
       }).join('') + '</section>';
     }
     h += deeperCard(tid);
-    h += '<div class="done-bar"><div>' + (own ? (isRead ? __('<span class="chip ok">Тема отмечена как прочитанная</span>') : __('<b>Дочитали до конца?</b><div class="muted small" id="readchk"></div>')) : __('<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>')) +
-      '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') +
+    h += (READ_GATE ? '<div class="done-bar"><div>' + (own ? (isRead ? __('<span class="chip ok">Тема отмечена как прочитанная</span>') : __('<b>Дочитали до конца?</b><div class="muted small" id="readchk"></div>')) : __('<span class="muted">Просмотр материала (отметки чтения ведутся только у учеников).</span>')) +
+      '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + __('" disabled>Отметить прочитанной</button>') : '') + '<a class="btn ' + (own && !isRead ? 'ghost' : '') + '" href="#/topic/' + tid + (gate ? '' : '/test') + '"' + (gate ? ' data-act="needRead" data-id="' + tid + '"' : '') + __('>Пройти тест</a></div></div>') : readBar('#/topic/' + tid + '/test')) +  +
       __('<p class="foot-note">Это черновик темы: текст написан как образец, химию ещё проверит учитель.</p>');
     var secNo = 0; h = h.replace(/(<section class="sec" id="s-(?:defs|form|expl|ex|img|sum|more)"><span class="label">)\d+(<\/span>)/g, function (m, a, b) { return a + (++secNo) + b; });
     paint(shell('#/topics', h));
     figAllWire();
     if (gate) readStart();
+    if (own && !READ_GATE && !isRead) API.markRead(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
     if (own) API.openTopic(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
   }
 
@@ -784,7 +787,7 @@
     var pr = prog(ME.id);
     var h = __('<span class="label">Проверьте себя</span><h1>Тесты</h1><p class="muted" style="margin:10px 0 24px">35 вопросов, ') + testMinutes() + __(' минут. Разбор сохраняется в кабинете.</p>') + lockNote(__('Открыты тесты 1–5, остальные пока закрыты.')) + '<div class="tgrid">' +
       T.map(function (t) {
-        var b = pr.best[t.id], ready = TS.hasBank(t.id), going = !!loadRun(t.id), lock = ME.role === 'student' && !t.combo && pr.read.indexOf(t.id) < 0;
+        var b = pr.best[t.id], ready = TS.hasBank(t.id), going = !!loadRun(t.id), lock = READ_GATE && ME.role === 'student' && !t.combo && pr.read.indexOf(t.id) < 0;
         if (!topicOpen(t.id)) return '<a class="tcard locked" href="#/topic/' + t.id + '"><span class="num">' + __('ТЕСТ') + ' ' + t.num + '</span><h3>' + t.title + '</h3><p>' + __('35 вопросов') + '</p><div class="chips">' + lockChip() + '</div></a>';
         if (lock) return '<a class="tcard" href="#/topic/' + t.id + '" data-act="needRead" data-id="' + t.id + __('" style="opacity:.8"><span class="num">ТЕСТ ') + t.num + '</span><h3>' + t.title + __('</h3><p>Тест откроется после чтения темы.</p><span class="chip warn">Закрыто: сначала прочитайте тему ') + t.num + '</span></a>';
         return '<a class="tcard" href="#/topic/' + t.id + __('/test"><span class="num">ТЕСТ ') + t.num + '</span><h3>' + t.title + '</h3><p>' + (ready ? __('35 вопросов · ') + testMinutes() + __(' мин') : __('Банк вопросов готовится')) + '</p><div class="chips">' +
@@ -804,7 +807,7 @@
     if (going && leftSec(going) <= 0) { run = going; finishRun(true); return; }
     var combo = isCombo(tid);
     /* комбинированный раздел без конспекта: чтобы база приняла результат, ученику при открытии теста ставится отметка «прочитано» */
-    if (combo && ME.role === 'student' && !wasRead(ME.id, tid)) API.markRead(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
+    if ((combo || !READ_GATE) && ME.role === 'student' && !wasRead(ME.id, tid)) API.markRead(tid).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});
     if (isHT(tid)) h += __('<div class="card testrules"><h3>Прочитайте правила перед началом</h3><ul class="rules">') + histRules(tid, mins); else if (isCT(tid)) h += '<div class="card testrules"><h3>' + __('Прочитайте правила перед началом') + '</h3><ul class="rules">' + inorgRules(tid, mins); else
     h += '<div class="card testrules"><h3>' + __('Перед началом') + '</h3><ul class="rules">' +
       '<li><b>' + __('35 вопросов') + ' · ' + __('80 баллов') + ' · ' + mins + ' ' + __('мин') + '</b></li>' +
@@ -2710,7 +2713,7 @@
     var any = ts.filter(function (t) { return TS.hasBank(hTid(g, t.n)); })[0], info = any ? hBankInfo(hTid(g, any.n)) : null;
     h += '<p class="muted" style="margin:10px 0 24px">' + (info ? __('По одному тесту на каждую тему:') + ' ' + info.n + ' ' + __('вопросов') + ', ' + HMIN + ' ' + __('минут') + '. ' + __('Результат и подробный разбор сохраняются в вашем кабинете.') : __('Тесты по темам появятся позже.')) + '</p>';
     h += '<div class="tgrid">' + ts.map(function (t) {
-      var tid = hTid(g, t.n), ready = TS.hasBank(tid), going = !!loadRun(tid), b = pr.best[tid], lock = ME.role === 'student' && pr.read.indexOf(tid) < 0, bi = hBankInfo(tid);
+      var tid = hTid(g, t.n), ready = TS.hasBank(tid), going = !!loadRun(tid), b = pr.best[tid], lock = READ_GATE && ME.role === 'student' && pr.read.indexOf(tid) < 0, bi = hBankInfo(tid);
       if (lock && ready) return '<a class="tcard" href="#/h/' + g + '/t/' + t.n + '" data-act="needRead" data-id="' + tid + '" style="opacity:.8"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + esc(__(t.title)) + '</h3><p>' + __('Тест откроется после чтения темы.') + '</p><span class="chip warn">' + __('Закрыто: сначала прочитайте тему') + ' ' + t.n + '</span></a>';
       return '<a class="tcard" href="#/h/' + g + '/t/' + t.n + '/test"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + esc(__(t.title)) + '</h3><p>' + (ready ? bi.n + ' ' + __('вопросов') + ' · ' + HMIN + ' ' + __('мин') : __('Банк вопросов готовится')) + '</p><div class="chips">' +
         (going ? '<span class="chip warn">' + __('тест начат') + '</span>' : '') + (b ? '<span class="chip pc-' + TS.band(pct(b.score, b.total)) + '">' + TS.fmtPct(pct(b.score, b.total)) + '</span><span class="chip">' + __('попыток:') + ' ' + pr.att[tid] + '</span>' : (ready ? '<span class="chip">' + __('ещё не проходили') + '</span>' : '')) + '</div></a>';
@@ -2745,16 +2748,16 @@
     if ((t.figures || []).length) h += '<section class="sec" id="s-img"><span class="label">' + (++no) + '</span><h2>' + __('Изображения') + '</h2><div class="hphotos">' + t.figures.map(function (f) { return '<figure class="bf">' + f.html + '<figcaption>' + esc(__(f.cap)) + '</figcaption></figure>'; }).join('') + '</div></section>';
     h += '<section class="sec" id="s-sum"><span class="label">' + (++no) + '</span><div class="summary"><h2>' + __('Вывод') + '</h2><ul>' + t.summary.map(function (x) { return '<li>' + __(x) + '</li>'; }).join('') + '</ul></div></section>';
     if ((t.extra || []).length) h += '<section class="sec" id="s-more"><span class="label">' + (++no) + '</span><h2>' + __('Дополнительно') + '</h2>' + t.extra.map(function (x) { var tag = x.ol ? 'ol' : 'ul'; return '<details class="extra"><summary>' + __(x.h) + '</summary><' + tag + ' class="plain">' + x.list.map(function (q) { return '<li>' + __(q) + '</li>'; }).join('') + '</' + tag + '></details>'; }).join('') + '</section>';
-    var ctl = own && !isRead ? hCtlTopic(tid) : null, gate = !!(ctl && ctl.test.length >= 2);
+    var ctl = READ_GATE && own && !isRead ? hCtlTopic(tid) : null, gate = !!(ctl && ctl.test.length >= 2);
     if (gate) {
       rd = { id: tid, t: ctl, scrolled: false, secs: parseInt(sessionStorageGet('cheminy_rt_' + ME.id + '_' + tid) || '0', 10), ok: {}, qs: pickQs(ctl) };
       h += '<section class="sec" id="s-ctl"><span class="label">' + __('Контроль') + '</span><h2>' + __('Два быстрых вопроса по теме') + '</h2><p class="muted small" style="margin:0 0 10px">' + __('Ответьте верно на оба вопроса, это покажет, что вы прочитали тему.') + '</p>' + rd.qs.map(function (qi, k) {
         var q = ctl.test[qi]; return '<div class="card" style="margin-bottom:10px"><b>' + q.q + '</b><div class="ctlopts" style="margin-top:8px">' + q.o.map(function (o, j) { return '<label class="check" style="margin:4px 0"><input type="radio" name="ctl' + k + '" data-ctl="' + k + '" data-j="' + j + '"> <span>' + o + '</span></label>'; }).join('') + '</div><div class="small" id="ctlmsg' + k + '" style="margin-top:6px"></div></div>';
       }).join('') + '</section>';
     } else rd = null;
-    h += '<div class="done-bar"><div>' + (own ? (isRead ? '<span class="chip ok">' + __('Тема отмечена как прочитанная') + '</span>' : '<b>' + __('Дочитали до конца?') + '</b><div class="muted small" id="readchk"></div>') : '<span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span>') +
+    h += (READ_GATE ? '<div class="done-bar"><div>' + (own ? (isRead ? '<span class="chip ok">' + __('Тема отмечена как прочитанная') + '</span>' : '<b>' + __('Дочитали до конца?') + '</b><div class="muted small" id="readchk"></div>') : '<span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span>') +
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + '"' + (gate ? ' disabled' : '') + '>' + __('Отметить прочитанной') + '</button>' : '') +
-      '<a class="btn' + (own && !isRead ? ' ghost' : '') + '" href="#/h/' + g + '/t/' + n + (own && !isRead ? '' : '/test') + '"' + (own && !isRead ? ' data-act="needRead" data-id="' + tid + '"' : '') + '>' + __('Пройти тест') + '</a></div></div>';
+      '<a class="btn' + (own && !isRead ? ' ghost' : '') + '" href="#/h/' + g + '/t/' + n + (own && !isRead ? '' : '/test') + '"' + (own && !isRead ? ' data-act="needRead" data-id="' + tid + '"' : '') + '>' + __('Пройти тест') + '</a></div></div>' : readBar('#/h/' + g + '/t/' + n + '/test'));
     h += '<p class="foot-note">' + __('Текст темы по учебнику') + ' «' + esc(__(H.book[g] || '')) + '», ' + esc(__(t.pages)) + '. ' + __('Карты и схемы показывают то же, что написано в тексте.') + '</p>';
     paint(histShell('#/h/' + g, h, g));
     figAllWire();
@@ -2911,7 +2914,7 @@
     IG.blocks.forEach(function (b) {
       var list = IG.topics.filter(function (t) { return t.block === b.id && cReady(t); }); if (!list.length) return;
       h += '<h2 class="plan-ch">' + __('Блок') + ' ' + b.n + '. ' + b.title + '</h2><div class="tgrid">' + list.map(function (t) {
-        var bb = pr.best[t.id], ready = TS.hasBank(t.id), lock = ME.role === 'student' && pr.read.indexOf(t.id) < 0, going = !!loadRun(t.id);
+        var bb = pr.best[t.id], ready = TS.hasBank(t.id), lock = READ_GATE && ME.role === 'student' && pr.read.indexOf(t.id) < 0, going = !!loadRun(t.id);
         if (!hasSec(CS.k)) return '<a class="tcard locked" href="' + tUrl(t.id) + '"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + t.title + '</h3><div class="chips">' + lockChip() + '</div></a>';
         if (lock) return '<a class="tcard" href="' + tUrl(t.id) + '" data-act="needRead" data-id="' + t.id + '" style="opacity:.8"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + t.title + '</h3><p>' + __('Тест откроется после чтения темы.') + '</p></a>';
         return '<a class="tcard" href="' + tUrl(t.id, 'test') + '"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + t.title + '</h3><p>' + (ready ? __('35 вопросов · ') + testMinutes(t.id) + __(' мин') : __('Банк вопросов готовится')) + '</p><div class="chips">' +
@@ -2978,16 +2981,16 @@
     h += '<section class="sec" id="s-rx"><span class="label">' + (++no) + '</span><div class="rxhead"><h2>' + __('Реакции') + '</h2><button type="button" class="btn ghost sm" data-act="rxTrain" aria-pressed="false">' + __('Тренажёр: скрыть продукты') + '</button></div>' +
       '<p class="muted small" style="margin:-4px 0 12px">' + __('Все уравнения темы. В режиме тренажёра продукты скрыты — нажмите на строку, чтобы проверить себя.') + '</p><div class="rxwrap" id="rxwrap">' + rx.html + '</div></section>';
     h += '<section class="sec" id="s-sum"><span class="label">' + (++no) + '</span><div class="summary"><h2>' + __('Вывод') + '</h2><ul>' + c.summary.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></section>';
-    var gate = own && !isRead && (c.test || []).length >= 2;
+    var gate = READ_GATE && own && !isRead && (c.test || []).length >= 2;
     if (gate) {
       rd = { id: tid, t: { test: c.test }, scrolled: false, secs: parseInt(sessionStorageGet('cheminy_rt_' + ME.id + '_' + tid) || '0', 10), ok: {}, qs: pickQs({ test: c.test }) };
       h += '<section class="sec" id="s-ctl"><span class="label">' + __('Контроль') + '</span><h2>' + __('Два быстрых вопроса по теме') + '</h2><p class="muted small" style="margin:0 0 10px">' + __('Ответьте верно на оба вопроса, это покажет, что вы прочитали тему.') + '</p>' + rd.qs.map(function (qi, k) {
         var q = c.test[qi]; return '<div class="card" style="margin-bottom:10px"><b>' + q.q + '</b><div class="ctlopts" style="margin-top:8px">' + q.o.map(function (o, j) { return '<label class="check" style="margin:4px 0"><input type="radio" name="ctl' + k + '" data-ctl="' + k + '" data-j="' + j + '"> <span>' + o + '</span></label>'; }).join('') + '</div><div class="small" id="ctlmsg' + k + '" style="margin-top:6px"></div></div>';
       }).join('') + '</section>';
     } else rd = null;
-    h += '<div class="done-bar"><div>' + (own ? (isRead ? '<span class="chip ok">' + __('Тема отмечена как прочитанная') + '</span>' : '<b>' + __('Дочитали до конца?') + '</b><div class="muted small" id="readchk"></div>') : '<span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span>') +
+    h += (READ_GATE ? '<div class="done-bar"><div>' + (own ? (isRead ? '<span class="chip ok">' + __('Тема отмечена как прочитанная') + '</span>' : '<b>' + __('Дочитали до конца?') + '</b><div class="muted small" id="readchk"></div>') : '<span class="muted">' + __('Просмотр материала (отметки чтения ведутся только у учеников).') + '</span>') +
       '</div><div class="row" style="flex:0 0 auto;flex-wrap:nowrap">' + (own && !isRead ? '<button class="btn" id="readbtn" data-act="markRead" data-id="' + tid + '"' + (gate ? ' disabled' : '') + '>' + __('Отметить прочитанной') + '</button>' : '') +
-      '<a class="btn' + (own && !isRead ? ' ghost' : '') + '" href="' + tUrl(tid, own && !isRead ? '' : 'test') + '"' + (own && !isRead ? ' data-act="needRead" data-id="' + tid + '"' : '') + '>' + __('Пройти тест') + '</a></div></div>';
+      '<a class="btn' + (own && !isRead ? ' ghost' : '') + '" href="' + tUrl(tid, own && !isRead ? '' : 'test') + '"' + (own && !isRead ? ' data-act="needRead" data-id="' + tid + '"' : '') + '>' + __('Пройти тест') + '</a></div></div>' : readBar(tUrl(tid, 'test')));
     h += '<p class="foot-note">' + __('Черновик темы по учебнику химии') + ' (' + esc(t.src) + '). ' + __('Химию ещё проверит учитель.') + '</p>';
     paint(shell(CS.h, h));
     if (gate) readStart();

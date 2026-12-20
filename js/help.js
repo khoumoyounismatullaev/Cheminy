@@ -24,8 +24,8 @@ I18N.data(function () {
     sec(q('Темы', 'Mavzular', 'Topics'), [
       [q('Как устроена тема?', 'Mavzu qanday tuzilgan?', 'How is a topic organised?'),
        q('В каждой теме шесть частей: определения, объяснение, примеры, изображения, вывод и дополнительно. Кнопки над текстом сразу переносят к нужной части.', 'Har bir mavzuda olti qism bor: taʼriflar, tushuntirish, misollar, rasmlar, xulosa va qoʻshimcha. Matn ustidagi tugmalar kerakli qismga darhol olib boradi.', 'Each topic has six parts: definitions, explanation, examples, pictures, summary and extra. The buttons above the text jump straight to a part.')],
-      [q('Как отметить тему прочитанной?', 'Mavzuni oʻqilgan deb qanday belgilash mumkin?', 'How do I mark a topic as read?'),
-       q('Долистайте до конца, побудьте на странице не меньше 45 секунд и верно ответьте на два контрольных вопроса внизу. Тогда кнопка «Отметить прочитанной» станет доступна. Тест по теме открывается только после чтения.', 'Oxirigacha varaqlang, sahifada kamida 45 soniya turing va pastdagi ikkita nazorat savoliga toʻgʻri javob bering. Shunda «Oʻqilgan deb belgilash» tugmasi faollashadi. Mavzu testi faqat oʻqilgandan keyin ochiladi.', 'Scroll to the end, stay on the page for at least 45 seconds and answer the two check questions at the bottom correctly. Then “Mark as read” becomes available. The topic test opens only after reading.')]
+      [q('Нужно ли что-то делать, чтобы открыть тест?', 'Testni ochish uchun biror narsa qilish kerakmi?', 'Do I need to do anything to open a test?'),
+       q('Нет. Если тема открыта, открыты и её тесты: ждать не нужно, ничего отмечать не нужно.', 'Yo‘q. Mavzu ochiq bo‘lsa, uning testlari ham ochiq: kutish va belgilash shart emas.', 'No. If a topic is open, its tests are open too: no waiting and no marking needed.')]
     ]),
     sec(q('Тесты', 'Testlar', 'Tests'), [
       [q('Что в тесте?', 'Testda nima bor?', 'What is in a test?'),
