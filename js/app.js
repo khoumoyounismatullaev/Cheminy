@@ -601,12 +601,19 @@
     if (b) b.disabled = !(st.scroll && st.time && st.ctl);
   }
   function readScroll() { if (!rd || rd.scrolled) return; var bar = document.querySelector('.done-bar'); if (bar && bar.getBoundingClientRect().top < window.innerHeight + 40 && document.documentElement.scrollHeight > 0) { rd.scrolled = true; readUpdate(); } }
+  /* счётчик не перезапускается при каждой перерисовке страницы: иначе секунды не набираются */
+  var rdTimerTid = null;
   function readStart() {
-    clearInterval(rdTimer); readUpdate(); window.removeEventListener('scroll', readScroll); window.addEventListener('scroll', readScroll, { passive: true });
-    rdTimer = setInterval(function () {
-      if (!rd || !/^#\/(topic\/\d+|h\/\d+\/t\/\d+|c\/t\/\d+)$/.test(location.hash)) { clearInterval(rdTimer); window.removeEventListener('scroll', readScroll); return; }
-      if (document.hidden) return; rd.secs++; try { sessionStorage.setItem('cheminy_rt_' + ME.id + '_' + rd.id, String(rd.secs)); } catch (e) {} readUpdate();
-    }, 1000);
+    if (!rd) return;
+    readUpdate(); window.removeEventListener('scroll', readScroll); window.addEventListener('scroll', readScroll, { passive: true });
+    if (!rdTimer || rdTimerTid !== rd.id) {
+      clearInterval(rdTimer); rdTimerTid = rd.id;
+      rdTimer = setInterval(function () {
+        if (!rd || rd.id !== rdTimerTid || !/^#\/(topic\/\d+|h\/\d+\/t\/\d+|c\/t\/\d+)$/.test(location.hash)) { clearInterval(rdTimer); rdTimer = null; window.removeEventListener('scroll', readScroll); return; }
+        if (document.hidden || rd.secs >= READ_SECS) return;
+        rd.secs++; try { sessionStorage.setItem('cheminy_rt_' + ME.id + '_' + rd.id, String(rd.secs)); } catch (e) {} readUpdate();
+      }, 1000);
+    }
     setTimeout(readScroll, 300);
   }
   function needReadToast(tid) { toast(__('Сначала прочитайте тему ') + tid + __(': долистайте до конца и ответьте на два вопроса.')); }
