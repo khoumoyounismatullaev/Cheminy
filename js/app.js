@@ -2068,6 +2068,8 @@
   /* короткие названия разделов для переключателей в одну строку; полное название — во всплывающей подсказке */
   function secShort(k) { return { A: __('Общая'), B: __('Органика'), C: __('Неорганика'), D: __('Сертификат'), E: __('Педагогика') }[k] || k; }
   function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Подготовка к сертификату')], ['E', __('Педагогическая химия')]]; }
+  var lkOpen = { on: false };
+  document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('lk-open')) lkOpen.on = e.target.open; }, true);
   /* закрытые разделы ученика: замок на него самого, на его группу или на все группы */
   function locksOf(p) { if (!p || p.role !== 'student' || !D.bill) return []; return (D.bill.locks || []).filter(function (l) { return l.user_id ? l.user_id === p.id : (!l.group_id || l.group_id === p.group_id); }); }
   /* как показывать раздел в списках доступа: null — открыт; hide — закрыт без срока (не показываем); until — закрыт по дату (красным) */
@@ -2077,18 +2079,24 @@
     ls.sort(function (a, b) { return String(b.until).localeCompare(String(a.until)); });
     return { until: String(ls[0].until).slice(0, 10), note: ls[0].note || '', ids: ls.map(function (l) { return l.id; }).join(','), grp: ls.some(function (l) { return !l.user_id; }) };
   }
-  function secLockChip(sec, name, st) { return '<span class="chip seclock" title="' + esc(__('Закрыто администратором') + (st.note ? ': ' + st.note : '')) + '">🔒 ' + esc(sec) + ' · ' + esc(name) + ' · ' + __('закрыто до') + ' ' + dmy(st.until + 'T12:00:00') + ' <button type="button" class="chipx" data-act="lockLiftSome" data-ids="' + st.ids + '" data-grp="' + (st.grp ? 1 : '') + '" title="' + esc(__('Открыть сейчас')) + '" aria-label="' + esc(__('Открыть сейчас')) + '">🔓</button></span>'; }
+  function secLockChip(sec, name, st) { return '<span class="chip seclock" title="' + esc(__('Закрыто администратором до') + ' ' + dmy(st.until + 'T12:00:00') + (st.note ? ': ' + st.note : '')) + '">🔒 ' + esc(sec) + ' · ' + esc(name) + ' · ' + __('до') + ' ' + dmy(st.until + 'T12:00:00') + ' <button type="button" class="chipx" data-act="lockLiftSome" data-ids="' + st.ids + '" data-grp="' + (st.grp ? 1 : '') + '" title="' + esc(__('Открыть сейчас')) + '" aria-label="' + esc(__('Открыть сейчас')) + '">🔓</button></span>'; }
   /* закрыть разделы группам или отдельным ученикам. С датой — до этого дня, без даты — пока не откроете. Результаты не удаляются */
   function lockCard() {
     if (!D.bill) return '';
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
+    var cntIn = function (gid) { return studentsOnly().filter(function (p) { return !gid || p.group_id === gid; }).length; };
     var act = (D.bill.locks || []).map(function (l) { var u = l.user_id ? pById(l.user_id) : null;
-      return '<div class="listrow"><div class="nm"><b>' + (u ? esc(nm(u)) : l.user_id ? __('Ученик') : l.group_id ? esc(grpName(l.group_id)) : __('Все группы')) + '</b>' + (u && u.group_id ? ' <span class="muted small">· ' + esc(grpName(u.group_id)) + '</span>' : '') +
+      /* ученик — «группа · имя»; группа — «Группа 105 · все ученики (N)» */
+      var who = u ? (u.group_id ? '<b>' + esc(grpName(u.group_id)) + '</b><span>·</span>' : '') + '<b>' + esc(nm(u)) + '</b>'
+        : l.user_id ? '<b>' + __('Ученик') + '</b>'
+        : '<b>' + (l.group_id ? __('Группа') + ' ' + esc(grpName(l.group_id)) : __('Все группы')) + '</b><span class="muted small">· ' + __('все ученики') + ' (' + cntIn(l.group_id) + ')</span>';
+      return '<div class="listrow"><div class="nm"><div class="lk-who">' + who + '</div>' +
         '<div class="chips" style="margin-top:6px">' + (l.secs || []).map(function (k) { return '<span class="chip seclock">🔒 ' + esc(k) + ' · ' + esc(secShort(k)) + '</span>'; }).join('') + '</div>' +
-        '<div class="small ' + (l.until ? 'lock-until' : 'muted') + '" style="margin-top:4px">' + (l.until ? __('закрыто до') + ' ' + dmy(String(l.until).slice(0, 10) + 'T12:00:00') : __('закрыто, пока вы не откроете')) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-act="lockLift" data-id="' + l.id + '">' + __('Открыть') + '</button></div>'; });
+        '<div class="small ' + (l.until ? 'lock-until' : 'muted') + '" style="margin-top:4px">' + (l.until ? __('закрыто до') + ' ' + dmy(String(l.until).slice(0, 10) + 'T12:00:00') : __('закрыто, пока вы не откроете')) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-act="lockLift" data-id="' + l.id + '">' + __('Открыть доступ') + '</button></div>'; });
     var stu = studentsOnly().filter(function (p) { return p.email; });
-    return '<div class="card"><h3>🔒 ' + __('Закрыть разделы') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('С датой — раздел закрыт до этого дня (виден в списке красным), все данные сохраняются, в этот день он откроется сам. Открыть раньше можно кнопкой «Открыть». Без даты — доступ убирается полностью, данные по разделу удаляются (нужно кодовое слово).') + '</p>' +
-      (act.length ? '<div style="margin-bottom:12px">' + clipList('locks', act) + (act.length > 1 ? '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="lockLift" data-id="">' + __('Открыть всё') + '</button></div>' : '') + '</div>' : '') +
+    return '<div class="card"><h3>🔒 ' + __('Закрыть разделы') + '</h3>' +
+      (act.length ? '<details class="fold lk-open"' + (lkOpen.on ? ' open' : '') + '><summary>🔓 ' + __('Открыть закрытые') + ' (' + act.length + ')</summary>' + act.join('') +
+        (act.length > 1 ? '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="lockLift" data-id="">' + __('Открыть всё') + '</button></div>' : '') + '</details>' : '') +
       '<div class="checks acc-who"><label><input type="radio" name="lkwho" value="group" checked> ' + __('Группам') + '</label><label><input type="radio" name="lkwho" value="one"> ' + __('Отдельным ученикам') + '</label></div>' +
       '<div id="lkGroupF"><div class="pill-h">' + __('Группы') + '</div><div class="secpills"><label><input type="checkbox" name="lkall" checked><b>' + __('Все группы') + '</b></label>' + D.groups.map(function (g) { return '<label><input type="checkbox" name="lkg" value="' + g.id + '">' + esc(g.name) + '</label>'; }).join('') + '</div></div>' +
       '<div id="lkStuF" style="display:none"><div class="row lk-add"><label class="field grow" style="margin:0"><span>' + __('Ученик: имя или почта') + '</span><input id="lkq" list="lkdl" autocomplete="off" placeholder="' + esc(__('начните вводить…')) + '"></label><button type="button" class="btn ghost" data-act="lkAdd">' + __('Добавить') + '</button></div>' +
@@ -2186,7 +2194,7 @@
             ? '<button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-slot="1">' + __('Вместо') + ' «' + esc(d.label || '?') + '»</button><button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-slot="2">' + __('Вместо') + ' «' + esc(d.label2) + '»</button>'
             : '<button class="btn sm" data-act="deviceAdd" data-email="' + em + '" data-slot="2">' + __('Добавить') + '</button>') + '<button class="btn sm ghost" data-act="deviceApprove" data-email="' + em + '">' + __('Только это устройство') + '</button><button class="btn sm ghost" data-act="deviceReject" data-email="' + em + '">' + __('Отклонить') + '</button></div></div>';
         var who = ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || p.email;
-        return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { var st = lockState(profOf(p), s); if (st && st.hide) return ''; if (st) return secLockChip(s, nmOf[s] || s, st); return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(nmOf[s] || s) + ' <button type="button" class="chipx" data-act="accessRevokeSec" data-email="' + esc(p.email) + '" data-sec="' + esc(s) + '" aria-label="' + esc(__('Убрать раздел') + ' ' + s) + '" title="' + esc(__('Убрать этот раздел')) + '">×</button></span>'; }).join('') + '</div>' + devTxt + '</div>' +
+        return '<div class="listrow"><div class="nm"><b>' + esc(who) + '</b><div class="muted small">' + esc(p.email) + '</div><div class="chips" style="margin-top:6px">' + (p.chem_access || []).map(function (s) { var st = lockState(profOf(p), s); if (st && st.hide) return ''; if (st) return secLockChip(s, secShort(s), st); return '<span class="chip ok" title="' + esc(nmOf[s] || s) + '">' + esc(s) + ' · ' + esc(secShort(s)) + ' <button type="button" class="chipx" data-act="accessRevokeSec" data-email="' + esc(p.email) + '" data-sec="' + esc(s) + '" aria-label="' + esc(__('Убрать раздел') + ' ' + s) + '" title="' + esc(__('Убрать этот раздел')) + '">×</button></span>'; }).join('') + '</div>' + devTxt + '</div>' +
           '<div class="acts">' + (d ? '<button class="btn sm ghost" data-act="deviceReset" data-email="' + esc(p.email) + '">' + __('Сбросить устройства') + '</button>' : '') +
           '<button class="btn sm ghost" data-act="accessRevoke" data-email="' + esc(p.email) + '">' + __('Убрать весь доступ') + '</button></div></div>';
       }
