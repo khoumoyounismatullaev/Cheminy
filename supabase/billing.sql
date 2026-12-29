@@ -230,10 +230,12 @@ begin
   if p.role::text = 'student' and new.topic_id < 600 and p.approved_at is null then
     raise exception 'CHEM_APPROVE: аккаунт ещё не одобрен администратором';
   end if;
-  if new.topic_id between 1 and 5 and public.sec_locked(p.id, 'A') then raise exception 'Раздел временно закрыт'; end if;
+  -- без доступа открыты: общая химия темы 1–5, неорганика 1–4 (201–204), органика 1–3 (301–303)
+  if (new.topic_id between 1 and 5 and public.sec_locked(p.id, 'A')) or (new.topic_id between 201 and 204 and public.sec_locked(p.id, 'C'))
+     or (new.topic_id between 301 and 303 and public.sec_locked(p.id, 'B')) then raise exception 'Раздел временно закрыт'; end if;
   need := case when new.topic_id between 6 and 63 then 'A'
-               when new.topic_id between 201 and 299 then 'C'
-               when new.topic_id between 301 and 399 then 'B'
+               when new.topic_id between 205 and 299 then 'C'
+               when new.topic_id between 304 and 399 then 'B'
                when new.topic_id between 401 and 499 then 'E' end;
   if need is null then return new; end if;
   if p.role::text = 'admin' then return new; end if;

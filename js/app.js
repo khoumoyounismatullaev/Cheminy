@@ -34,7 +34,9 @@
     if ((a.subs || []).some(function (x) { return x.sec === s && tms(x.until) > now && (!x.starts_at || tms(x.starts_at) <= now); })) return true;
     return !!(a.trial && (a.trial.secs || []).indexOf(s) >= 0 && dayStr() <= String(a.trial.until).slice(0, 10));
   }
-  function topicOpen(tid) { if (isCT(tid)) return hasSec(secOf(tid)); return isHT(tid) || (tid <= FREE_TOPICS && !secLocked('A')) || hasSec('A'); }
+  /* без доступа открыты первые темы: общая химия — 1–5, неорганика — 1–4, органика — 1–3 (если раздел не закрыт администратором) */
+  var FREE_C = 4, FREE_B = 3;
+  function topicOpen(tid) { if (isCT(tid)) { var sc = secOf(tid); return hasSec(sc) || (tid - secBase(tid) <= (sc === 'C' ? FREE_C : FREE_B) && !secLocked(sc)); } return isHT(tid) || (tid <= FREE_TOPICS && !secLocked('A')) || hasSec('A'); }
   function lockChip() { return '<span class="chip lockc">🔒 ' + __('доступ закрыт') + '</span>'; }
   function inHist() { return location.hash.indexOf('#/h') === 0; }
   function isHT(tid) { return tid >= 600; }               /* id теста по истории = класс*100 + номер темы */
@@ -467,10 +469,10 @@
       '<main class="sec-main">' + accNotice() + '<span class="label sec-kicker">Cheminy · ' + __('Химия') + '</span><h1>' + __('Выберите раздел') + '</h1><p class="muted">' + __('Темы, тесты и статьи. Один раздел пока скрыт.') + '</p><div class="seccards">';
     S.list.forEach(function (x) {
       var cls = 'seccard' + (x.locked ? ' locked' : '') + (x.dark ? ' dark' : '');
-      var shut = !x.locked && x.id !== 'A' && !hasSec(x.id);
+      var shut = !x.locked && x.id !== 'A' && !hasSec(x.id) && !((x.id === 'B' || x.id === 'C') && !secLocked(x.id));   /* в B и C первые темы открыты всем */
       if (shut) cls += ' closed';
       var foot = x.locked ? '<span class="sc-go muted">🔒 ' + __('Пока недоступно') + '</span>' : shut ? '<span class="sc-lock">🔒 ' + __('Доступ закрыт') + '</span>' :
-        (x.id === 'A' && !hasSec('A') ? '<span class="sc-free">' + __('Открыты темы 1–5') + '</span>' : '') + '<span class="sc-go">' + __('Открыть') + ' →</span>';
+        (!hasSec(x.id) && { A: 1, B: 1, C: 1 }[x.id] && !secLocked(x.id) ? '<span class="sc-free">' + { A: __('Открыты темы 1–5'), C: __('Открыты темы 1–4'), B: __('Открыты темы 1–3') }[x.id] + '</span>' : '') + '<span class="sc-go">' + __('Открыть') + ' →</span>';
       var inner = '<div class="sc-art">' + S.art(x.id) + '</div><div class="sc-body"><span class="label">' + __('Раздел') + ' ' + x.id + '</span><h3>' + x.title + '</h3><p>' + x.text + '</p>' + foot + '</div>';
       h += x.locked ? '<div class="' + cls + '" aria-disabled="true">' + inner + '</div>' : '<a class="' + cls + '" href="#/sections" data-act="pickSec" data-s="' + x.id + '">' + inner + '</a>';
     });
@@ -2187,7 +2189,7 @@
       var gOf = function (p) { var x = profOf(p); return x ? (x.role === 'student' ? x.group_id : 'staff') : null; };
       /* закрытые без срока разделы в списке не показываем; если закрыто всё — ученика в списке нет */
       rows = rows.filter(function (p) { var x = profOf(p); return !x || x.role !== 'student' || !(p.chem_access || []).length || (p.chem_access || []).some(function (s) { var st = lockState(x, s); return !(st && st.hide); }); });
-      el.innerHTML = (np ? '<div class="notice warn" style="margin:8px 0 4px">🔔 ' + __('Запросов на новое устройство:') + ' ' + np + '</div>' : '') + (rows.length ? byGroup(rows.map(function (p) { return { gid: gOf(p), pend: pend(p), html: accRow(p) }; }), function (x) { return x.pend; }) : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа: всем открыты только темы 1–5.') + '</p>');
+      el.innerHTML = (np ? '<div class="notice warn" style="margin:8px 0 4px">🔔 ' + __('Запросов на новое устройство:') + ' ' + np + '</div>' : '') + (rows.length ? byGroup(rows.map(function (p) { return { gid: gOf(p), pend: pend(p), html: accRow(p) }; }), function (x) { return x.pend; }) : '<p class="muted" style="margin:8px 0 0">' + __('Пока ни у кого нет доступа. Всем открыты: общая химия — темы 1–5, неорганика — 1–4, органика — 1–3.') + '</p>');
       function accRow(p) {
         var d = p.role === 'student' ? dev[String(p.email).toLowerCase()] : null;
         var ds = !d ? [] : [[1, d.label, d.bound_at]].concat(d.label2 ? [[2, d.label2, d.bound2_at]] : []), em = esc(p.email);
@@ -3013,10 +3015,11 @@
     var ready = cReady(t), rdn = pr.read.indexOf(t.id) >= 0, b = pr.best[t.id], bank = TS.hasBank(t.id);
     var inner = '<span class="num">' + __('ТЕМА') + ' ' + t.n + '</span><h3>' + t.title + '</h3><p>' + esc(t.src) + '</p><div class="chips">';
     if (!ready) return '<div class="tcard soon ctc" id="ct-' + t.n + '" aria-disabled="true">' + inner + '<span class="chip">' + __('готовится') + '</span></div></div>';
-    if (!hasSec(CS.k)) inner += lockChip();
+    var op = topicOpen(t.id);
+    if (!op) inner += lockChip();
     else inner += (ME.role === 'student' ? (rdn ? '<span class="chip ok">' + __('прочитано') + '</span>' : '<span class="chip">' + __('не прочитано') + '</span>') : '<span class="chip brand">' + __('готово') + '</span>') +
       (b ? pctChip(b.score, b.total) : '') + (bank ? '<span class="chip">' + __('тест: 35 вопросов') + '</span>' : '');
-    return '<a class="tcard ctc' + (hasSec(CS.k) ? '' : ' locked') + '" id="ct-' + t.n + '" href="' + tUrl(t.id) + '">' + inner + '</div></a>';
+    return '<a class="tcard ctc' + (op ? '' : ' locked') + '" id="ct-' + t.n + '" href="' + tUrl(t.id) + '">' + inner + '</div></a>';
   }
   function cProg(uid) {
     var read = D.reads.filter(function (r) { return r.user_id === uid && inCS(r.topic_id) && r.read_at; }).map(function (r) { return r.topic_id; }), best = {}, att = {};
@@ -3028,7 +3031,7 @@
     try { sessionStorage.setItem(secKey(), CS.k); } catch (e) {}
     var h = '<a class="crumb link" href="#/sections">← ' + __('Все разделы') + '</a><span class="label">' + CS.lbl() + ' · ' + __('готово тем: ') + ready + __(' из ') + IG.topics.length + '</span><h1>' + CS.title() + '</h1>' +
       '<p class="muted" style="max-width:680px;margin:8px 0 16px">' + CS.text() + '</p>' +
-      (hasSec(CS.k) ? '' : secLocked(CS.k) ? '<div class="notice info lockn">🛠 ' + __('Раздел временно закрыт на обновление. Ваши результаты сохранены — всё вернётся, когда раздел откроют.') + '</div>' : '<div class="notice info lockn">🔒 ' + __('Раздел закрыт — доступ откроет администратор.') + '</div>');
+      (hasSec(CS.k) ? '' : secLocked(CS.k) ? '<div class="notice info lockn">🛠 ' + __('Раздел временно закрыт на обновление. Ваши результаты сохранены — всё вернётся, когда раздел откроют.') + '</div>' : '<div class="notice info lockn">🔒 ' + __('Раздел закрыт — доступ откроет администратор.') + ' ' + (CS.k === 'C' ? __('Темы 1–4 открыты всем.') : __('Темы 1–3 открыты всем.')) + '</div>');
     if (CS.k === 'C') h += '<div class="ptbar"><button type="button" class="btn ghost sm" data-act="ptToggle" aria-expanded="' + open + '">' + (open ? __('Скрыть таблицу Менделеева') : __('Показать таблицу Менделеева')) + '</button>' +
       '<span class="muted small ptbar-h">' + __('Нажмите на элемент — откроются его темы') + '<span class="mobonly"> · ' + __('таблицу можно листать вбок') + '</span></span></div>' +
       '<div class="ptwrap" id="ptwrap"' + (open ? '' : ' hidden') + '>' + ptHtml() + '<div class="ptinfo" id="ptinfo" hidden></div></div>';
@@ -3052,7 +3055,7 @@
       var list = IG.topics.filter(function (t) { return t.block === b.id && cReady(t); }); if (!list.length) return;
       h += '<h2 class="plan-ch">' + __('Блок') + ' ' + b.n + '. ' + b.title + '</h2><div class="tgrid">' + list.map(function (t) {
         var bb = pr.best[t.id], ready = TS.hasBank(t.id), lock = READ_GATE && ME.role === 'student' && pr.read.indexOf(t.id) < 0, going = !!loadRun(t.id);
-        if (!hasSec(CS.k)) return '<a class="tcard locked" href="' + tUrl(t.id) + '"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + t.title + '</h3><div class="chips">' + lockChip() + '</div></a>';
+        if (!topicOpen(t.id)) return '<a class="tcard locked" href="' + tUrl(t.id) + '"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + t.title + '</h3><div class="chips">' + lockChip() + '</div></a>';
         if (lock) return '<a class="tcard" href="' + tUrl(t.id) + '" data-act="needRead" data-id="' + t.id + '" style="opacity:.8"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + t.title + '</h3><p>' + __('Тест откроется после чтения темы.') + '</p></a>';
         return '<a class="tcard" href="' + tUrl(t.id, 'test') + '"><span class="num">' + __('ТЕСТ') + ' ' + t.n + '</span><h3>' + t.title + '</h3><p>' + (ready ? __('35 вопросов · ') + testMinutes(t.id) + __(' мин') : __('Банк вопросов готовится')) + '</p><div class="chips">' +
           (going ? '<span class="chip warn">' + __('тест начат') + '</span>' : '') + (bb ? pctChip(bb.score, bb.total) + '<span class="chip">' + __('попыток: ') + pr.att[t.id] + '</span>' : (ready ? '<span class="chip">' + __('ещё не проходили') + '</span>' : '')) + '</div></a>';
@@ -3101,7 +3104,7 @@
   }
   function pageInorgTopic(n) {
     var t = cTopic(n); if (!t) return go(CS.h);
-    if (!hasSec(CS.k)) return pageInorgClosed(t);
+    if (!topicOpen(t.id)) return pageInorgClosed(t);
     var c = IG.content[t.id], tid = t.id, blk = IG.blocks.filter(function (b) { return b.id === t.block; })[0];
     var head = '<a class="crumb link" href="' + CS.h + '">← ' + CS.lbl() + '</a><span class="label">' + __('Тема') + ' ' + t.n + ' · ' + __('Блок') + ' ' + blk.n + '. ' + blk.title + '</span><h1>' + t.title + '</h1>';
     if (!c) { paint(shell(CS.h, head + '<div class="card" style="margin-top:20px"><h3>' + __('Тема готовится') + '</h3><p class="muted" style="margin:8px 0 14px">' + __('Источник: ') + esc(t.src) + '</p><a class="btn" href="' + CS.h + '">' + CS.back() + '</a></div>')); return; }
