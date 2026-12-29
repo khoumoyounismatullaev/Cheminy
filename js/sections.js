@@ -57,12 +57,19 @@ I18N.data(function () {
     C: '<g ' + G + ' stroke-width="1.4">' + tileR(10, 8, 28, 32, 'Cl', '17', '35,45', -4) + tileR(60, 10, 22, 26, 'O', '8', '16,00', 3) + tileR(112, 4, 22, 26, 'N', '7', '14,01', -3) +
       tileR(172, 28, 22, 26, 'Na', '11', '22,99', 4) + tileR(10, 62, 26, 30, 'Cu', '29', '63,55', -3) + tileR(62, 62, 24, 28, 'Fe', '26', '55,85', 4) + tileR(170, 70, 28, 32, 'K', '19', '39,10', -4) +
       cube(112, 60, 28) + '</g>' + t(172, 18, 'H₂SO₄', { s: 8 }) + t(10, 118, 'HCl + NaOH', { s: 8 }),
-    /* бланк ответов теста: кружки A–D, по одному закрашенному в строке, и годы */
-    D: (function () { var h = '<g fill="none" stroke="currentColor" stroke-width="1.3">', pick = [1, 3, 0, 2, 1];
-      for (var r = 0; r < 5; r++) for (var c = 0; c < 4; c++) h += '<circle cx="' + (92 + c * 22) + '" cy="' + (18 + r * 22) + '" r="7.5"' + (pick[r] === c ? ' fill="currentColor"' : '') + '/>';
-      h += '</g>'; for (var r2 = 0; r2 < 5; r2++) h += t(70, 22 + r2 * 22, String(r2 + 1), { s: 9, a: 'end', b: 1 });
-      ['A', 'B', 'C', 'D'].forEach(function (l, c) { h += t(92 + c * 22, 9, l, { s: 6, a: 'middle', o: 0.7 }); });
-      return h + t(24, 40, '2004', { s: 10, b: 1 }) + t(24, 70, '2007', { s: 9, o: 0.6 }) + t(24, 100, '2010', { s: 10, b: 1 }) + t(196, 120, '…', { s: 12, a: 'middle', o: 0.6 }); })(),
+    /* бланк ответов с закрашенными кружками, карандаш, секундомер, колба и медаль сертификата */
+    D: (function () { var h = '<g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">', pick = [1, 3, 0, 2, 1];
+      h += '<rect x="66" y="8" width="88" height="114" rx="7"/><line x1="76" y1="27" x2="144" y2="27" stroke-width=".8" opacity=".5"/>';
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 4; c++) h += '<circle cx="' + (88 + c * 17) + '" cy="' + (40 + r * 17) + '" r="5.6"' + (pick[r] === c ? ' fill="currentColor"' : '') + '/>';
+      h += '<g transform="translate(150 96) rotate(-48)"><path d="M0 -4.5 L-11 0 L0 4.5 Z" fill="currentColor" fill-opacity=".25"/><rect x="0" y="-4.5" width="40" height="9" rx="1"/><line x1="0" y1="0" x2="40" y2="0" stroke-width=".7"/><rect x="40" y="-4.5" width="7" height="9" rx="2" fill="currentColor" fill-opacity=".35"/></g>';
+      h += '<circle cx="180" cy="32" r="13"/><line x1="180" y1="19" x2="180" y2="14"/><line x1="176" y1="13" x2="184" y2="13"/><line x1="190" y1="22" x2="193" y2="19"/><path d="M180 32 L180 24 M180 32 L186 35"/>';
+      h += '<path d="M33 14 h10 M35 14 v12 l-9 18 a3 3 0 0 0 3 4 h18 a3 3 0 0 0 3 -4 l-9 -18 v-12"/><path d="M29 40 h18" stroke-width=".8"/><circle cx="35" cy="44" r="1.4" fill="currentColor"/><circle cx="41" cy="42" r="1" fill="currentColor"/>';
+      h += '<path d="M33 105 l-5 18 l6 -4 l4 6 l3 -18 M45 105 l5 18 l-6 -4 l-4 6 l-3 -18"/><circle cx="39" cy="96" r="12" fill="var(--surface,#fff)"/><circle cx="39" cy="96" r="8" stroke-width=".8"/>';
+      h += '<path d="M39 91 l1.6 3.3 3.6 .5 -2.6 2.5 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.5 3.6 -.5 Z" fill="currentColor"/>';
+      h += '<path d="M168 104 l5 5 l10 -11" stroke-width="2"/></g>';
+      ['A', 'B', 'C', 'D'].forEach(function (l, c) { h += t(88 + c * 17, 22, l, { s: 7, a: 'middle', b: 1, o: 0.7 }); });
+      for (var r2 = 0; r2 < 5; r2++) h += t(78, 42.5 + r2 * 17, String(r2 + 1), { s: 7, a: 'end', o: 0.6 });
+      return h; })(),
     E: '<g ' + G + '>' + target(24, 34, 10) + peaks(64, 40, 64, 46, 1) + peaks(158, 52, 36, 26, 0) + helix(24, 64, 30) +
       '<path d="M160 88l-4 30l44 4" stroke-width="1.2"/><path d="M160 112q14 -2 22 -14t18 -4" stroke-width="1.3"/><circle cx="176" cy="103" r="2.4" fill="currentColor"/></g>' +
       t(118, 16, 'k = A·e^(−Eₐ/RT)', { s: 9.5, a: 'middle', b: 1 }) + t(162, 34, '∂ψ/∂t', { s: 8 }) + t(104, 106, 'ΔH < 0', { s: 7 }) + t(30, 124, 'ΔG = ΔH − TΔS', { s: 8, b: 1 }) + t(120, 124, 'λ, нм', { s: 7 })
@@ -78,9 +85,12 @@ I18N.data(function () {
     C: '<g ' + G + ' stroke-width="1.3">' + tileR(66, 8, 22, 26, 'Cl', '17', '35,45', 4) + cube(14, 46, 24) + tileR(70, 52, 18, 22, 'O', '8', '16,00', -4) +
       tileR(6, 96, 18, 22, 'N', '7', '14,01', 0) + tileR(30, 94, 20, 24, 'Fe', '26', '55,85', 4) + tileR(70, 104, 18, 22, 'Na', '11', '22,99', -2) + '</g>' +
       t(8, 18, 'HCl + NaOH', { s: 6 }),
-    D: (function () { var h = '<g fill="none" stroke="currentColor" stroke-width="1.2">', pick = [2, 0, 3, 1];
-      for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) h += '<circle cx="' + (26 + c * 17) + '" cy="' + (40 + r * 22) + '" r="6"' + (pick[r] === c ? ' fill="currentColor"' : '') + '/>';
-      return h + '</g>' + t(50, 22, '2004–2010', { s: 8, a: 'middle', b: 1 }); })(),
+    D: (function () { var h = '<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">', pick = [2, 0, 3, 1, 2];
+      h += '<rect x="16" y="22" width="68" height="104" rx="6"/>';
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 4; c++) h += '<circle cx="' + (31 + c * 13) + '" cy="' + (40 + r * 18) + '" r="4.6"' + (pick[r] === c ? ' fill="currentColor"' : '') + '/>';
+      h += '<g transform="translate(76 112) rotate(-55)"><path d="M0 -3.5 L-9 0 L0 3.5 Z" fill="currentColor" fill-opacity=".25"/><rect x="0" y="-3.5" width="30" height="7" rx="1"/><rect x="30" y="-3.5" width="5" height="7" rx="1.5" fill="currentColor" fill-opacity=".35"/></g>';
+      h += '<circle cx="80" cy="14" r="8"/><line x1="80" y1="6" x2="80" y2="3"/><path d="M80 14 L80 9 M80 14 L84 16"/>';
+      return h + '</g>'; })(),
     E: '<g ' + G + '><g transform="translate(20 26)" stroke-width="1.3"><ellipse cx="-6" cy="-6" rx="4.5" ry="8" transform="rotate(-45 -6 -6)"/><ellipse cx="6" cy="-6" rx="4.5" ry="8" transform="rotate(45 6 -6)"/><ellipse cx="-6" cy="6" rx="4.5" ry="8" transform="rotate(45 -6 6)"/><ellipse cx="6" cy="6" rx="4.5" ry="8" transform="rotate(-45 6 6)"/></g>' +
       peaks(54, 36, 38, 22, 0) + peaks(8, 72, 52, 34, 1) + helix(72, 78, 26) + '</g>' +
       t(56, 22, 'ΔE = hν', { s: 8, b: 1 }) + t(10, 130, 'k = A·e^(−Eₐ/RT)', { s: 5.5 })
@@ -90,7 +100,7 @@ I18N.data(function () {
       { id: 'A', title: __('Общая химия'), text: __('Атом, моль, растворы, кинетика.') },
       { id: 'B', title: __('Органическая химия'), text: __('Углеводороды, спирты, кислоты, белки.') },
       { id: 'C', title: __('Неорганическая химия'), text: __('Неметаллы, кислоты, металлы, осадки.') },
-      { id: 'D', title: __('Подготовка к национальному сертификату'), text: __('Тесты прошлых лет: 2004–2010, по 5 вариантов.') },
+      { id: 'D', title: __('Подготовка к национальному сертификату'), text: __('Варианты 2004–2026 годов, сертификационные варианты.') },
       { id: 'E', title: __('Педагогическая химия'), text: __('Статьи и задачи повышенного уровня.'), dark: 1 }
     ],
     art: function (id) { return '<svg class="art-d" viewBox="0 0 220 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + ART[id] + '</svg><svg class="art-m" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + ART_M[id] + '</svg>'; }

@@ -6,11 +6,11 @@
 (function () {
   /* подписи раздела на узбекском (сами вопросы пока только на русском) */
   if (window.I18N && I18N.add) I18N.add('uz',
-    ['Подготовка к национальному сертификату', 'Тесты прошлых лет: 2004–2010, по 5 вариантов.', 'Тесты прошлых лет. Выберите год, затем вариант.', 'Выберите вариант.',
+    ['Подготовка к национальному сертификату', 'Варианты 2004–2026 годов, сертификационные варианты.', 'Варианты 2004–2026 годов и сертификационные варианты. Выберите год, затем вариант.', 'Выберите вариант.',
      'Готово вариантов:', 'готовится', 'Вариант', 'вопросов', 'Этот вариант пока готовится.', 'Все варианты', 'Сертификат'],
-    ['Milliy sertifikatga tayyorgarlik', '2004–2010-yillar testlari, har yili 5 tadan variant.', 'Oʻtgan yillar testlari. Avval yilni, soʻng variantni tanlang.', 'Variantni tanlang.',
+    ['Milliy sertifikatga tayyorgarlik', '2004–2026-yillar variantlari, sertifikat variantlari.', '2004–2026-yillar variantlari va sertifikat variantlari. Avval yilni, soʻng variantni tanlang.', 'Variantni tanlang.',
      'Tayyor variantlar:', 'tayyorlanmoqda', 'Variant', 'ta savol', 'Bu variant hali tayyorlanmoqda.', 'Barcha variantlar', 'Sertifikat']);
-  var C = window.CERT = { YEARS: [2004, 2005, 2006, 2007, 2008, 2009, 2010], VARIANTS: 5, data: {} };
+  var C = window.CERT = { YEARS: (function () { var a = []; for (var y = 2004; y <= 2026; y++) a.push(y); return a; })(), VARIANTS: 5, data: {} };
   C.add = function (year, v, qs) { (C.data[year] = C.data[year] || {})[v] = qs; };
   C.variant = function (year, v) { return (C.data[year] || {})[v] || null; };
   C.ready = function (year) { var d = C.data[year] || {}, n = 0; for (var v = 1; v <= C.VARIANTS; v++) if (d[v] && d[v].length) n++; return n; };

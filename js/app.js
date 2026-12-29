@@ -495,7 +495,7 @@
     if (!(hasSec('D') || isStaff())) return pageSecSoon('D');
     var y = parseInt(parts[1], 10), v = parseInt(parts[2], 10), C = window.CERT, ttl = __('Подготовка к национальному сертификату'), h;
     if (C.YEARS.indexOf(y) < 0) {
-      h = '<span class="label">' + __('Раздел') + ' D</span><h1>' + ttl + '</h1><p class="muted">' + __('Тесты прошлых лет. Выберите год, затем вариант.') + '</p>' + C.years();
+      h = '<span class="label">' + __('Раздел') + ' D</span><h1>' + ttl + '</h1><p class="muted">' + __('Варианты 2004–2026 годов и сертификационные варианты. Выберите год, затем вариант.') + '</p>' + C.years();
       return paint(shell('#/d', h));
     }
     if (!(v >= 1 && v <= C.VARIANTS)) {
@@ -505,8 +505,7 @@
     var nav = '<div class="cert-nav">' + (v > 1 ? '<a class="btn ghost sm" href="#/d/' + y + '/' + (v - 1) + '">← ' + __('Вариант') + ' ' + (v - 1) + '</a>' : '<span></span>') +
       '<a class="btn ghost sm" href="#/d/' + y + '">' + __('Все варианты') + ' ' + y + '</a>' +
       (v < C.VARIANTS ? '<a class="btn ghost sm" href="#/d/' + y + '/' + (v + 1) + '">' + __('Вариант') + ' ' + (v + 1) + ' →</a>' : '<span></span>') + '</div>';
-    var qs = C.variant(y, v);
-    h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + ' · ' + __('Вариант') + ' ' + v + '</h1>' + (qs ? '<p class="muted">' + qs.length + ' ' + __('вопросов') + '</p>' : '') + C.questions(y, v) + nav;
+    h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + ' · ' + __('Вариант') + ' ' + v + '</h1>' + C.questions(y, v) + nav;
     paint(shell('#/d', h));
   }
   function pageStudentHome() {
