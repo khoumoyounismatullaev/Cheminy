@@ -1895,7 +1895,29 @@ a.cert-card:hover{transform:translateY(-2px);border-color:var(--brand)}
 @media (max-width:900px){ .cert-qs{columns:1} }
 .cert-card.yr{align-items:center;justify-content:center;padding:18px 12px}
 .cert-card.yr b{font-size:24px}
-.cert-grid:has(.yr){grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.cert-years{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.cert-yr{position:relative}
+.cert-yr>.yr{height:100%}
+.cert-pop{display:none}
+@media (min-width:901px){
+  .cert-years{gap:16px}
+  .cert-pop{display:flex;flex-direction:column;position:absolute;z-index:20;top:-8px;left:-8px;right:-8px;padding:0 6px 6px;border-radius:20px;background:var(--surface);
+    border:1.5px solid var(--brand);box-shadow:0 18px 44px -12px rgba(8,60,50,.35);opacity:0;visibility:hidden;transform:scale(.94) translateY(-4px);transform-origin:top center;transition:opacity .16s,transform .16s,visibility .16s}
+  .cert-pop-h{margin:0 -6px 6px;padding:22px 0 20px;border-radius:18px 18px 12px 12px;background:var(--brand);color:#fff;text-align:center;font-size:26px;font-weight:800;letter-spacing:-.02em;cursor:pointer}
+  .cert-pop a{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:12px;text-decoration:none;color:var(--ink)}
+  .cert-pop a b{font-size:15px}
+  .cert-pop a span{font-size:12px;color:var(--muted);font-weight:600}
+  .cert-pop a:hover,.cert-pop a:focus-visible{background:var(--mint);outline:0}
+  .cert-pop a:hover b{color:var(--brand)}
+  .cert-yr.open .cert-pop,.cert-yr:focus-within .cert-pop{opacity:1;visibility:visible;transform:none}
+  .cert-yr.open{z-index:21}
+  .cert-years:has(.cert-yr.open) .cert-yr:not(.open)>.yr{opacity:.5}
+}
+@media (min-width:901px) and (hover:hover){
+  .cert-yr:hover{z-index:21}
+  .cert-yr:hover .cert-pop{opacity:1;visibility:visible;transform:none}
+  .cert-years:has(.cert-yr:hover) .cert-yr:not(:hover)>.yr{opacity:.5}
+}
 .cert-q{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
 .cert-qh{display:flex;gap:12px;align-items:flex-start}
 .cert-n{flex:none;min-width:30px;height:30px;border-radius:10px;background:var(--mint);color:var(--brand-dark,#075e51);display:grid;place-items:center;font-weight:800;font-size:14px}
@@ -1904,5 +1926,26 @@ a.cert-card:hover{transform:translateY(-2px);border-color:var(--brand)}
 .cert-opts li{min-width:90px}
 .cert-opts li{line-height:1.45}
 .cert-opts b{color:var(--brand)}
-@media (max-width:560px){ .cert-opts{flex-direction:column;margin-left:0} }
+@media (max-width:560px){ .cert-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-left:0} .cert-opts li{min-width:0} }
+@media (max-width:900px){
+  .cert-years{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .cert-card.yr{padding:14px 6px;border-radius:14px}
+  .cert-card.yr b{font-size:19px}
+  .cert-grid:not(.cert-years){grid-template-columns:1fr;gap:10px}
+  .cert-grid:not(.cert-years) .cert-card{flex-direction:row;align-items:baseline;justify-content:space-between;padding:14px 16px;border-radius:14px}
+  .cert-grid:not(.cert-years) .cert-card b{font-size:18px}
+  .cert-q{padding:12px 14px;margin-bottom:10px}
+}
 .cert-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 0}
+
+/* телефон: заголовок любой страницы тоже компактный — подпись, название и описание занимают минимум места */
+@media (max-width:900px){
+  .main{padding-top:10px}
+  .main>.label:first-child,.main>.backrow+.label{display:block;margin:0;font-size:10.5px}
+  .main>h1{font-size:23px;line-height:1.15;margin:0}
+  .main>h1+p.muted,.main>h1+p{margin:3px 0 10px!important;font-size:13.5px;line-height:1.45}
+  .main>h1+p+.notice,.main>h1+.notice{margin-top:0}
+  .main>.notice{padding:9px 12px;font-size:13.5px}
+  .main>.notice .btn{min-height:36px;padding:7px 14px}
+  .main>h2{font-size:19px;margin-top:16px}
+}

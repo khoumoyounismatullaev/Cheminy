@@ -17,12 +17,24 @@
   var L = ['A', 'B', 'C', 'D', 'E'];
   var esc = function (s) { return String(s == null ? '' : s); };   /* тексты вопросов — свои данные сайта, в них разрешена разметка формул */
 
-  /* список годов */
+  /* список годов. На большом экране при наведении (или нажатии) год выделяется и под ним раскрываются 5 вариантов;
+     на телефоне нажатие открывает отдельную страницу года, как раньше. */
   C.years = function () {
-    return '<div class="cert-grid">' + C.YEARS.map(function (y) {
-      return '<a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a>';
+    return '<div class="cert-grid cert-years">' + C.YEARS.map(function (y) {
+      var pop = '';
+      for (var v = 1; v <= C.VARIANTS; v++) { var qs = C.variant(y, v);
+        pop += '<a href="#/d/' + y + '/' + v + '"><b>' + __('Вариант') + ' ' + v + '</b><span>' + (qs ? qs.length : 36) + ' ' + __('вопросов') + '</span></a>'; }
+      return '<div class="cert-yr"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a><div class="cert-pop"><div class="cert-pop-h">' + y + '</div>' + pop + '</div></div>';
     }).join('') + '</div>';
   };
+  var big = function () { return window.matchMedia && matchMedia('(min-width:901px)').matches; };
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('.cert-yr>.yr, .cert-pop-h') : null, open = document.querySelectorAll('.cert-yr.open');
+    if (t && big()) { e.preventDefault(); var box = t.parentNode, was = box.classList.contains('open');
+      for (var i = 0; i < open.length; i++) open[i].classList.remove('open');
+      if (!was) box.classList.add('open'); return; }
+    if (!(e.target.closest && e.target.closest('.cert-yr'))) for (var j = 0; j < open.length; j++) open[j].classList.remove('open');
+  });
   /* варианты одного года */
   C.variants = function (year) {
     var h = '<div class="cert-grid">';
