@@ -103,9 +103,11 @@
     var logoSide = canHist() ? subjBtn(C.logoMark(40), __('Химия')) : '<a class="site-logo" href="' + homeHash() + '">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>');
     var logoTop = canHist() ? subjBtnTop(C.logoMark(32), __('Химия')) : '<a class="mb-logo" href="' + homeHash() + '">' + C.logoMark(32) + '<b>' + __('Химия') + '</b></a>';
     /* телефон и планшет: верхняя панель (назад, логотип, языки, меню); разделы открываются кнопкой меню */
-    var mbar = '<header class="mbar">' + back + logoTop + langTop() +
+    var topnav = r === 'student' || r === 'parent';
+    var meTop = topnav ? '<a class="mb-me" href="#/profile" title="' + __('Профиль') + '">' + AVATARS.img(ME, 34) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>' : '';
+    var mbar = '<header class="mbar">' + back + logoTop + meTop + langTop() +
       '<button type="button" class="mb-menu" data-act="menu" aria-label="' + __('Меню') + '" aria-expanded="false">' + MENU_IC + '<span class="cnt" id="menubadge" style="display:none"></span></button></header>';
-    return '<div class="shell">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top">' + logoSide +
+    return '<div class="shell' + (topnav ? ' topnav' : '') + '">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top">' + logoSide +
       '<button type="button" class="side-x" data-act="menuClose" aria-label="' + __('Закрыть') + '">×</button></div>' +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>' + langTop() + '</div></aside>' +
       '<main class="main">' + (back ? '<div class="backrow">' + back + '</div>' : '') + (banner || '') + main + '</main></div>' + ribbon();
@@ -458,10 +460,13 @@
   }
   function pendingStudent() {
     var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + __('!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>');
-    h += stepper(ME);
-    h += '<div class="cols"><div>' + generalHtml('s', GENERAL.title, GENERAL.intro) + '</div>' +
-      __('<aside><div class="card"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">') + esc(ME.parent_code || '') + '</div></div></aside></div>';
+    /* шаги и код для родителя — рядом; ниже общие материалы (на широком экране в две колонки) */
+    h += pendTop() + generalHtml('s', GENERAL.title, GENERAL.intro).replace('<div class="general">', '<div class="general gen2">');
     return h;
+  }
+  function pendTop() {
+    return '<div class="pend-top">' + stepper(ME) + (ME.parent_code ?
+      __('<div class="card pend-code"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">') + esc(ME.parent_code) + '</div></div>' : '') + '</div>';
   }
 
 
@@ -2237,8 +2242,8 @@
     return tn;
   }
   function pageAwaitApproval() {
-    var h = '<section class="hero"><span class="label">' + __('Добро пожаловать') + '</span><h1>✅ ' + __('Регистрация успешно завершена') + '</h1><p>' + __('Подтвердите номер телефона и дождитесь одобрения администратора.') + '</p></section>' + stepper(ME) +
-      '<div style="margin-top:22px">' + generalHtml('s', GENERAL.title, GENERAL.intro) + '</div>';
+    var h = '<section class="hero"><span class="label">' + __('Добро пожаловать') + '</span><h1>✅ ' + __('Регистрация успешно завершена') + '</h1><p>' + __('Подтвердите номер телефона и дождитесь одобрения администратора.') + '</p></section>' + pendTop() +
+      generalHtml('s', GENERAL.title, GENERAL.intro).replace('<div class="general">', '<div class="general gen2">');
     paint(shell('#/', h));
     clearInterval(waitTimer2);
     waitTimer2 = setInterval(function () { if (!ME || ME.role !== 'student' || isApproved() || !/^#?\/?$/.test(location.hash || '')) { clearInterval(waitTimer2); return; } softRefresh(); }, 20000);
