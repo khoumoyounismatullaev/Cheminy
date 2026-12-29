@@ -1,14 +1,14 @@
 /* Раздел D — подготовка к национальному сертификату: тесты прошлых лет.
-   Годы → варианты → вопросы с вариантами ответов. Решений и отметок «верно/неверно» нет (так решил учитель).
+   Годы → варианты (по 36 вопросов) → вопросы с вариантами ответов. Решений и отметок «верно/неверно» нет (так решил учитель).
    Данные одного года лежат в js/cert/yYYYY.js и добавляются так:
      CERT.add(2004, 1, [ { q: 'текст вопроса', o: ['вариант A', 'вариант B', 'вариант C', 'вариант D'] }, … ]);
    Текст вопроса может содержать <sub>, <sup>, <br>, <b>, <i>. Перевод на узбекский — через словарь (__()), как у тем. */
 (function () {
   /* подписи раздела на узбекском (сами вопросы пока только на русском) */
   if (window.I18N && I18N.add) I18N.add('uz',
-    ['Подготовка к национальному сертификату', 'Варианты 2004–2026 годов, сертификационные варианты.', 'Варианты 2004–2026 годов и сертификационные варианты. Выберите год, затем вариант.', 'Выберите вариант.',
+    ['Подготовка к сертификату', 'Варианты 2004–2026 годов, сертификационные варианты.', 'Варианты 2004–2026 годов и сертификационные варианты. Выберите год, затем вариант.', 'Выберите вариант.',
      'Готово вариантов:', 'готовится', 'Вариант', 'вопросов', 'Этот вариант пока готовится.', 'Все варианты', 'Сертификат'],
-    ['Milliy sertifikatga tayyorgarlik', '2004–2026-yillar variantlari, sertifikat variantlari.', '2004–2026-yillar variantlari va sertifikat variantlari. Avval yilni, soʻng variantni tanlang.', 'Variantni tanlang.',
+    ['Sertifikatga tayyorgarlik', '2004–2026-yillar variantlari, sertifikat variantlari.', '2004–2026-yillar variantlari va sertifikat variantlari. Avval yilni, soʻng variantni tanlang.', 'Variantni tanlang.',
      'Tayyor variantlar:', 'tayyorlanmoqda', 'Variant', 'ta savol', 'Bu variant hali tayyorlanmoqda.', 'Barcha variantlar', 'Sertifikat']);
   var C = window.CERT = { YEARS: (function () { var a = []; for (var y = 2004; y <= 2026; y++) a.push(y); return a; })(), VARIANTS: 5, data: {} };
   C.add = function (year, v, qs) { (C.data[year] = C.data[year] || {})[v] = qs; };
@@ -20,9 +20,7 @@
   /* список годов */
   C.years = function () {
     return '<div class="cert-grid">' + C.YEARS.map(function (y) {
-      var n = C.ready(y);
-      return '<a class="cert-card' + (n ? '' : ' soon') + '" href="#/d/' + y + '"><b>' + y + '</b><span>' +
-        (n ? __('Готово вариантов:') + ' ' + n + '/' + C.VARIANTS : __('готовится')) + '</span></a>';
+      return '<a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a>';
     }).join('') + '</div>';
   };
   /* варианты одного года */
@@ -30,8 +28,7 @@
     var h = '<div class="cert-grid">';
     for (var v = 1; v <= C.VARIANTS; v++) {
       var qs = C.variant(year, v);
-      h += '<a class="cert-card' + (qs ? '' : ' soon') + '" href="#/d/' + year + '/' + v + '"><b>' + __('Вариант') + ' ' + v + '</b><span>' +
-        (qs ? qs.length + ' ' + __('вопросов') : __('готовится')) + '</span></a>';
+      h += '<a class="cert-card" href="#/d/' + year + '/' + v + '"><b>' + __('Вариант') + ' ' + v + '</b><span>' + (qs ? qs.length : 36) + ' ' + __('вопросов') + '</span></a>';
     }
     return h + '</div>';
   };

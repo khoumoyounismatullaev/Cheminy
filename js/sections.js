@@ -100,7 +100,7 @@ I18N.data(function () {
       { id: 'A', title: __('Общая химия'), text: __('Атом, моль, растворы, кинетика.') },
       { id: 'B', title: __('Органическая химия'), text: __('Углеводороды, спирты, кислоты, белки.') },
       { id: 'C', title: __('Неорганическая химия'), text: __('Неметаллы, кислоты, металлы, осадки.') },
-      { id: 'D', title: __('Подготовка к национальному сертификату'), text: __('Варианты 2004–2026 годов, сертификационные варианты.') },
+      { id: 'D', title: __('Подготовка к сертификату'), text: __('Варианты 2004–2026 годов, сертификационные варианты.') },
       { id: 'E', title: __('Педагогическая химия'), text: __('Статьи и задачи повышенного уровня.'), dark: 1 }
     ],
     art: function (id) { return '<svg class="art-d" viewBox="0 0 220 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + ART[id] + '</svg><svg class="art-m" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + ART_M[id] + '</svg>'; }
