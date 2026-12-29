@@ -1720,21 +1720,11 @@ html[data-theme="dark"] .sf .b{fill:#8da4ef;stroke:#8da4ef}
 html.lang-loading #langbar { opacity: .55; pointer-events: none; }
 html.lang-loading body { cursor: progress; }
 
-/* выбор раздела: страница на всю ширину и высоту, плашка Telegram в одну строку */
+/* выбор раздела: карточки обычного размера (как раньше), плашка Telegram в одну строку */
 @media (min-width:721px){
-  .sec-head{padding:10px clamp(16px,2.5vw,36px)}
-  .sec-main{max-width:none;min-height:calc(100vh - 61px);box-sizing:border-box;display:flex;flex-direction:column;padding:12px clamp(16px,2.5vw,36px) 20px}
-  .sec-main>.notice{margin:0 0 10px!important;padding:7px 8px 7px 16px;border-radius:14px;flex-wrap:nowrap}
+  .sec-main>.notice{margin:0 0 14px!important;padding:7px 8px 7px 16px;border-radius:14px;flex-wrap:nowrap}
   .sec-main>.notice .btn.sm{padding:6px 18px}
-  .sec-kicker{margin:2px 0 0}
-  .sec-main h1{margin:0 0 2px;font-size:clamp(28px,2.6vw,40px)}
-  .sec-main>p{margin:0 0 14px}
-  .seccards{flex:1;gap:clamp(12px,1.3vw,20px)}
-  .seccard{min-height:300px}
-  .sc-art{flex:none;height:clamp(110px,24vh,250px)}
-  .sc-body{flex:1 1 auto;padding:22px 20px 20px}
 }
-@media (min-width:721px) and (max-width:1100px){ .seccards{flex:none} .seccard{min-height:356px} }
 @media (max-width:720px){
   .sec-main{padding-top:12px}
   .sec-main>.notice{margin:0 0 10px!important;padding:8px 8px 8px 12px;font-size:13.5px;line-height:1.35;flex-wrap:nowrap;gap:10px;border-radius:14px}
@@ -1874,12 +1864,7 @@ html.lang-loading body { cursor: progress; }
 .foldgrid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
 .foldgrid>.fold{margin:0}
 @media (min-width:901px){
-  /* группы в две колонки рядом (ученики группы — списком); если группа одна — она на всю ширину, ученики в две колонки */
-  .foldgrid{display:block;columns:2;column-gap:14px}
-  .foldgrid>.fold{break-inside:avoid;margin:0 0 10px}
-  .foldgrid>.fold:only-child{column-span:all}
-  .foldgrid:has(>.fold:only-child){columns:1}
-  .foldgrid>.fold:not(:only-child) .foldrows{grid-template-columns:1fr}
+  /* группы — строками друг под другом; ученики открытой группы — в две колонки (слева, справа, слева…) */
   .foldrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   .foldrows>.listrow{align-items:flex-start}
   .foldrows>.listrow>.nm{flex:1 1 100%;min-width:0}
@@ -1995,3 +1980,9 @@ body.modal-open{overflow:hidden}
 .lk-who{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .lk-who .muted{font-weight:500}
 
+
+/* «Мои данные»: каждый блок (имя и почта, пароль, Telegram, телефон, «Онлайн») — в своей рамке, чтобы не путались */
+.pcard[data-k="data"] .pc-body{display:grid;grid-template-columns:1fr;gap:12px}
+.pcard[data-k="data"] .pd-sub,.pcard[data-k="data"] .pd-sub:first-child,.pcard[data-k="data"] .pd-sub:last-child{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--surface)}
+.pcard[data-k="data"] .pd-where{grid-column:1/-1;margin-top:2px}
+@media (min-width:901px){ .pcard[data-k="data"] .pc-body{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch} }
