@@ -1797,3 +1797,34 @@ html.lang-loading body { cursor: progress; }
 @media (min-width:901px){ .shell.topnav .hero p{max-width:900px} }
 .pend-top:has(>.card:only-child){grid-template-columns:1fr}
 .hero>p:last-child{margin-bottom:0}
+
+/* заголовок страницы у ученика и родителя: компактно, ближе к верхней панели */
+@media (min-width:901px){
+  .shell.topnav .main{padding-top:12px}
+  /* заголовок любой страницы: подпись, название и описание занимают минимум места */
+  .main>.label:first-child,.main>.backrow+.label{display:block;margin:0;font-size:11px}
+  .main>.backrow{margin-bottom:6px}
+  .main>h1{font-size:clamp(24px,2.1vw,28px);line-height:1.15;margin:0}
+  .main>h1+p.muted,.main>h1+p{margin:3px 0 12px!important;max-width:none!important;font-size:14px}
+  .main>h1+p+.notice,.main>h1+.notice{margin-top:0}
+}
+/* «Информация»: вопросы в две колонки, каждый открывается в своей колонке */
+@media (min-width:1100px){
+  .helpsec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;align-items:start}
+  .helpsec>h2,.helpsec>p,.helpsec>.sec-h{grid-column:1/-1}
+  .helpsec>.faq:last-child{border-bottom:1px solid var(--line)}
+}
+/* профиль: «Мои данные» — части собраны внутри, на широком экране в две колонки */
+.pd-sub{padding:14px 0;border-bottom:1px dashed var(--line)}
+.pd-sub:first-child{padding-top:2px}
+.pd-sub:last-child{border-bottom:0;padding-bottom:2px}
+.pd-sub>h4{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:16px}
+.pd-sub>h4 .ps-ic{width:32px;height:32px;border-radius:10px}
+.pd-sub>h4 small{font-weight:500;color:var(--muted);font-size:13px}
+.pd-where{margin-top:16px}
+@media (min-width:1100px){
+  .pcard[data-k="data"] .pc-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+  .pcard[data-k="data"] .pd-sub:nth-last-child(2):nth-child(odd){border-bottom:0}
+}
+.main>h1+p+.notice{padding-top:9px;padding-bottom:9px}
+@media (min-width:901px){ .main{padding-top:16px} .shell.topnav .main{padding-top:12px} }

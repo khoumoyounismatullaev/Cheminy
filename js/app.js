@@ -311,7 +311,8 @@
   }
   var profOpen = {};
   function pageProfile(focus) {
-    if (focus) profOpen[focus] = true;
+    var inData = ['phone', 'tg', 'pass', 'online'].indexOf(focus) >= 0;  /* эти части теперь внутри «Мои данные» */
+    if (focus) profOpen[inData ? 'data' : focus] = true;
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор'), manager: __('Менеджер') }[ME.role], cur = AVATARS.get(ME).id, groups = {}, order = [];
     var avs = AVATARS.forRole(ME.role), curAv = avs.filter(function (x) { return x.id === cur; })[0];
     var h = '<section class="prof-head">' + AVATARS.img(ME, 72) + '<div class="ph-main"><h1>' + esc(nm(ME)) + '</h1><p class="muted">' + role + ' · ' + esc(ME.email) + '</p></div></section>';
@@ -330,22 +331,32 @@
     var passCard = __('<div class="card" style="margin-top:18px"><h3>Пароль</h3><p class="muted small" style="margin:6px 0 0">Пароль не показывается: он хранится в зашифрованном виде. Его можно только сменить.</p><div id="msg10" style="margin-top:8px"></div><form data-form="chgpass" style="margin-top:10px"><div class="row"><label class="field" style="flex:1;min-width:180px"><span>Старый пароль</span><input type="password" name="old" required autocomplete="current-password"></label><label class="field" style="flex:1;min-width:180px"><span>Новый пароль (минимум 8 символов)</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label></div><button class="btn" type="submit">Сменить пароль</button></form></div>');
     var onlineCard = __('<div class="card" style="margin-top:18px"><h3>Статус «Онлайн»</h3><label class="check" style="margin-top:10px"><input type="checkbox" id="hideon"') + (ME.hide_online ? '' : ' checked') + __('> <span>Показывать участникам группы, что я сейчас на сайте</span></label></div>');
     var ps = phoneState(ME), hasPhone = ME.role === 'student' || ME.role === 'teacher' || ME.role === 'parent';
-    var secs = [
-      { k: 'avatar', ic: PS_IC.avatar, t: __('Аватар'), st: curAv ? curAv.label : '', inner: avInner },
-      { k: 'data', ic: PS_IC.data, t: __('Мои данные'), st: pend ? __('запрос отправлен') : nm(ME), inner: cardInner(dataCard) },
+    var secs0 = [
       hasPhone ? { k: 'phone', ic: PS_IC.phone, t: __('Телефон'), st: ps === 'ok' ? phoneFmt(ME.phone) + ' · ' + __('подтверждён') : ps === 'manual' ? __('ждём подтверждения') : __('не добавлен'), inner: cardInner(phoneCard()) } : null,
       ME.role !== 'teacher' && ME.acc ? { k: 'tg', ic: PS_IC.contact, t: __('Уведомления в Telegram'), st: ME.acc.tg ? __('подключены') : __('не подключены'), inner: '<p class="muted small" style="margin:0 0 10px">' + (ME.role === 'parent' ? __('Сюда придут напоминания об оплате ребёнка: за 5, 3 и 1 день до конца оплаченного периода и каждый день, если оплата просрочена.') : canBill() ? __('Сюда придут напоминания об оплатах, новые покупки и предупреждения о нарушениях.') : __('Сюда придут напоминания об оплате: за 5, 3 и 1 день до конца оплаченного периода и каждый день, если оплата просрочена.')) + '</p>' + (ME.acc.tg ? '<span class="chip ok">✓ ' + __('подключены') + '</span> ' : '') + '<button class="btn sm' + (ME.acc.tg ? ' ghost' : '') + '" data-act="tgLink">' + (ME.acc.tg ? __('Подключить заново') : __('Подключить')) + '</button>' } : null,
+    ].filter(Boolean);
+    /* «Мои данные» собирает в одном месте имя и почту, телефон, Telegram, пароль и статус «Онлайн» */
+    var sub = [{ k: 'pass', ic: PS_IC.pass, t: __('Пароль'), st: '••••••••', inner: cardInner(passCard) }, { k: 'tg' }, { k: 'phone' },
+      { k: 'online', ic: PS_IC.online, t: __('Статус «Онлайн»'), st: ME.hide_online ? __('скрыт') : __('показывается'), inner: cardInner(onlineCard) }].map(function (x) {
+        return x.inner ? x : secs0.filter(function (y) { return y.k === x.k; })[0];
+      }).filter(Boolean);
+    var dataInner = '<div class="pd-sub"><h4><span class="ps-ic">' + PS_IC.avatar + '</span>' + __('Имя и почта') + '</h4>' + cardInner(dataCard) + '</div>' + sub.map(function (x) {
+      return '<div class="pd-sub" id="pd-' + x.k + '"><h4><span class="ps-ic">' + x.ic + '</span>' + esc(x.t) + (x.st ? ' <small>' + esc(x.st) + '</small>' : '') + '</h4>' + x.inner + '</div>';
+    }).join('');
+    var dataSt = (pend ? __('запрос отправлен') : nm(ME)) + ' · ' + __('телефон, Telegram, пароль');
+    var secs = [
+      { k: 'avatar', ic: PS_IC.avatar, t: __('Аватар'), st: curAv ? curAv.label : '', inner: avInner },
+      { k: 'data', ic: PS_IC.data, t: __('Мои данные'), st: dataSt, inner: dataInner },
       ME.role === 'student' && ME.acc && accCard() ? { k: 'pay', ic: PS_IC.data, t: __('Оплата и доступ'), st: accSum(), inner: cardInner(accCard()) } : null,
-      { k: 'pass', ic: PS_IC.pass, t: __('Пароль'), st: '••••••••', inner: cardInner(passCard) },
-      { k: 'online', ic: PS_IC.online, t: __('Статус «Онлайн»'), st: ME.hide_online ? __('скрыт') : __('показывается'), inner: cardInner(onlineCard) },
       { k: 'theme', ic: THEME_IC[THEME.get()].replace('width="22" height="22"', 'width="20" height="20"'), t: __('Тема оформления'), st: themeName(THEME.get()), inner: themeInner() },
       { k: 'music', ic: PS_IC.music, t: __('Музыка'), st: musicState(), inner: cardInner(musicCard()), id: 'musiccard' },
       { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
     ].filter(Boolean);
     h += secs.map(pcard).join('');
+    h += '<div class="notice info pd-where">ℹ️ ' + __('Ваши данные — имя, почта, телефон, Telegram, пароль и статус «Онлайн» — собраны в разделе «Мои данные». Нажмите на него, чтобы посмотреть или изменить.') + '</div>';
     h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
     paint(inHist() ? histShell('#/h/profile', h) : shell('#/profile', h));
-    if (focus) { var fc = document.querySelector('.pcard[data-k="' + focus + '"]'); if (fc) fc.scrollIntoView({ block: 'start' }); }
+    if (focus) { var fc = inData ? document.getElementById('pd-' + focus) : document.querySelector('.pcard[data-k="' + focus + '"]'); if (fc) fc.scrollIntoView({ block: 'start' }); }
   }
   /* карточка раздела профиля: строка (значок, название, состояние, стрелка), под ней содержимое */
   function pcard(x) {
