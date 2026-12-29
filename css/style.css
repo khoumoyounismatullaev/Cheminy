@@ -1847,3 +1847,7 @@ html.lang-loading body { cursor: progress; }
 .nst-chips .chip{margin:0;white-space:nowrap}
 .nst-chips:empty{display:none}
 @media (max-width:760px){ .nst-chips{justify-content:flex-start;width:100%} }
+/* свёрнутый список: 3 строки, третья наполовину и бледнеет; остальное по кнопке */
+.cliplist.clip>:nth-child(n+4){display:none}
+.cliplist.clip>:nth-child(3){max-height:46px;overflow:hidden;border-bottom:0;-webkit-mask-image:linear-gradient(#000 10%,transparent);mask-image:linear-gradient(#000 10%,transparent);pointer-events:none}
+.cliptog{margin:8px auto 2px;display:flex;font-size:14px;padding:8px 18px}

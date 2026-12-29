@@ -5068,7 +5068,8 @@
 "новых нет": "yangilari yoʻq",
 "новых": "yangi",
 "время, попытки, защита": "vaqt, urinishlar, himoya",
-"ссылки на музыку участников": "ishtirokchilarning musiqa havolalari"
+"ссылки на музыку участников": "ishtirokchilarning musiqa havolalari",
+"Показать всех": "Hammasini koʻrsatish"
 };
   var k = Object.keys(T);
   I18N.add("uz", k, k.map(function (x) { return T[x]; }));

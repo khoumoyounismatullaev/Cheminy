@@ -78,6 +78,15 @@
     return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + __('<span class="wordmark">Химия</span></a>') +
       (opt.noLogin ? '<span></span>' : __('<a class="link" href="#/role">← Выбрать роль</a>')) + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
+  /* длинный список строк: видны первые 3 (третья — наполовину), остальные по кнопке со стрелкой; состояние запоминается */
+  var clipOpen = {};
+  function clipList(key, rows) {
+    if (rows.length <= 3) return rows.join('');
+    var open = !!clipOpen[key];
+    return '<div class="cliplist' + (open ? '' : ' clip') + '" data-k="' + key + '">' + rows.join('') + '</div>' +
+      '<button type="button" class="morebtn cliptog" data-act="clipTog" data-k="' + key + '" data-n="' + rows.length + '" aria-expanded="' + open + '">' + clipLbl(open, rows.length) + '</button>';
+  }
+  function clipLbl(open, n) { return open ? __('Свернуть') + ' ▴' : __('Показать всех') + ' (' + n + ') ▾'; }
   function adminProfCnt() { return D.changes.filter(function (c) { return c.status === 'pending'; }).length + D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length; }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
   function langTop() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
@@ -1069,7 +1078,7 @@
       h += __('<div class="card hl" style="margin:18px 0"><h3>Новые ученики без группы (') + unassigned.length + __(')</h3><p class="muted small" style="margin:4px 0 0">Телефон подтвердили: ') + phOk + __(' из ') + unassigned.length + '.</p>' +
         (ME.role === 'admin' && !D.groups.length ? __('<div class="notice info" style="margin-top:12px">Сначала создайте группу в разделе «Группы».</div>') : '') +
         (ME.role === 'teacher' && !canGrp ? __('<div class="notice info" style="margin-top:12px">Добавлять учеников в группы можно только с правом от администратора. Вы видите новых учеников, но группу назначить не можете.</div>') : '') +
-        unassigned.map(rowU).join('') + '</div>';
+        clipList('unassigned', unassigned.map(rowU)) + '</div>';
     }
     h += __('<div class="card" style="margin-top:18px"><div class="toolbar"><input id="fq" type="search" placeholder="Поиск по имени или почте" value="') + esc(filt.q) + __('"><select id="fg"><option value="">Все группы</option>') + opts + '<option value="none"' + (filt.g === 'none' ? ' selected' : '') + __('>Без группы</option></select><select id="fs"><option value="name">По имени</option><option value="seen"') + (filt.sort === 'seen' ? ' selected' : '') + __('>Давно не заходили</option><option value="read"') + (filt.sort === 'read' ? ' selected' : '') + __('>Больше прочитано</option></select></div>') +
       '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + __('Ученик') + '</th><th>' + __('Группа') + '</th>' + (canBill() && D.bill ? '<th>' + __('Оплата') + '</th>' : '') + '<th>' + __('Прочитано тем') + '</th><th>' + __('Последний тест') + '</th><th>' + __('Заходил') + '</th><th></th></tr></thead><tbody id="stb">' + stBody() + '</tbody></table></div></div>';
@@ -1104,7 +1113,7 @@
       return '<div class="listrow"><div class="nm"><b>' + esc(nm(u)) + '</b> <span class="chip">' + cat(c) + '</span>' + diff(c.old_first, c.new_first, __('Имя')) + diff(c.old_last, c.new_last, __('Фамилия')) + diff(c.old_email, c.new_email, __('Почта')) + '<span class="muted small">' + C.fmtDate(c.created_at) + '</span></div><div class="acts">' + (act ? '<button class="btn sm" data-act="chgYes" data-id="' + c.id + __('">Одобрить</button><button class="btn sm ghost" data-act="chgNo" data-id="') + c.id + __('">Отклонить</button>') : '<span class="chip ' + st[0] + '">' + st[1] + '</span>') + '</div></div>';
     };
     var h = __('<span class="label">Панель</span><h1>Запросы на изменение данных</h1><p class="muted" style="margin:8px 0 16px;max-width:640px">Люди просят изменить имя, фамилию или почту. Видно, что именно меняется. Новая почта подтверждается письмом, это делает сам человек после вашего одобрения.</p>') +
-      __('<div class="card"><h3>Ждут решения (') + pend.length + ')</h3>' + (pend.length ? pend.map(function (c) { return row(c, true); }).join('') : __('<p class="muted" style="margin:8px 0 0">Новых запросов нет.</p>')) + '</div>' +
+      __('<div class="card"><h3>Ждут решения (') + pend.length + ')</h3>' + (pend.length ? clipList('chg', pend.map(function (c) { return row(c, true); })) : __('<p class="muted" style="margin:8px 0 0">Новых запросов нет.</p>')) + '</div>' +
       (rest.length ? __('<div class="card" style="margin-top:14px"><h3>Рассмотрены</h3>') + rest.map(function (c) { return row(c, false); }).join('') + '</div>' : '');
     paint(shell('#/admin/changes', h));
   }
@@ -1112,10 +1121,10 @@
   function pageAdminRequests() { pageAdminParents(); var x = document.getElementById('preq'); if (x) x.scrollIntoView({ block: 'start' }); }
   function parentRequestsHtml() {
     var rq = D.links.filter(function (l) { return l.status === 'pending'; });
-    var h = '<div class="sec-h" id="preq"><h2>' + __('Запросы родителей') + (rq.length ? ' <span class="chip warn">' + rq.length + '</span>' : '') + '</h2></div><div class="card">' + (rq.length ? rq.map(function (l) {
+    var h = '<div class="sec-h" id="preq"><h2>' + __('Запросы родителей') + (rq.length ? ' <span class="chip warn">' + rq.length + '</span>' : '') + '</h2></div><div class="card">' + (rq.length ? clipList('preq', rq.map(function (l) {
       var p = pById(l.parent_id), s = pById(l.student_id);
       return __('<div class="listrow"><div>Родитель <b>') + esc(nm(p)) + '</b> <span class="muted small">(' + esc(p ? p.email : '') + __(')</span> просит доступ к ученику <b>') + esc(nm(s)) + '</b></div><div class="acts"><button class="btn sm" data-act="decide" data-id="' + l.id + __('" data-v="approved">Подтвердить</button><button class="btn sm ghost" data-act="decide" data-id="') + l.id + __('" data-v="rejected">Отклонить</button></div></div>');
-    }).join('') : __('<p class="muted" style="margin:0">Новых запросов нет.</p>')) + '</div>';
+    })) : __('<p class="muted" style="margin:0">Новых запросов нет.</p>')) + '</div>';
     var ap = D.links.filter(function (l) { return l.status === 'approved'; }), h2 = '';
     if (ap.length) h2 += __('<div class="card"><h3>Подтверждённые связи</h3>') + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + __('" data-v="rejected">Отозвать доступ</button></div>'); }).join('') + '</div>';
     return { html: h, links: h2, pending: rq.length };
@@ -2296,13 +2305,13 @@
     var w = studentsOnly().filter(function (p) { return !isApproved(p); }).sort(function (a, b) { return String(b.created_at) < String(a.created_at) ? -1 : 1; });
     if (!w.length) return '';
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
-    return '<div class="card hl" style="margin:18px 0"><h3>' + __('Ждут одобрения') + ' (' + w.length + ')</h3>' + w.map(function (s) {
+    return '<div class="card hl" style="margin:18px 0"><h3>' + __('Ждут одобрения') + ' (' + w.length + ')</h3>' + clipList('approve', w.map(function (s) {
       var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
       return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + ' · ' + __('регистрация') + ' ' + dmy(s.created_at) + '</div></div><div class="nst-chips">' + chip + tgChip(s.id) + '</div><div class="acts">' +
         (ps === 'manual' ? '<button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button>' : '') +
         (D.groups.length ? '<select aria-label="' + __('Группа') + '">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '">' + __('Одобрить и в группу') + '</button>' : '') +
         '<button class="btn sm ghost" data-act="approveSt" data-id="' + s.id + '">' + (D.groups.length ? __('Одобрить без группы') : __('Одобрить')) + '</button></div></div>';
-    }).join('') + '</div>';
+    })) + '</div>';
   }
   /* подключён ли Telegram (бот подключается сам, когда ученик подтверждает номер через бота) */
   function tgOn(id) { return !!(D.bill && (D.bill.tgUsers || []).indexOf(id) >= 0); }
@@ -2333,8 +2342,8 @@
     h += approvalCard();
     var cp = cashPending(), pend = ordersOf(null, 'pending').filter(function (o) { return o.pay_method !== 'cash'; });
     if (cp.length) h += '<div class="card hl" style="margin-top:16px"><h3>💵 ' + (ME.role === 'admin' ? __('Наличные: подтвердите получение') : __('Наличные ждут подтверждения администратора')) + ' (' + cp.length + ')</h3>' +
-      (ME.role === 'admin' ? '<p class="muted small" style="margin:4px 0 6px">' + __('Менеджер принял наличные. Если деньги у вас — нажмите «Получил(а)», разделы откроются сразу. Если нет — «Не получил(а)», разделы не откроются.') + '</p>' : '') + cp.map(function (o) { return orderRow(o, true); }).join('') + '</div>';
-    if (pend.length) h += '<div class="card" style="margin-top:16px"><h3>' + __('Ждут оплаты') + ' (' + pend.length + ')</h3>' + pend.map(function (o) { return orderRow(o, true); }).join('') + '</div>';
+      (ME.role === 'admin' ? '<p class="muted small" style="margin:4px 0 6px">' + __('Менеджер принял наличные. Если деньги у вас — нажмите «Получил(а)», разделы откроются сразу. Если нет — «Не получил(а)», разделы не откроются.') + '</p>' : '') + clipList('cash', cp.map(function (o) { return orderRow(o, true); })) + '</div>';
+    if (pend.length) h += '<div class="card" style="margin-top:16px"><h3>' + __('Ждут оплаты') + ' (' + pend.length + ')</h3>' + clipList('orders', pend.map(function (o) { return orderRow(o, true); })) + '</div>';
     var st = studentsOnly(), cnt = function (g) { return st.filter(function (p) { return g === 'none' ? !p.group_id : p.group_id === g; }).length; };
     if (!bf.g || (bf.g !== 'none' && !D.groups.some(function (g) { return g.id === bf.g; }))) bf.g = D.groups.length ? D.groups[0].id : 'none';
     h += '<div class="grpchips">' + D.groups.map(function (g) { return '<button type="button" class="grpchip' + (bf.g === g.id ? ' on' : '') + '" data-act="billGroup" data-g="' + g.id + '"><b>' + esc(g.name) + '</b><span>' + cnt(g.id) + '</span></button>'; }).join('') +
@@ -3406,6 +3415,12 @@
       var g = sel.value || null; if (g === (s.group_id || null)) return toast(__('Группа не изменилась.'));
       if (!g && !confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) return;
       API.setGroup(s.id, g).then(refresh).then(function () { toast(g ? __('Ученик добавлен в группу') + ': ' + grpName(g) : __('Ученик убран из группы.')); }).catch(fail);
+    },
+    clipTog: function (el) {
+      var k = el.dataset.k, box = document.querySelector('.cliplist[data-k="' + k + '"]'); if (!box) return;
+      clipOpen[k] = box.classList.contains('clip'); box.classList.toggle('clip', !clipOpen[k]);
+      el.innerHTML = clipLbl(clipOpen[k], +el.dataset.n); el.setAttribute('aria-expanded', String(clipOpen[k]));
+      if (!clipOpen[k]) box.scrollIntoView({ block: 'nearest' });
     },
     copyCode: function (el) { var c = el.dataset.code || ''; var done = function () { toast(__('Код скопирован')); }; try { navigator.clipboard.writeText(c).then(done, function () { toast(c); }); } catch (e) { toast(c); } },
     tgSkip: function () { try { localStorage.setItem('cheminy_tgskip_' + ME.id, String(Date.now() + 3 * 864e5)); } catch (e) {} route(); },
