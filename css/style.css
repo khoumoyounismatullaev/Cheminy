@@ -1719,3 +1719,25 @@ html[data-theme="dark"] .sf .b{fill:#8da4ef;stroke:#8da4ef}
 /* пока подгружается словарь языка */
 html.lang-loading #langbar { opacity: .55; pointer-events: none; }
 html.lang-loading body { cursor: progress; }
+
+/* выбор раздела: страница на всю ширину и высоту, плашка Telegram в одну строку */
+@media (min-width:721px){
+  .sec-head{padding:10px clamp(16px,2.5vw,36px)}
+  .sec-main{max-width:none;min-height:calc(100vh - 61px);box-sizing:border-box;display:flex;flex-direction:column;padding:12px clamp(16px,2.5vw,36px) 20px}
+  .sec-main>.notice{margin:0 0 10px!important;padding:7px 8px 7px 16px;border-radius:14px;flex-wrap:nowrap}
+  .sec-main>.notice .btn.sm{padding:6px 18px}
+  .sec-kicker{margin:2px 0 0}
+  .sec-main h1{margin:0 0 2px;font-size:clamp(28px,2.6vw,40px)}
+  .sec-main>p{margin:0 0 14px}
+  .seccards{flex:1;gap:clamp(12px,1.3vw,20px)}
+  .seccard{min-height:300px}
+  .sc-art{flex:none;height:clamp(110px,24vh,250px)}
+  .sc-body{flex:1 1 auto;padding:22px 20px 20px}
+}
+@media (min-width:721px) and (max-width:1100px){ .seccards{flex:none} .seccard{min-height:356px} }
+@media (max-width:720px){
+  .sec-main{padding-top:12px}
+  .sec-main>.notice{margin:0 0 10px!important;padding:8px 8px 8px 12px;font-size:13.5px;line-height:1.35;flex-wrap:nowrap;gap:10px;border-radius:14px}
+  .sec-main>.notice .btn.sm{padding:7px 12px;font-size:13px;white-space:nowrap}
+  .sec-main h1{margin:0 0 2px}
+}

@@ -79,7 +79,7 @@
       (opt.noLogin ? '<span></span>' : __('<a class="link" href="#/role">← Выбрать роль</a>')) + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
-  function langTop() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU'], ['en', 'EN']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
+  function langTop() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
   function shell(cur, main, banner) {
     var mh = /^#\/([bc])(\/|$)/.exec(location.hash), sk = mh ? mh[1] : secChosen() === 'C' ? 'c' : secChosen() === 'B' ? 'b' : '', tpH = sk ? '#/' + sk : '#/topics', tsH = sk ? '#/' + sk + '/tests' : '#/tests';
     var nav = '', r = ME.role, pend = D.links.filter(function (l) { return l.status === 'pending'; }).length;
@@ -1275,7 +1275,7 @@
   }
   /* ---------- экзамен: общие помощники (вопросы по порядку, языки, баллы) ---------- */
   var LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  var EXLANGS = [['ru'], ['uz'], ['en'], ['ru', 'uz'], ['uz', 'en'], ['ru', 'en'], ['ru', 'uz', 'en']];
+  var EXLANGS = [['ru'], ['uz'], ['ru', 'uz']];  /* английский убран с сайта */
   function exQs(e) {
     if (e && e.qmeta && e.qmeta.length) { var ci = 0, oi = 0; return e.qmeta.map(function (m, i) { var c = m.t === 'c'; return { num: i + 1, t: c ? 'c' : 'o', slot: c ? ci++ : oi++, p: +m.p > 0 ? +m.p : 1, n: m.n || 0 }; }); }
     var r = [], i; for (i = 0; i < ((e && e.n_closed) || 0); i++) r.push({ num: i + 1, t: 'c', slot: i, p: 1, n: 5 });
@@ -2225,8 +2225,8 @@
   /* напоминание подключить Telegram (ученик подключается сам, когда подтверждает номер через бота) */
   function tgNotice() {
     if (!ME || ME.role === 'teacher' || !ME.acc || ME.acc.tg !== false || (ME.role === 'student' && !isApproved())) return '';
-    try { if (+localStorage.getItem('cheminy_tgskip_' + ME.id) > Date.now()) return ''; } catch (e) {}
-    return '<div class="notice info billtg" style="margin:0 0 14px"><span>🔔 ' + (ME.role === 'student' || ME.role === 'parent' ? __('Подключите Telegram: туда придут напоминания об оплате и важные сообщения.') : __('Подключите Telegram, чтобы получать напоминания об оплатах.')) + '</span><span class="row" style="gap:6px"><button class="btn sm" data-act="tgLink">' + __('Подключить') + '</button><button class="btn sm ghost" data-act="tgSkip">' + __('Позже') + '</button></span></div>';
+    try { /* кнопки «Позже» больше нет: плашка видна, пока Telegram не подключён */ } catch (e) {}
+    return '<div class="notice info billtg" style="margin:0 0 14px"><span>🔔 ' + (ME.role === 'student' || ME.role === 'parent' ? __('Подключите Telegram: туда придут напоминания об оплате и важные сообщения.') : __('Подключите Telegram, чтобы получать напоминания об оплатах.')) + '</span><span class="row" style="gap:6px"><button class="btn sm" data-act="tgLink">' + __('Подключить') + '</button></span></div>';
   }
   function accNotice() {
     var tn = tgNotice();

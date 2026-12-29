@@ -1,7 +1,7 @@
 /* Языки сайта: узбекский (латиница), русский, английский. Язык хранится в браузере и сохраняется между заходами.
    Текст по умолчанию написан по-русски; __('русская фраза') возвращает перевод, а если перевода нет, русский текст. */
 (function () {
-  var LANGS = ['uz', 'ru', 'en'], lang = 'ru', D = { uz: {}, en: {} };
+  var LANGS = ['uz', 'ru']  /* английский убран: сохранённый «en» становится русским */, lang = 'ru', D = { uz: {}, en: {} };
   try { var s = localStorage.getItem('cheminy_lang'); if (LANGS.indexOf(s) >= 0) lang = s; } catch (e) {}
   var I = window.I18N = { lang: lang, loc: { ru: 'ru-RU', uz: 'en-GB', en: 'en-GB' }[lang] };
   /* В узбекском браузерные данные не знают названий месяцев, поэтому берём формат en-GB и подменяем названия месяцев.
@@ -124,7 +124,7 @@
   document.addEventListener('DOMContentLoaded', marks);
   function bar() {
     var b = document.createElement('div'); b.className = 'langbar'; b.id = 'langbar'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Language');
-    b.innerHTML = [['uz', 'UZ'], ['ru', 'RU'], ['en', 'EN']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === lang ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>'; }).join('');
+    b.innerHTML = [['uz', 'UZ'], ['ru', 'RU']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === lang ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + x[1] + '</button>'; }).join('');
     b.addEventListener('click', function (e) { var t = e.target.closest('[data-lang]'); if (t) I.set(t.dataset.lang); });
     document.body.appendChild(b);
   }
