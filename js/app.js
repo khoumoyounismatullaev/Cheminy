@@ -219,11 +219,10 @@
     return I18N.lang === 'uz' ? d + '-' + uz[m] : d + ' ' + ru[m];
   }
   function pageMaint() {
-    var left = Math.max(1, Math.round((new Date(MAINT.until + 'T00:00:00') - new Date(dayStr() + 'T00:00:00')) / 864e5));
     var gear = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6h16M28 6v14L14 46a6 6 0 0 0 5.3 9h25.4A6 6 0 0 0 50 46L36 20V6"/><path d="M19 38h26" opacity=".5"/><circle cx="27" cy="45" r="2.2" fill="currentColor"/><circle cx="35" cy="41" r="1.6" fill="currentColor"/><circle cx="31" cy="49" r="1.3" fill="currentColor"/></svg>';
     var h = '<div class="card maint"><div class="maint-ic">' + gear + '</div><span class="label">Cheminy</span><h1>' + __('Сайт обновляется') + '</h1>' +
       '<p class="maint-txt">' + __('Мы добавляем новые материалы и улучшаем сайт.') + '</p>' +
-      '<div class="maint-date"><span>' + __('Доступ откроется') + '</span><b>' + maintDate() + '</b><small>' + __('осталось дней:') + ' ' + left + '</small></div>' +
+      '<div class="maint-date"><span>' + __('Доступ откроется') + '</span><b>' + maintDate() + '</b></div>' +
       '<p class="muted small" style="margin:14px 0 0">' + __('Ваши результаты и прогресс сохранены.') + '</p>' +
       (ME ? '<button class="btn ghost" style="margin-top:16px" data-act="logout">' + __('Выйти') + '</button>' : '<a class="link small maint-staff" href="#/auth/student">' + __('Вход для сотрудников') + '</a>') + '</div>';
     paint(authShell(h, { noLogin: true }));
