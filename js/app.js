@@ -2046,6 +2046,8 @@
   }
 
   /* доступ к материалам по почте: темы 6+ раздела A, разделы B, C, E */
+  /* короткие названия разделов для переключателей в одну строку; полное название — во всплывающей подсказке */
+  function secShort(k) { return { A: __('Общая'), B: __('Органика'), C: __('Неорганика'), D: 'D', E: __('Педагогика') }[k] || k; }
   function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Раздел D (пока без тем)')], ['E', __('Педагогическая химия')]]; }
   /* временно закрыть разделы сразу для групп (на время обновления материалов); результаты не удаляются */
   function lockCard() {
@@ -2053,17 +2055,17 @@
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
     var act = (D.bill.locks || []).map(function (l) { return '<div class="listrow"><div class="nm"><b>' + (l.group_id ? esc(grpName(l.group_id)) : __('Все группы')) + '</b> · ' + (l.secs || []).map(function (k) { return esc(nmOf[k] || k); }).join(', ') +
       '<div class="muted small">' + (l.until ? __('закрыто по') + ' ' + dmy(String(l.until).slice(0, 10) + 'T12:00:00') : __('до ручного открытия')) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-act="lockLift" data-id="' + l.id + '">' + __('Открыть') + '</button></div>'; }).join('');
-    return '<div class="card" style="max-width:720px"><h3>🔒 ' + __('Закрыть разделы на время') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('Закрывает разделы у всех учеников выбранных групп. Результаты сохраняются.') + '</p>' +
+    return '<div class="card"><h3>🔒 ' + __('Закрыть разделы') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('Закрывает разделы у всех учеников выбранных групп. Результаты сохраняются.') + '</p>' +
       (act ? '<div style="margin-bottom:12px">' + act + (D.bill.locks.length > 1 ? '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="lockLift" data-id="">' + __('Открыть всё') + '</button></div>' : '') + '</div>' : '') +
-      '<div class="billsecs"><label class="check"><input type="checkbox" name="lkall" checked> <span><b>' + __('Все группы') + '</b></span></label>' + D.groups.map(function (g) { return '<label class="check"><input type="checkbox" name="lkg" value="' + g.id + '"> <span>' + esc(g.name) + '</span></label>'; }).join('') + '</div>' +
-      '<div class="billsecs" style="margin-top:8px">' + ['A', 'B', 'C', 'D', 'E'].map(function (k) { return '<label class="check"><input type="checkbox" name="lks" value="' + k + '"> <span>' + esc(nmOf[k] || k) + '</span></label>'; }).join('') + '</div>' +
+      '<div class="pill-h">' + __('Группы') + '</div><div class="secpills"><label><input type="checkbox" name="lkall" checked><b>' + __('Все группы') + '</b></label>' + D.groups.map(function (g) { return '<label><input type="checkbox" name="lkg" value="' + g.id + '">' + esc(g.name) + '</label>'; }).join('') + '</div>' +
+      '<div class="pill-h">' + __('Разделы') + '</div><div class="secpills">' + ['A', 'B', 'C', 'D', 'E'].map(function (k) { return '<label title="' + esc(nmOf[k] || k) + '"><input type="checkbox" name="lks" value="' + k + '"><b>' + k + '</b>' + (k === 'D' ? '' : esc(secShort(k))) + '</label>'; }).join('') + '</div>' +
       '<div class="row billform"><label class="field"><span>' + __('По (необязательно)') + '</span><input id="lkd" type="date"></label><label class="field grow"><span>' + __('Причина') + '</span><input id="lkn" maxlength="200" placeholder="' + esc(__('например: обновление материалов')) + '"></label><button class="btn" data-act="lockSet">' + __('Закрыть') + '</button></div></div>';
   }
   /* открыт по оплате: появляется сам после оплаты разделов и исчезает, когда период кончается */
   function paidAccessCard() {
     if (!D.bill) return '';
     var rows = studentsOnly().map(function (p) { var a = accFor(p.id), on = (a.subs || []).filter(function (x) { return tms(x.until) > Date.now(); }); return { p: p, on: on }; }).filter(function (r) { return r.on.length; });
-    return '<div class="card" style="max-width:720px"><h3>' + __('Открыт по оплате') + ' (' + rows.length + ')</h3><p class="muted small" style="margin:4px 0 8px">' + __('Появляется сам после оплаты разделов и закрывается в конце оплаченного периода.') + '</p>' +
+    return '<div class="card"><h3>' + __('Открыт по оплате') + ' (' + rows.length + ')</h3><p class="muted small" style="margin:4px 0 8px">' + __('Появляется сам после оплаты разделов и закрывается в конце оплаченного периода.') + '</p>' +
       (rows.length ? byGroup(rows.map(function (r) { return { gid: r.p.group_id, html: '<div class="listrow"><div class="nm"><a href="#/view/student/' + r.p.id + '"><b>' + esc(nm(r.p)) + '</b></a></div><div class="chips">' + r.on.map(function (x) { return '<span class="chip ok">' + x.sec + ' · ' + __('до') + ' ' + lastDay(x.until) + '</span>'; }).join('') + '</div></div>' }; })) : '<p class="muted small" style="margin:0">' + __('Пока никого.') + '</p>') + '</div>';
   }
   /* длинные списки — по группам, каждая группа сворачивается */
@@ -2098,15 +2100,15 @@
   function devFail(e) { var t = String((e && e.message) || e || ''); if (/device_add|device_drop|function .* does not exist|Could not find the function/i.test(t)) return toast(__('Сначала запустите в Supabase файл supabase/devices3.sql.')); fail(e); }
   function pageAdminAccess() {
     var h = '<span class="label">' + __('Панель администратора') + '</span><h1>' + __('Доступ к материалам') + '</h1>' +
-      '<div class="card" style="margin-top:18px;max-width:720px"><h3>' + __('Открыть доступ') + '</h3><p class="muted small" style="margin:6px 0 10px">' + __('Темы 1–5 общей химии открыты всем. Остальное открывается здесь.') + '</p>' +
+      '<div class="acc-two"><div class="card"><h3>' + __('Открыть доступ') + '</h3>' +
       '<details class="fold" style="margin:0 0 14px"><summary class="small">📱 ' + __('Устройства учеников') + '</summary><p class="muted small" style="margin:0 0 12px">' + __('Ученик с доступом входит не больше чем с двух устройств. Если браузер забыл устройство, а ученик входит с того же типа (Android, Windows…), сайт сам перепривяжет его — до 3 раз за 30 дней. Иначе — запрос здесь.') + '</p></details>' +
       '<form data-form="access"><div class="checks acc-who"><label><input type="radio" name="accwho" value="one" checked> ' + __('Одному человеку по почте') + '</label><label><input type="radio" name="accwho" value="group"> ' + __('Всем ученикам группы') + '</label></div>' +
       '<label class="field" id="accEmailF"><span>' + __('Почта') + '</span><input type="email" name="email" placeholder="pochta@example.com"></label>' +
       '<label class="field" id="accGroupF" style="display:none"><span>' + __('Группа') + '</span><select name="accg"><option value="">—</option>' + D.groups.map(function (g) { var n = studentsOnly().filter(function (p) { return p.group_id === g.id && p.email; }).length; return '<option value="' + g.id + '">' + esc(g.name) + ' (' + n + ')</option>'; }).join('') + '</select></label>' +
-      '<div class="checks">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label' + (only ? ' class="muted"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '> ' + x[0] + ' · ' + x[1] + (only ? ' — ' + __('пока только для администратора') : '') + '</label>'; }).join('') + '</div>' +
+      '<div class="secpills">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label title="' + esc(x[1] + (only ? ' — ' + __('пока только для администратора') : '')) + '"' + (only ? ' class="off"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '><b>' + x[0] + '</b>' + (x[0] === 'D' ? '' : esc(secShort(x[0]))) + '</label>'; }).join('') + '</div>' +
       '<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn">' + __('Открыть доступ') + '</button><button type="button" class="btn ghost" data-act="accessRevokeForm">' + __('Убрать доступ') + '</button></div>' +
       '<p class="muted small" style="margin:8px 0 0">' + __('Один раздел можно убрать крестиком в списке ниже.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
-      lockCard() + '<div class="card" style="max-width:720px"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>' + paidAccessCard();
+      lockCard() + '</div><div class="card"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>' + paidAccessCard();
     paint(shell('#/admin/access', h));
     var nmOf = {}; accSecs().forEach(function (x) { nmOf[x[0]] = x[1]; });
     Promise.all([API.accessList(), API.deviceList().catch(function () { return []; })]).then(function (res) {

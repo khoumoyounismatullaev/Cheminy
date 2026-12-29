@@ -1851,3 +1851,21 @@ html.lang-loading body { cursor: progress; }
 .cliplist.clip>:nth-child(n+4){display:none}
 .cliplist.clip>:nth-child(3){max-height:46px;overflow:hidden;border-bottom:0;-webkit-mask-image:linear-gradient(#000 10%,transparent);mask-image:linear-gradient(#000 10%,transparent);pointer-events:none}
 .cliptog{margin:8px auto 2px;display:flex;font-size:14px;padding:8px 18px}
+/* «Доступ к материалам»: открыть и закрыть — две колонки; разделы и группы — переключатели в одну строку */
+.acc-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;margin:14px 0 18px}
+.acc-two>.card{margin:0}
+@media (max-width:1100px){ .acc-two{grid-template-columns:1fr} }
+.secpills{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:6px 0 14px;padding-bottom:2px;scrollbar-width:thin}
+.secpills label{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);font-weight:600;font-size:13.5px;white-space:nowrap;cursor:pointer;user-select:none}
+.secpills label b{font-weight:800;color:var(--brand)}
+.secpills label input{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--brand)}
+.secpills label:has(input:checked){border-color:var(--brand);background:color-mix(in srgb,var(--mint) 70%,var(--surface))}
+.secpills label.off{opacity:.5;cursor:not-allowed}
+.pill-h{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:4px}
+.acc-two .acc-who{margin:4px 0 10px}
+.secpills{gap:5px}
+.secpills label{position:relative;padding:7px 11px;gap:5px}
+.secpills label input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.secpills label:has(input:checked){background:var(--brand);border-color:var(--brand);color:#fff}
+.secpills label:has(input:checked) b{color:#fff}
+.secpills label:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
