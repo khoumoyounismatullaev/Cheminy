@@ -249,7 +249,7 @@
       var t = (db.trials || []).filter(function (x) { return x.group_id && x.group_id === p.group_id; })[0];
       var pr = (db.tuition || []).filter(function (x) { return x.user_id === p.id && !x.deleted_at && new Date(x.ends_at).getTime() > Date.now() - 30 * 864e5; })
         .sort(function (a, b) { var n = Date.now(), x = a.starts_on <= dayOf(0) && new Date(a.ends_at).getTime() > n, y = b.starts_on <= dayOf(0) && new Date(b.ends_at).getTime() > n; return x !== y ? (x ? -1 : 1) : (a.ends_at < b.ends_at ? 1 : -1); })[0];
-      var lk = p.role !== 'student' ? [] : (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)) && (!l.group_id || l.group_id === p.group_id); }).map(function (l) { return { secs: l.secs, until: l.until }; });
+      var lk = p.role !== 'student' ? [] : (db.locks || []).filter(function (l) { return !l.lifted_at && (!l.until || l.until >= dayOf(0)) && (l.user_id ? l.user_id === p.id : (!l.group_id || l.group_id === p.group_id)); }).map(function (l) { return { secs: l.secs, until: l.until }; });
       return { locks: lk, period: pr ? { paid_on: pr.paid_on, starts_on: pr.starts_on, ends_at: pr.ends_at, amount: pr.amount, method: pr.method } : null, approved: p.approved_at !== null || p.role !== 'student', subs: Object.keys(subs).sort().map(function (k) { return subs[k]; }), trial: t ? { until: t.until, secs: t.secs } : null, tg: !!p.tg_chat_id };
     }
     function billStaff(m) { return !!m && (m.role === 'admin' || m.role === 'manager'); }
@@ -408,11 +408,26 @@
     };
     var METHODS = ['cash', 'card', 'transfer', 'uzum', 'other'];
     /* заказ разделов: оплата картой на счёт владельца; доступ открывается после подтверждения оплаты */
-    A.lockSet = function (groups, secs, until, note) {
+    A.lockSet = function (groups, secs, until, note, users) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Закрывать разделы может только администратор.'));
       secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
-      if (!db.locks) db.locks = []; (groups && groups.length ? groups : [null]).forEach(function (g) { db.locks.push({ id: uid(), group_id: g, secs: secs, until: until || null, note: String(note || '').slice(0, 200), created_by: m.id, created_at: new Date().toISOString(), lifted_at: null }); });
+      if (!db.locks) db.locks = [];
+      var add = function (g, u) { db.locks.push({ id: uid(), group_id: g, user_id: u || null, secs: secs, until: until || null, note: String(note || '').slice(0, 200), created_by: m.id, created_at: new Date().toISOString(), lifted_at: null }); };
+      if (users && users.length) users.forEach(function (u) { add(null, u); }); else (groups && groups.length ? groups : [null]).forEach(function (g) { add(g); });
       save(); return ok();
+    };
+    /* закрыть без срока: доступ убирается, данные по разделам удаляются. В демо кодовое слово — DEMO (настоящее хранится только в базе) */
+    A.lockPurge = function (groups, users, secs, word, note) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Закрывать разделы может только администратор.'));
+      if (word !== 'DEMO') return fail(__('Неверное кодовое слово'));
+      secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
+      var st = db.profiles.filter(function (p) { return p.role === 'student' && (users && users.length ? users.indexOf(p.id) >= 0 : !(groups && groups.length) || groups.indexOf(p.group_id) >= 0); }), ids = st.map(function (p) { return p.id; });
+      var hit = function (t) { return (secs.indexOf('A') >= 0 && t >= 1 && t <= 63) || (secs.indexOf('C') >= 0 && t > 200 && t < 300) || (secs.indexOf('B') >= 0 && t > 300 && t < 400) || (secs.indexOf('E') >= 0 && t > 400 && t < 500); };
+      st.forEach(function (p) { p.chem_access = (p.chem_access || []).filter(function (x) { return secs.indexOf(x) < 0; }); });
+      db.reads = (db.reads || []).filter(function (r) { return !(ids.indexOf(r.user_id) >= 0 && hit(r.topic_id)); });
+      db.results = (db.results || []).filter(function (r) { return !(ids.indexOf(r.user_id) >= 0 && hit(r.topic_id)); });
+      (db.subs || []).forEach(function (x) { if (ids.indexOf(x.user_id) >= 0 && secs.indexOf(x.sec) >= 0 && !x.canceled_at) x.canceled_at = new Date().toISOString(); });
+      save(); return ok(ids.length);
     };
     A.lockLift = function (id) { var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Открывать разделы может только администратор.')); (db.locks || []).forEach(function (l) { if (!l.lifted_at && (!id || l.id === id)) l.lifted_at = new Date().toISOString(); }); save(); return ok(); };
     A.orderCreate = function (sid, secs, method) {
@@ -1313,8 +1328,10 @@
     /* ---- оплаты, одобрение, менеджер, активность (supabase/billing.sql) ---- */
     var BILL = function (fn, args) { return sb.rpc(fn, args).then(function (r) { return chk(r); }).catch(function (e) { if (new RegExp(fn).test(String(e && e.message)) && /function|schema cache/i.test(String(e && e.message))) throw new Error(__('На сервере нужно один раз запустить файл supabase/billing.sql (SQL Editor в Supabase).')); throw e; }); };
     A.approveStudent = function (sid, on) { return BILL('approve_student', { p_user: sid, p_on: on !== false }); };
-    A.lockSet = function (groups, secs, until, note) { return BILL('lock_set', { p_groups: groups && groups.length ? groups : null, p_secs: (secs || []).join(''), p_until: until || null, p_note: note || null }); };
+    /* p_users передаётся только при закрытии отдельным ученикам (нужен обновлённый supabase/billing.sql) */
+    A.lockSet = function (groups, secs, until, note, users) { var a = { p_groups: groups && groups.length ? groups : null, p_secs: (secs || []).join(''), p_until: until || null, p_note: note || null }; if (users && users.length) a.p_users = users; return BILL('lock_set', a); };
     A.lockLift = function (id) { return BILL('lock_lift', { p_id: id || null }); };
+    A.lockPurge = function (groups, users, secs, word, note) { return sb.rpc('lock_purge', { p_groups: groups && groups.length ? groups : null, p_users: users && users.length ? users : null, p_secs: (secs || []).join(''), p_word: String(word || ''), p_note: note || null }).then(function (r) { return chk(r); }).catch(function (e) { if (/lock_purge/.test(String(e && e.message)) && /function|schema cache/i.test(String(e && e.message))) throw new Error(__('Сначала запустите в Supabase файл supabase/lock_purge.sql.')); throw e; }); };
     A.orderCreate = function (sid, secs, method) { return BILL('order_create', { p_user: sid, p_secs: (secs || []).join(''), p_method: method || 'card' }); };
     A.orderCashDecide = function (id, yes) { return BILL('order_cash_decide', { p_id: id, p_ok: !!yes }); };
     A.orderCancel = function (id) { return BILL('order_cancel', { p_id: id }); };

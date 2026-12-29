@@ -200,6 +200,8 @@ create table if not exists public.section_locks (
   lifted_at timestamptz,
   lifted_by uuid references public.profiles(id) on delete set null
 );
+-- закрыть можно и отдельным ученикам: user_id задан — замок только для этого ученика
+alter table public.section_locks add column if not exists user_id uuid references public.profiles(id) on delete cascade;
 alter table public.section_locks enable row level security;
 drop policy if exists section_locks_read on public.section_locks;
 create policy section_locks_read on public.section_locks for select to authenticated using (true);
@@ -208,7 +210,7 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.section_locks l, public.profiles p
                   where p.id = p_uid and p.role::text = 'student' and l.lifted_at is null and p_sec = any(l.secs)
                     and (l.until is null or (now() at time zone 'Asia/Tashkent')::date <= l.until)
-                    and (l.group_id is null or l.group_id = p.group_id)) $$;
+                    and (case when l.user_id is not null then l.user_id = p.id else (l.group_id is null or l.group_id = p.group_id) end)) $$;
 
 -- 3. доступ к разделу: постоянный (chem_access), подписка или пробный доступ группы
 create or replace function public.chem_has(p_uid uuid, p_sec text) returns boolean
@@ -266,7 +268,7 @@ begin
     'trial', case when t.group_id is null then null else jsonb_build_object('until', t.until, 'secs', to_jsonb(t.secs)) end,
     'locks', case when p.role::text <> 'student' then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('secs', to_jsonb(l.secs), 'until', l.until))
                from public.section_locks l where l.lifted_at is null and (l.until is null or (now() at time zone 'Asia/Tashkent')::date <= l.until)
-                and (l.group_id is null or l.group_id = p.group_id)), '[]'::jsonb) end,
+                and (case when l.user_id is not null then l.user_id = p.id else (l.group_id is null or l.group_id = p.group_id) end)), '[]'::jsonb) end,
     'period', (select jsonb_build_object('paid_on', x.paid_on, 'starts_on', x.starts_on, 'ends_at', x.ends_at, 'amount', x.amount, 'method', x.method)
                  from public.tuition_payments x where x.user_id = p.id and x.deleted_at is null and x.ends_at > now() - interval '30 days'
                  order by (x.starts_on <= (now() at time zone 'Asia/Tashkent')::date and x.ends_at > now()) desc, x.ends_at desc limit 1),
@@ -627,13 +629,22 @@ begin
   insert into public.billing_log(actor, action, detail) values (auth.uid(), 'trial', jsonb_build_object('group', p_group, 'until', p_until, 'secs', p_secs));
 end $$;
 
--- закрыть разделы для выбранных групп (пустой список — для всех) и открыть обратно
-create or replace function public.lock_set(p_groups uuid[], p_secs text, p_until date default null, p_note text default null) returns int
+-- закрыть разделы выбранным ученикам, или выбранным группам (пустой список — всем), и открыть обратно
+drop function if exists public.lock_set(uuid[], text, date, text);
+create or replace function public.lock_set(p_groups uuid[], p_secs text, p_until date default null, p_note text default null, p_users uuid[] default null) returns int
 language plpgsql security definer set search_path = public as $$
 declare arr text[] := public.chem_secs(p_secs); n int := 0; g uuid;
 begin
   if not public.bill_is_admin() then raise exception 'Закрывать разделы может только администратор'; end if;
   if cardinality(arr) = 0 then raise exception 'Выберите раздел'; end if;
+  if p_users is not null and cardinality(p_users) > 0 then
+    foreach g in array p_users loop
+      if not exists (select 1 from public.profiles where id = g and role::text = 'student') then raise exception 'Ученик не найден'; end if;
+      insert into public.section_locks(user_id, secs, until, note, created_by) values (g, arr, p_until, nullif(trim(coalesce(p_note, '')), ''), auth.uid()); n := n + 1;
+    end loop;
+    insert into public.billing_log(actor, action, detail) values (auth.uid(), 'lock', jsonb_build_object('users', to_jsonb(p_users), 'secs', to_jsonb(arr), 'until', p_until));
+    return n;
+  end if;
   if p_groups is null or cardinality(p_groups) = 0 then
     insert into public.section_locks(group_id, secs, until, note, created_by) values (null, arr, p_until, nullif(trim(coalesce(p_note, '')), ''), auth.uid()); n := 1;
   else
@@ -1038,7 +1049,7 @@ do $$ declare f regprocedure; begin
 end $$;
 grant execute on function public.approve_student(uuid, boolean), public.mgr_set_group(uuid, uuid), public.order_create(uuid, text, text), public.order_cancel(uuid), public.order_cash_decide(uuid, boolean),
   public.sub_cancel(uuid), public.tuition_add(uuid, date, int, text, text), public.tuition_update(uuid, date, int, text, text), public.tuition_delete(uuid), public.tuition_restore(uuid), public.trial_set(uuid, date, text),
-  public.set_section_price(int), public.set_manager(text, boolean), public.lock_set(uuid[], text, date, text), public.lock_lift(uuid), public.bill_overview(), public.act_session(text), public.act_push(uuid, jsonb),
+  public.set_section_price(int), public.set_manager(text, boolean), public.lock_set(uuid[], text, date, text, uuid[]), public.lock_lift(uuid), public.bill_overview(), public.act_session(text), public.act_push(uuid, jsonb),
   public.act_end(uuid), public.act_event(uuid, text), public.act_get(uuid), public.set_my_lang(text), public.tg_link_start(), public.phone_confirm(text), public.note_add(uuid, text), public.note_delete(uuid) to authenticated;
 
 notify pgrst, 'reload schema';

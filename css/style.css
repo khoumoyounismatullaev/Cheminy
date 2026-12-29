@@ -1949,3 +1949,30 @@ a.cert-card:hover{transform:translateY(-2px);border-color:var(--brand)}
   .main>.notice .btn{min-height:36px;padding:7px 14px}
   .main>h2{font-size:19px;margin-top:16px}
 }
+
+/* закрытые разделы: красная отметка «закрыто до …» */
+.chip.seclock{background:color-mix(in srgb,var(--coral) 12%,var(--surface));color:var(--coral);border-color:color-mix(in srgb,var(--coral) 55%,transparent)}
+.lock-until{color:var(--coral);font-weight:700}
+.lk-add{align-items:end;gap:10px;flex-wrap:nowrap}
+.lk-add .btn{flex:none}
+#lkus:empty{display:none}
+.chip.seclock .chipx{font-size:12px}
+
+/* окно подтверждения «закрыть без срока» с кодовым словом */
+body.modal-open{overflow:hidden}
+.pmodal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(10,25,22,.5);backdrop-filter:blur(2px)}
+.pm-card{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border-radius:22px;padding:22px 22px 18px;box-shadow:0 24px 60px -18px rgba(0,0,0,.45);border-top:5px solid var(--coral)}
+.pm-ic{font-size:30px;line-height:1}
+.pm-card h3{margin:8px 0 6px;font-size:21px}
+.pm-card p{margin:0 0 8px;line-height:1.5}
+.pm-list{margin:0 0 14px;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.5}
+.pm-list li+li{margin-top:4px}
+.pm-ok{display:flex;gap:10px;align-items:flex-start;font-weight:700;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--coral) 9%,var(--surface));margin-bottom:12px;cursor:pointer}
+.pm-ok input{width:18px;height:18px;min-height:0;margin:2px 0 0;accent-color:var(--coral);flex:none}
+.pm-word{margin-bottom:4px}
+.pm-word input{letter-spacing:.18em}
+.pm-word input:disabled{opacity:.5}
+.pm-msg{min-height:20px;color:var(--coral);font-weight:700;font-size:14px;margin:2px 0 8px}
+.pm-btns{justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.pm-btns .btn{flex:0 0 auto}
+.pm-btns .btn:disabled{opacity:.45;cursor:not-allowed}
