@@ -2633,8 +2633,7 @@
 "metilamin"
 ],
 "метилацетат": [
-"metilasetat",
-"metilatsetat"
+"metilasetat"
 ],
 "метилбензол": [
 "metilbenzol"
@@ -3598,8 +3597,7 @@
 "poliamid"
 ],
 "поливинилацетат": [
-"polivinilasetat",
-"polivinilatsetat"
+"polivinilasetat"
 ],
 "полиизопрен": [
 "poliizopren"
@@ -4531,12 +4529,10 @@
 "uchburchak"
 ],
 "триацетат": [
-"triasetat",
-"triatsetat"
+"triasetat"
 ],
 "триацетат целлюлозы": [
 "sellyuloza triasetati",
-"sellyuloza triatsetati",
 "sellyuloza triasetat"
 ],
 "трибромфенол": [
@@ -5161,8 +5157,7 @@
 "natriy etilat"
 ],
 "этилацетат": [
-"etilasetat",
-"etilatsetat"
+"etilasetat"
 ],
 "этилбензол": [
 "etilbenzol"
