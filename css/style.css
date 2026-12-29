@@ -1873,6 +1873,12 @@ html.lang-loading body { cursor: progress; }
 .foldgrid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
 .foldgrid>.fold{margin:0}
 @media (min-width:901px){
+  /* группы в две колонки рядом (ученики группы — списком); если группа одна — она на всю ширину, ученики в две колонки */
+  .foldgrid{display:block;columns:2;column-gap:14px}
+  .foldgrid>.fold{break-inside:avoid;margin:0 0 10px}
+  .foldgrid>.fold:only-child{column-span:all}
+  .foldgrid:has(>.fold:only-child){columns:1}
+  .foldgrid>.fold:not(:only-child) .foldrows{grid-template-columns:1fr}
   .foldrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   .foldrows>.listrow{align-items:flex-start}
   .foldrows>.listrow>.nm{flex:1 1 100%;min-width:0}

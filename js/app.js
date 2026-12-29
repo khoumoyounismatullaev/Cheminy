@@ -2117,7 +2117,7 @@
     items.forEach(function (it) { var k = it.gid || 'none'; if (!gs[k]) { gs[k] = []; order.push(k); } gs[k].push(it); });
     order.sort(function (a, b) { return a === 'none' ? 1 : b === 'none' ? -1 : grpName(a).localeCompare(grpName(b)); });
     /* группы — раскрывающиеся блоки друг под другом; ученики открытой группы на широком экране в две колонки */
-    return '<div class="foldgrid">' + order.map(function (k) { var list = gs[k], open = openIf && list.some(openIf); return '<details class="fold"' + (open ? ' open' : '') + '><summary><b>' + (k === 'none' ? __('Без группы') : esc(grpName(k))) + '</b><span class="muted small">' + list.length + '</span></summary><div class="foldrows">' + list.map(function (x) { return x.html; }).join('') + '</div></details>'; }).join('') + '</div>';
+    return '<div class="foldgrid">' + order.map(function (k) { var list = gs[k], open = openIf && list.some(openIf); return '<details class="fold' + (list.length > 1 ? ' wide' : '') + '"' + (open ? ' open' : '') + '><summary><b>' + (k === 'none' ? __('Без группы') : esc(grpName(k))) + '</b><span class="muted small">' + list.length + '</span></summary><div class="foldrows">' + list.map(function (x) { return x.html; }).join('') + '</div></details>'; }).join('') + '</div>';
   }
   /* открыть или убрать разделы сразу всем ученикам группы: по очереди для каждой почты, ошибки собираются в конце */
   function accGroupRun(form, secs, grant) {
