@@ -489,6 +489,26 @@
       (!hasSec(x.id) ? '<div class="card lockcard" style="margin-top:22px"><h3>🔒 ' + __('Доступ закрыт') + '</h3>' + LOCKNOTE() + '<p class="muted" style="margin:8px 0 16px">' + __('Раздел виден в списке, но доступ к нему пока закрыт. Сейчас открыты темы 1–5 раздела A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>' :
       '<div class="card" style="margin-top:22px"><h3>' + __('Раздел готовится') + '</h3><p class="muted" style="margin:8px 0 16px">' + __('Темы и тесты этого раздела появятся позже. Сейчас открыт раздел A — общая химия.') + '</p><div class="row"><a class="btn" href="#/sections" data-act="pickSec" data-s="A">' + __('Перейти к общей химии') + '</a><a class="btn ghost" href="#/sections">' + __('Все разделы') + '</a></div></div>')));
   }
+  /* раздел D: годы → варианты → вопросы (только вопросы с вариантами ответов) */
+  function pageCert(parts) {
+    if (!window.CERT) return go('#/sections');
+    if (!(hasSec('D') || isStaff())) return pageSecSoon('D');
+    var y = parseInt(parts[1], 10), v = parseInt(parts[2], 10), C = window.CERT, ttl = __('Подготовка к национальному сертификату'), h;
+    if (C.YEARS.indexOf(y) < 0) {
+      h = '<span class="label">' + __('Раздел') + ' D</span><h1>' + ttl + '</h1><p class="muted">' + __('Тесты прошлых лет. Выберите год, затем вариант.') + '</p>' + C.years();
+      return paint(shell('#/d', h));
+    }
+    if (!(v >= 1 && v <= C.VARIANTS)) {
+      h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + '</h1><p class="muted">' + __('Выберите вариант.') + '</p>' + C.variants(y);
+      return paint(shell('#/d', h));
+    }
+    var nav = '<div class="cert-nav">' + (v > 1 ? '<a class="btn ghost sm" href="#/d/' + y + '/' + (v - 1) + '">← ' + __('Вариант') + ' ' + (v - 1) + '</a>' : '<span></span>') +
+      '<a class="btn ghost sm" href="#/d/' + y + '">' + __('Все варианты') + ' ' + y + '</a>' +
+      (v < C.VARIANTS ? '<a class="btn ghost sm" href="#/d/' + y + '/' + (v + 1) + '">' + __('Вариант') + ' ' + (v + 1) + ' →</a>' : '<span></span>') + '</div>';
+    var qs = C.variant(y, v);
+    h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + ' · ' + __('Вариант') + ' ' + v + '</h1>' + (qs ? '<p class="muted">' + qs.length + ' ' + __('вопросов') + '</p>' : '') + C.questions(y, v) + nav;
+    paint(shell('#/d', h));
+  }
   function pageStudentHome() {
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
     paint(shell('#/', accNotice() + studentDash(ME.id, false)));
@@ -2047,8 +2067,8 @@
 
   /* доступ к материалам по почте: темы 6+ раздела A, разделы B, C, E */
   /* короткие названия разделов для переключателей в одну строку; полное название — во всплывающей подсказке */
-  function secShort(k) { return { A: __('Общая'), B: __('Органика'), C: __('Неорганика'), D: 'D', E: __('Педагогика') }[k] || k; }
-  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Раздел D (пока без тем)')], ['E', __('Педагогическая химия')]]; }
+  function secShort(k) { return { A: __('Общая'), B: __('Органика'), C: __('Неорганика'), D: __('Сертификат'), E: __('Педагогика') }[k] || k; }
+  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Подготовка к национальному сертификату')], ['E', __('Педагогическая химия')]]; }
   /* временно закрыть разделы сразу для групп (на время обновления материалов); результаты не удаляются */
   function lockCard() {
     if (!D.bill) return '';
@@ -2058,7 +2078,7 @@
     return '<div class="card"><h3>🔒 ' + __('Закрыть разделы') + '</h3><p class="muted small" style="margin:4px 0 10px">' + __('Закрывает разделы у всех учеников выбранных групп. Результаты сохраняются.') + '</p>' +
       (act ? '<div style="margin-bottom:12px">' + act + (D.bill.locks.length > 1 ? '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="lockLift" data-id="">' + __('Открыть всё') + '</button></div>' : '') + '</div>' : '') +
       '<div class="pill-h">' + __('Группы') + '</div><div class="secpills"><label><input type="checkbox" name="lkall" checked><b>' + __('Все группы') + '</b></label>' + D.groups.map(function (g) { return '<label><input type="checkbox" name="lkg" value="' + g.id + '">' + esc(g.name) + '</label>'; }).join('') + '</div>' +
-      '<div class="pill-h">' + __('Разделы') + '</div><div class="secpills">' + ['A', 'B', 'C', 'D', 'E'].map(function (k) { return '<label title="' + esc(nmOf[k] || k) + '"><input type="checkbox" name="lks" value="' + k + '"><b>' + k + '</b>' + (k === 'D' ? '' : esc(secShort(k))) + '</label>'; }).join('') + '</div>' +
+      '<div class="pill-h">' + __('Разделы') + '</div><div class="secpills">' + ['A', 'B', 'C', 'D', 'E'].map(function (k) { return '<label title="' + esc(nmOf[k] || k) + '"><input type="checkbox" name="lks" value="' + k + '"><b>' + k + '</b>' + esc(secShort(k)) + '</label>'; }).join('') + '</div>' +
       '<div class="row billform"><label class="field"><span>' + __('По (необязательно)') + '</span><input id="lkd" type="date"></label><label class="field grow"><span>' + __('Причина') + '</span><input id="lkn" maxlength="200" placeholder="' + esc(__('например: обновление материалов')) + '"></label><button class="btn" data-act="lockSet">' + __('Закрыть') + '</button></div></div>';
   }
   /* открыт по оплате: появляется сам после оплаты разделов и исчезает, когда период кончается */
@@ -2106,7 +2126,7 @@
       '<form data-form="access"><div class="checks acc-who"><label><input type="radio" name="accwho" value="one" checked> ' + __('Одному человеку по почте') + '</label><label><input type="radio" name="accwho" value="group"> ' + __('Всем ученикам группы') + '</label></div>' +
       '<label class="field" id="accEmailF"><span>' + __('Почта') + '</span><input type="email" name="email" placeholder="pochta@example.com"></label>' +
       '<label class="field" id="accGroupF" style="display:none"><span>' + __('Группа') + '</span><select name="accg"><option value="">—</option>' + D.groups.map(function (g) { var n = studentsOnly().filter(function (p) { return p.group_id === g.id && p.email; }).length; return '<option value="' + g.id + '">' + esc(g.name) + ' (' + n + ')</option>'; }).join('') + '</select></label>' +
-      '<div class="secpills">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label title="' + esc(x[1] + (only ? ' — ' + __('пока только для администратора') : '')) + '"' + (only ? ' class="off"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '><b>' + x[0] + '</b>' + (x[0] === 'D' ? '' : esc(secShort(x[0]))) + '</label>'; }).join('') + '</div>' +
+      '<div class="secpills">' + accSecs().map(function (x) { var only = ADMIN_ONLY.indexOf(x[0]) >= 0; return '<label title="' + esc(x[1] + (only ? ' — ' + __('пока только для администратора') : '')) + '"' + (only ? ' class="off"' : '') + '><input type="checkbox" name="sec" value="' + x[0] + '"' + (only ? ' disabled' : x[0] === 'A' ? ' checked' : '') + '><b>' + x[0] + '</b>' + esc(secShort(x[0])) + '</label>'; }).join('') + '</div>' +
       '<div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn">' + __('Открыть доступ') + '</button><button type="button" class="btn ghost" data-act="accessRevokeForm">' + __('Убрать доступ') + '</button></div>' +
       '<p class="muted small" style="margin:8px 0 0">' + __('Один раздел можно убрать крестиком в списке ниже.') + '</p></form><div id="msg" style="margin-top:12px"></div></div>' +
       lockCard() + '</div><div class="card"><h3>' + __('У кого есть доступ') + '</h3><div id="acclist"><p class="muted" style="margin:8px 0 0">' + __('Загрузка…') + '</p></div></div>' + paidAccessCard();
@@ -3177,8 +3197,9 @@
     if (!a && canHist()) { var sv = null; try { sv = localStorage.getItem('cheminy_subj'); } catch (e) {} if (sv === 'hist') return go('#/h'); }
     if (r === 'manager' && !/^(admin|view|profile|info|contact)$/.test(a)) return go('#/admin/billing');
     if (a === 'sections' && r !== 'parent') return pageSections();
-    if (a === 'sec' && r !== 'parent') return parts[1] === 'C' ? go('#/c') : parts[1] === 'B' ? go('#/b') : parts[1] === 'E' ? go('#/e') : pageSecSoon(parts[1]);
+    if (a === 'sec' && r !== 'parent') return parts[1] === 'C' ? go('#/c') : parts[1] === 'B' ? go('#/b') : parts[1] === 'E' ? go('#/e') : parts[1] === 'D' ? go('#/d') : pageSecSoon(parts[1]);
     if (a === 'e' && r !== 'parent') return routeAcad(parts);
+    if (a === 'd' && r !== 'parent') return pageCert(parts);
     if ((a === 'c' || a === 'b') && r !== 'parent') return routeInorg(parts);
     if (!a && r === 'student' && !secChosen()) return pageSections();
     if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
@@ -3254,7 +3275,7 @@
       empty[0].value = fNum(r); empty[0].classList.add('got'); out.innerHTML = '<b>' + empty[0].parentNode.querySelector('span').textContent + ' = ' + fNum(r) + '</b>';
     },
     fclear: function (el) { var box = el.closest('.fcalc'); [].forEach.call(box.querySelectorAll('input'), function (i) { i.value = ''; i.classList.remove('got'); }); box.querySelector('.fc-out').textContent = ''; },
-    pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : id === 'C' ? '#/c' : id === 'B' ? '#/b' : id === 'E' ? '#/e' : '#/sec/' + id); },
+    pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : id === 'C' ? '#/c' : id === 'B' ? '#/b' : id === 'E' ? '#/e' : id === 'D' ? '#/d' : '#/sec/' + id); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); actFlush(); if (ACT.sess) API.actEnd(ACT.sess); ACT.sess = null; ACT.uid = null; ACT.last = null; API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     subjMenu: function () { menuClose(); var o = document.querySelector('.subjov'); if (o) return o.remove(); document.body.insertAdjacentHTML('beforeend', subjMenuHtml()); var f = document.querySelector('.subjitem'); if (f) f.focus(); },
