@@ -81,6 +81,7 @@
   function adminProfCnt() { return D.changes.filter(function (c) { return c.status === 'pending'; }).length + D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length; }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
   function langTop() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
+  var navSum = 0;
   function shell(cur, main, banner) {
     if (/^#\/admin\/(music|changes|inbox|settings)$/.test(cur)) cur = '#/profile';  /* эти страницы открываются из профиля */
     var mh = /^#\/([bc])(\/|$)/.exec(location.hash), sk = mh ? mh[1] : secChosen() === 'C' ? 'c' : secChosen() === 'B' ? 'b' : '', tpH = sk ? '#/' + sk : '#/topics', tsH = sk ? '#/' + sk + '/tests' : '#/tests';
@@ -106,10 +107,12 @@
     var logoSide = canHist() ? subjBtn(C.logoMark(40), __('Химия')) : '<a class="site-logo" href="' + homeHash() + '">' + C.logoMark(40) + __('<span><b>Химия</b><small>Cheminy</small></span></a>');
     var logoTop = canHist() ? subjBtnTop(C.logoMark(32), __('Химия')) : '<a class="mb-logo" href="' + homeHash() + '">' + C.logoMark(32) + '<b>' + __('Химия') + '</b></a>';
     /* телефон и планшет: верхняя панель (назад, логотип, языки, меню); разделы открываются кнопкой меню */
-    var topnav = r === 'student' || r === 'parent';
+    /* красные счётчики меню (запросы, оплаты, сообщения…) складываются на кнопке меню, чтобы их было видно и при закрытом меню */
+    navSum = 0; nav.replace(/<span class="cnt">(\d+)<\/span>/g, function (m, n) { navSum += +n; return m; });
+    var topnav = true;  /* у всех ролей: верхняя панель, меню разделов открывается кнопкой */
     var meTop = topnav ? '<a class="mb-me" href="#/profile" title="' + __('Профиль') + '">' + AVATARS.img(ME, 34) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>' : '';
     var mbar = '<header class="mbar">' + back + logoTop + meTop + langTop() +
-      '<button type="button" class="mb-menu" data-act="menu" aria-label="' + __('Меню') + '" aria-expanded="false">' + MENU_IC + '<span class="cnt" id="menubadge" style="display:none"></span></button></header>';
+      '<button type="button" class="mb-menu" data-act="menu" aria-label="' + __('Меню') + '" aria-expanded="false">' + MENU_IC + '<span class="cnt" id="menubadge"' + (navSum ? '' : ' style="display:none"') + '>' + (navSum || '') + '</span></button></header>';
     return '<div class="shell' + (topnav ? ' topnav' : '') + '">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top">' + logoSide +
       '<button type="button" class="side-x" data-act="menuClose" aria-label="' + __('Закрыть') + '">×</button></div>' +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">' + cdHtml() + __('<a class="me" href="#/profile" title="Профиль">') + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>' + langTop() + '</div></aside>' +
@@ -353,7 +356,7 @@
       ME.role === 'student' && ME.acc && accCard() ? { k: 'pay', ic: PS_IC.data, t: __('Оплата и доступ'), st: accSum(), inner: cardInner(accCard()) } : null,
       { k: 'theme', ic: THEME_IC[THEME.get()].replace('width="22" height="22"', 'width="20" height="20"'), t: __('Тема оформления'), st: themeName(THEME.get()), inner: themeInner() },
       { k: 'music', ic: PS_IC.music, t: __('Музыка'), st: musicState(), inner: cardInner(musicCard()), id: 'musiccard' },
-      { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
+      ME.role === 'admin' ? null : { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
     ].filter(Boolean);
     if (ME.role === 'admin') {
       var nch = D.changes.filter(function (c) { return c.status === 'pending'; }).length, nfb = D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length;
@@ -1903,7 +1906,7 @@
     if (!ME) return;
     API.dmThreads().then(function (th) {
       dm.threads = th; var n = dmUnread();
-      ['dmbadge', 'menubadge'].forEach(function (id) { var b = document.getElementById(id); if (b) { b.textContent = n || ''; b.style.display = n ? '' : 'none'; } });
+      [['dmbadge', n], ['menubadge', n + navSum]].forEach(function (x) { var b = document.getElementById(x[0]); if (b) { b.textContent = x[1] || ''; b.style.display = x[1] ? '' : 'none'; } });
     }).catch(function () {});
   }
   function pageMessages(tid) {
@@ -2610,9 +2613,10 @@
     nav += nvl('#/h/profile', __('Профиль'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор') }[ME.role];
     var back = location.hash.replace(/\/$/, '') !== '#/h' ? '<button type="button" class="backbtn" data-act="back" aria-label="' + __('Назад') + '">' + BACK_IC + '<span>' + __('Назад') + '</span></button>' : '';
-    var mbar = '<header class="mbar">' + back + subjBtnTop(C.histMark(32), __('История')) + langTopHist() +
+    var meTop = '<a class="mb-me" href="#/h/profile" title="' + __('Профиль') + '">' + AVATARS.img(ME, 34) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>';
+    var mbar = '<header class="mbar">' + back + subjBtnTop(C.histMark(32), __('История')) + meTop + langTopHist() +
       '<button type="button" class="mb-menu" data-act="menu" aria-label="' + __('Меню') + '" aria-expanded="false">' + MENU_IC + '</button></header>';
-    return '<div class="shell">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top">' + subjBtn(C.histMark(40), __('История')) +
+    return '<div class="shell topnav">' + mbar + '<div class="scrim" data-act="menuClose"></div><aside class="side" id="sidenav"><div class="side-top">' + subjBtn(C.histMark(40), __('История')) +
       '<button type="button" class="side-x" data-act="menuClose" aria-label="' + __('Закрыть') + '">×</button></div>' +
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="side-foot">' + '<a class="me" href="#/h/profile" title="' + __('Профиль') + '">' + AVATARS.img(ME, 40) + '<span class="who"><b>' + esc(shortNm(ME)) + '</b><span>' + role + '</span></span></a>' + langTopHist() + '</div></aside>' +
