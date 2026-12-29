@@ -78,9 +78,11 @@
     return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + __('<span class="wordmark">Химия</span></a>') +
       (opt.noLogin ? '<span></span>' : __('<a class="link" href="#/role">← Выбрать роль</a>')) + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
+  function adminProfCnt() { return D.changes.filter(function (c) { return c.status === 'pending'; }).length + D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length; }
   function nvl(h, label, cur, cnt) { return '<a class="nv' + (cur === h ? ' on' : '') + '" href="' + h + '">' + label + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
   function langTop() { return '<div class="langtop" role="group" aria-label="Language">' + [['uz', 'UZ'], ['ru', 'RU']].map(function (x) { return '<button type="button" data-lang="' + x[0] + '"' + (x[0] === I18N.lang ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
   function shell(cur, main, banner) {
+    if (/^#\/admin\/(music|changes|inbox|settings)$/.test(cur)) cur = '#/profile';  /* эти страницы открываются из профиля */
     var mh = /^#\/([bc])(\/|$)/.exec(location.hash), sk = mh ? mh[1] : secChosen() === 'C' ? 'c' : secChosen() === 'B' ? 'b' : '', tpH = sk ? '#/' + sk : '#/topics', tsH = sk ? '#/' + sk + '/tests' : '#/tests';
     var nav = '', r = ME.role, pend = D.links.filter(function (l) { return l.status === 'pending'; }).length;
     var waitSt = r === 'student' && !isApproved();
@@ -89,14 +91,15 @@
     else if (r === 'parent') nav = nvl('#/', __('Главная'), cur);
     else if (r === 'manager') nav = '<div class="nav-h">' + __('Менеджер') + '</div>' + nvl('#/admin/billing', __('Группы и оплаты'), cur) + nvl('#/admin', __('Новые ученики'), cur, D.profiles.filter(function (p) { return p.role === 'student' && !isApproved(p); }).length) + nvl('#/admin/parents', __('Родители'), cur);
     else {
-      nav = __('<div class="nav-h">Группы</div>') + nvl('#/admin', __('Ученики'), cur) + nvl('#/admin/parents', __('Родители'), cur) + nvl('#/admin/requests', __('Запросы родителей'), cur, pend);
-      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/music', __('Музыка пользователей'), cur) + nvl('#/admin/changes', __('Запросы на изменение'), cur, D.changes.filter(function (c) { return c.status === 'pending'; }).length) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/access', __('Доступ к материалам'), cur) + nvl('#/admin/inbox', __('Сообщения и идеи'), cur, D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length) + nvl('#/admin/settings', __('Настройки тестов'), cur) + nvl('#/admin/billing', __('Группы и оплаты'), cur, cashPending().length);
+      nav = __('<div class="nav-h">Группы</div>') + nvl('#/admin', __('Ученики'), cur) + nvl('#/admin/parents', __('Родители'), cur, pend);
+      /* музыка, запросы на изменение, сообщения и настройки тестов — в профиле администратора */
+      if (r === 'admin') nav += nvl('#/admin/groups', __('Группы'), cur) + nvl('#/admin/teachers', __('Учителя'), cur) + nvl('#/admin/access', __('Доступ к материалам'), cur) + nvl('#/admin/billing', __('Группы и оплаты'), cur, cashPending().length);
       nav += __('<div class="nav-h">Материалы</div>') + nvl('#/sections', __('Разделы'), cur) + nvl(tpH, __('Темы'), cur) + (sk ? nvl(tsH, __('Тесты'), cur) : '') + nvl('#/formulas', __('Формулы'), cur);
     }
     if (r !== 'parent' && r !== 'manager' && (r !== 'student' || ME.group_id) && !waitSt) nav += nvl('#/group', __('Группа'), cur);
     var lockedSt = (r === 'student' && !ME.group_id) || r === 'manager' || waitSt;
     if (!lockedSt && (r !== 'parent' || D.exams.length)) nav += nvl('#/exams', __('Экзамены'), cur) + nvl('#/journal', __('Журнал'), cur);
-    nav += (lockedSt ? '' : '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur)) + nvl('#/profile', __('Профиль'), cur) + nvl('#/info', __('Информация'), cur);
+    nav += (lockedSt ? '' : '<a class="nv' + (cur === '#/messages' ? ' on' : '') + __('" href="#/messages">Сообщения<span class="cnt" id="dmbadge" style="display:none"></span></a>') + nvl('#/calendar', __('Календарь'), cur)) + nvl('#/profile', __('Профиль'), cur, r === 'admin' ? adminProfCnt() : 0) + nvl('#/info', __('Информация'), cur);
     var role = { student: __('Ученик'), parent: __('Родитель'), teacher: __('Учитель'), admin: __('Администратор'), manager: __('Менеджер') }[r];
     var back = !isHome() ? '<button type="button" class="backbtn" data-act="back" aria-label="' + __('Назад') + '">' + BACK_IC + '<span>' + __('Назад') + '</span></button>' : '';
     /* у учителя, администратора и тех, кому открыта история, логотип открывает выбор предмета (Химия / История) */
@@ -352,6 +355,15 @@
       { k: 'music', ic: PS_IC.music, t: __('Музыка'), st: musicState(), inner: cardInner(musicCard()), id: 'musiccard' },
       { k: 'contact', ic: PS_IC.contact, t: __('Связь с администратором'), st: __('чат, почта, идеи'), inner: cardInner(contactHtml()), id: 'contact' }
     ].filter(Boolean);
+    if (ME.role === 'admin') {
+      var nch = D.changes.filter(function (c) { return c.status === 'pending'; }).length, nfb = D.feedback.filter(function (f) { return f.status === 'new' && f.user_id !== ME.id; }).length;
+      var lk = function (href, ic, t, st, cnt) { return '<a class="pcard plink" href="' + href + '"><span class="ps-ic">' + ic + '</span><span class="ps-t"><b>' + esc(t) + '</b><small>' + esc(st) + '</small></span>' + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + PS_ARR + '</a>'; };
+      h += '<div class="sec-h plinks-h"><h2>' + __('Администрирование') + '</h2></div><div class="plinks">' +
+        lk('#/admin/changes', PS_IC.data, __('Запросы на изменение'), nch ? __('ждут решения') + ': ' + nch : __('новых нет'), nch) +
+        lk('#/admin/inbox', PS_IC.contact, __('Сообщения и идеи'), nfb ? __('новых') + ': ' + nfb : __('новых нет'), nfb) +
+        lk('#/admin/settings', PS_IC.pass, __('Настройки тестов'), __('время, попытки, защита'), 0) +
+        lk('#/admin/music', PS_IC.music, __('Музыка пользователей'), __('ссылки на музыку участников'), 0) + '</div>';
+    }
     h += secs.map(pcard).join('');
     h += '<div class="notice info pd-where">ℹ️ ' + __('Ваши данные — имя, почта, телефон, Telegram, пароль и статус «Онлайн» — собраны в разделе «Мои данные». Нажмите на него, чтобы посмотреть или изменить.') + '</div>';
     h += __('<div style="margin-top:26px"><button class="btn danger" data-act="logoutConfirm">Выйти из аккаунта</button><p class="muted small" style="margin:8px 0 0">Пока вы не вышли, сайт запоминает вас на этом устройстве и при следующем заходе сразу откроет ваш аккаунт.</p></div>');
@@ -1067,6 +1079,10 @@
       var ag = C.ago(p.last_seen), ls = D.links.filter(function (l) { return l.parent_id === p.id; });
       return '<tr><td class="nm"><b>' + esc(nm(p)) + '</b><span>' + esc(p.email) + '</span>' + (p.phone ? '<span><a href="tel:' + esc(String(p.phone).replace(/[^\d+]/g, '')) + '">' + esc(phoneFmt(p.phone)) + '</a></span>' : '') + '</td><td>' + (ls.length ? ls.map(function (l) { var s = pById(l.student_id); return esc(shortNm(s)) + ' <span class="chip ' + (l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'bad' : 'warn') + '">' + { approved: __('подтверждён'), pending: __('ждёт'), rejected: __('отклонён') }[l.status] + '</span>'; }).join('<br>') : __('<span class="muted">не указан</span>')) + '</td><td class="' + (ag.stale ? 'stale' : '') + '">' + ag.text + '</td><td><div class="acts">' + (ME.role === 'admin' ? '<button class="btn sm" data-act="dmStudent" data-u="' + p.id + __('">Написать родителю</button>') : '') + '<a class="btn sm ghost" href="#/view/parent/' + p.id + __('">Открыть</a></div></td></tr>');
     }).join('') : __('<tr><td colspan="4" class="muted">Родителей пока нет.</td></tr>')) + '</tbody></table></div></div>';
+    /* запросы родителей: новые — сверху, над списком; если новых нет — ниже списка */
+    var rq = isStaff() && ME.role !== 'manager' ? parentRequestsHtml() : null;
+    if (rq && rq.pending) { var at = h.indexOf('<div class="card" style="margin-top:18px">'); h = h.slice(0, at) + rq.html + '<div class="sec-h"><h2>' + __('Все родители') + '</h2></div>' + h.slice(at) + rq.links; }
+    else if (rq) h += rq.html + rq.links;
     paint(shell('#/admin/parents', h));
   }
 
@@ -1089,15 +1105,17 @@
       (rest.length ? __('<div class="card" style="margin-top:14px"><h3>Рассмотрены</h3>') + rest.map(function (c) { return row(c, false); }).join('') + '</div>' : '');
     paint(shell('#/admin/changes', h));
   }
-  function pageAdminRequests() {
+  /* запросы родителей теперь показываются на странице «Родители» */
+  function pageAdminRequests() { pageAdminParents(); var x = document.getElementById('preq'); if (x) x.scrollIntoView({ block: 'start' }); }
+  function parentRequestsHtml() {
     var rq = D.links.filter(function (l) { return l.status === 'pending'; });
-    var h = __('<span class="label">Панель</span><h1>Запросы родителей</h1><div class="card" style="margin-top:18px">') + (rq.length ? rq.map(function (l) {
+    var h = '<div class="sec-h" id="preq"><h2>' + __('Запросы родителей') + (rq.length ? ' <span class="chip warn">' + rq.length + '</span>' : '') + '</h2></div><div class="card">' + (rq.length ? rq.map(function (l) {
       var p = pById(l.parent_id), s = pById(l.student_id);
       return __('<div class="listrow"><div>Родитель <b>') + esc(nm(p)) + '</b> <span class="muted small">(' + esc(p ? p.email : '') + __(')</span> просит доступ к ученику <b>') + esc(nm(s)) + '</b></div><div class="acts"><button class="btn sm" data-act="decide" data-id="' + l.id + __('" data-v="approved">Подтвердить</button><button class="btn sm ghost" data-act="decide" data-id="') + l.id + __('" data-v="rejected">Отклонить</button></div></div>');
     }).join('') : __('<p class="muted" style="margin:0">Новых запросов нет.</p>')) + '</div>';
-    var ap = D.links.filter(function (l) { return l.status === 'approved'; });
-    if (ap.length) h += __('<div class="card"><h3>Подтверждённые связи</h3>') + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + __('" data-v="rejected">Отозвать доступ</button></div>'); }).join('') + '</div>';
-    paint(shell('#/admin/requests', h));
+    var ap = D.links.filter(function (l) { return l.status === 'approved'; }), h2 = '';
+    if (ap.length) h2 += __('<div class="card"><h3>Подтверждённые связи</h3>') + ap.map(function (l) { return '<div class="listrow"><span>' + esc(nm(pById(l.parent_id))) + ' → ' + esc(nm(pById(l.student_id))) + '</span><button class="btn sm ghost" data-act="decide" data-id="' + l.id + __('" data-v="rejected">Отозвать доступ</button></div>'); }).join('') + '</div>';
+    return { html: h, links: h2, pending: rq.length };
   }
   /* ---------- календарь, цели и таймер ---------- */
   function mkMonths() { return [__('Январь'), __('Февраль'), __('Март'), __('Апрель'), __('Май'), __('Июнь'), __('Июль'), __('Август'), __('Сентябрь'), __('Октябрь'), __('Ноябрь'), __('Декабрь')]; }

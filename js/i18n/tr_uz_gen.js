@@ -5061,7 +5061,14 @@
 "Покажите этот код родителям при регистрации. Доступ откроется после подтверждения администратором или учителем.": "Roʻyxatdan oʻtishda bu kodni ota-onangizga koʻrsating. Kirish administrator yoki oʻqituvchi tasdiqlagandan keyin ochiladi.",
 "Имя и почта": "Ism va pochta",
 "телефон, Telegram, пароль": "telefon, Telegram, parol",
-"Ваши данные — имя, почта, телефон, Telegram, пароль и статус «Онлайн» — собраны в разделе «Мои данные». Нажмите на него, чтобы посмотреть или изменить.": "Maʼlumotlaringiz — ism, pochta, telefon, Telegram, parol va «Onlayn» holati — «Mening maʼlumotlarim» boʻlimida jamlangan. Koʻrish yoki oʻzgartirish uchun uni bosing."
+"Ваши данные — имя, почта, телефон, Telegram, пароль и статус «Онлайн» — собраны в разделе «Мои данные». Нажмите на него, чтобы посмотреть или изменить.": "Maʼlumotlaringiz — ism, pochta, telefon, Telegram, parol va «Onlayn» holati — «Mening maʼlumotlarim» boʻlimida jamlangan. Koʻrish yoki oʻzgartirish uchun uni bosing.",
+"Все родители": "Barcha ota-onalar",
+"Администрирование": "Boshqaruv",
+"ждут решения": "qaror kutmoqda",
+"новых нет": "yangilari yoʻq",
+"новых": "yangi",
+"время, попытки, защита": "vaqt, urinishlar, himoya",
+"ссылки на музыку участников": "ishtirokchilarning musiqa havolalari"
 };
   var k = Object.keys(T);
   I18N.add("uz", k, k.map(function (x) { return T[x]; }));

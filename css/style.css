@@ -1828,3 +1828,16 @@ html.lang-loading body { cursor: progress; }
 }
 .main>h1+p+.notice{padding-top:9px;padding-bottom:9px}
 @media (min-width:901px){ .main{padding-top:16px} .shell.topnav .main{padding-top:12px} }
+/* профиль администратора: ссылки на служебные страницы */
+.plinks-h{margin-top:22px}
+.plinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pcard.plink{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:64px;margin:0;text-decoration:none;color:var(--ink)}
+.pcard.plink:hover{background:var(--surface2)}
+.pcard.plink .ps-t{flex:1;min-width:0}
+.pcard.plink .ps-t b{display:block}
+.pcard.plink .ps-t small{display:block;color:var(--muted)}
+.pcard.plink .cnt{background:var(--coral);color:#fff;border-radius:999px;font-size:12px;font-weight:800;min-width:22px;height:22px;display:grid;place-items:center;padding:0 6px}
+.plinks+.pcard{margin-top:22px}
+@media (max-width:760px){ .plinks{grid-template-columns:1fr} }
+#preq{margin-top:14px}
+@media (min-width:901px){ .main>.sec-h h2,.main>.general>.sec-h h2{font-size:clamp(20px,1.7vw,24px)} }
