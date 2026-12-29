@@ -1,14 +1,9 @@
-/* Переводы на узбекский: раздел D, экран обновления сайта, закрытие разделов в «Доступ к материалам». Ключ — русская строка, значение — перевод. */
+/* Переводы на узбекский: раздел D, закрытие разделов в «Доступ к материалам». Ключ — русская строка, значение — перевод. */
 (function () {
   var T = {
 "Неверное кодовое слово": "Kod soʻz notoʻgʻri",
 "Сначала запустите в Supabase файл supabase/lock_purge.sql.": "Avval Supabase’da supabase/lock_purge.sql faylini ishga tushiring.",
 "Сначала запустите в Supabase обновлённый файл supabase/billing.sql.": "Avval Supabase’da yangilangan supabase/billing.sql faylini ishga tushiring.",
-"Сайт обновляется": "Sayt yangilanmoqda",
-"Мы добавляем новые материалы и улучшаем сайт.": "Yangi materiallar qoʻshyapmiz va saytni yaxshilayapmiz.",
-"Доступ откроется": "Sayt ochiladi",
-"Ваши результаты и прогресс сохранены.": "Natijalaringiz va yutuqlaringiz saqlanib qolgan.",
-"Вход для сотрудников": "Xodimlar uchun kirish",
 "Закрыто администратором": "Administrator yopgan",
 "Открыть сейчас": "Hozir ochish",
 "все ученики": "barcha oʻquvchilar",
