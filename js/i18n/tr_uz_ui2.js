@@ -7,7 +7,6 @@
 "Сайт обновляется": "Sayt yangilanmoqda",
 "Мы добавляем новые материалы и улучшаем сайт.": "Yangi materiallar qoʻshyapmiz va saytni yaxshilayapmiz.",
 "Доступ откроется": "Sayt ochiladi",
-"осталось дней:": "qolgan kunlar:",
 "Ваши результаты и прогресс сохранены.": "Natijalaringiz va yutuqlaringiz saqlanib qolgan.",
 "Вход для сотрудников": "Xodimlar uchun kirish",
 "Закрыто администратором": "Administrator yopgan",
