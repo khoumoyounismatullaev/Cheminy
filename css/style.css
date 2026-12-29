@@ -1771,14 +1771,29 @@ html.lang-loading body { cursor: progress; }
 @media (min-width:901px) and (max-width:1100px){ .shell.topnav .mb-me .who{display:none} .shell.topnav .mb-me{padding:4px} }
 
 /* ожидание группы: шаги и код родителя рядом, общие материалы в две колонки */
-.pend-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch;margin:0 0 22px}
-.pend-top>.card{margin:0}
-.pend-code{display:flex;flex-direction:column;justify-content:center}
-.pend-code .code{margin-top:14px}
+.pend-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch;margin:0 0 22px}
+.pend-top>.card{margin:0;display:flex;flex-direction:column}
+.pend-top>.card>h3{margin:0 0 4px}
+.pend-dl{margin:12px 0 16px;display:grid;gap:12px}
+.pend-dl>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.pend-dl>div:last-child{border-bottom:0;padding-bottom:0}
+.pend-dl dt{color:var(--muted);font-size:13.5px}
+.pend-dl dd{margin:0;font-weight:700;font-size:14.5px;overflow-wrap:anywhere}
+.pend-mail{font-weight:600}
+.pend-ok{color:var(--brand);font-weight:800}
+.pend-prof{margin-top:auto;align-self:flex-start}
+.pend-code{align-items:center;justify-content:center;text-align:center;background:linear-gradient(160deg,color-mix(in srgb,var(--mint) 55%,var(--surface)),var(--surface) 70%)}
+.pend-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--surface);color:var(--brand);box-shadow:var(--shadow);margin-bottom:12px}
+.pend-code p{margin:6px auto 0;max-width:280px}
+.pend-code .code{width:100%;box-sizing:border-box;margin:16px 0 14px;font-size:clamp(28px,2.6vw,38px);padding:16px 12px;background:var(--surface);border:2px dashed color-mix(in srgb,var(--brand) 35%,var(--line))}
 @media (min-width:1100px){
   .general.gen2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-items:start}
   .general.gen2>.sec-h,.general.gen2>p{grid-column:1/-1}
   .general.gen2>.gsec{margin:12px 0}
 }
+@media (max-width:1180px){ .pend-top{grid-template-columns:repeat(2,minmax(0,1fr))} .pend-top>.stepper{grid-column:1/-1} }
 @media (max-width:760px){ .pend-top{grid-template-columns:1fr;gap:12px} }
+/* приветствие: текст в одну строку на широком экране */
+@media (min-width:901px){ .shell.topnav .hero p{max-width:900px} }
 .pend-top:has(>.card:only-child){grid-template-columns:1fr}
+.hero>p:last-child{margin-bottom:0}

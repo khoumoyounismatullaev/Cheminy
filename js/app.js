@@ -464,9 +464,19 @@
     h += pendTop() + generalHtml('s', GENERAL.title, GENERAL.intro).replace('<div class="general">', '<div class="general gen2">');
     return h;
   }
+  /* три карточки в ряд: шаги, данные аккаунта, код для родителя */
   function pendTop() {
-    return '<div class="pend-top">' + stepper(ME) + (ME.parent_code ?
-      __('<div class="card pend-code"><h3>Код для родителя</h3><p class="muted small" style="margin:6px 0 0">Покажите его родителю, чтобы он мог следить за вашими успехами.</p><div class="code">') + esc(ME.parent_code) + '</div></div>' : '') + '</div>';
+    var ps = phoneState(ME), tg = ME.acc && ME.acc.tg;
+    var row = function (k, v) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; };
+    var acc = '<div class="card pend-acc"><h3>' + __('Ваш аккаунт') + '</h3><dl class="pend-dl">' +
+      row(__('Имя'), esc(nm(ME))) +
+      (ME.email ? row(__('Почта'), '<span class="pend-mail">' + esc(ME.email) + '</span>') : '') +
+      row(__('Телефон'), ME.phone ? esc(phoneFmt(ME.phone)) + (ps === 'ok' ? ' <span class="pend-ok">✓</span>' : ' <span class="muted">· ' + __('не подтверждён') + '</span>') : '<span class="muted">' + __('не указан') + '</span>') +
+      row('Telegram', tg ? '<span class="pend-ok">✓ ' + __('подключён') + '</span>' : tg === false ? '<button class="btn sm" data-act="tgLink">' + __('Подключить') + '</button>' : '<span class="muted">—</span>') +
+      '</dl><a class="btn ghost sm pend-prof" href="#/profile">' + __('Открыть профиль') + ' →</a></div>';
+    var code = ME.parent_code ? '<div class="card pend-code"><span class="pend-ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M15.6 14.4c.6-.2 1.2-.3 1.9-.3 2.5 0 4.5 2 4.5 4.6"/></svg></span><h3>' + __('Код для родителя') + '</h3><p class="muted small">' + __('Покажите его родителю, чтобы он мог следить за вашими успехами.') + '</p><div class="code">' + esc(ME.parent_code) + '</div>' +
+      '<button class="btn ghost sm" data-act="copyCode" data-code="' + esc(ME.parent_code) + '">' + __('Скопировать') + '</button></div>' : '';
+    return '<div class="pend-top">' + stepper(ME) + acc + code + '</div>';
   }
 
 
@@ -3364,6 +3374,7 @@
       if (!g && !confirm(__('Убрать ученика из группы? Он снова увидит только общий раздел.'))) return;
       API.setGroup(s.id, g).then(refresh).then(function () { toast(g ? __('Ученик добавлен в группу') + ': ' + grpName(g) : __('Ученик убран из группы.')); }).catch(fail);
     },
+    copyCode: function (el) { var c = el.dataset.code || ''; var done = function () { toast(__('Код скопирован')); }; try { navigator.clipboard.writeText(c).then(done, function () { toast(c); }); } catch (e) { toast(c); } },
     tgSkip: function () { try { localStorage.setItem('cheminy_tgskip_' + ME.id, String(Date.now() + 3 * 864e5)); } catch (e) {} route(); },
     addToGroup: function (el) { var sel = el.closest('.listrow').querySelector('select'); API.setGroup(el.dataset.id, sel.value).then(refresh).then(function () { toast(__('Ученик добавлен в группу')); }).catch(fail); },
     approveSt: function (el) { API.approveStudent(el.dataset.id, true).then(function () { toast(__('Ученик одобрен.')); return refresh(); }).catch(fail); },

@@ -5047,7 +5047,16 @@
 "фиолетовый": "binafsha",
 "синий": "koʻk",
 "сине-зелёный": "koʻk-yashil",
-"голубой": "havorang"
+"голубой": "havorang",
+"Ваш аккаунт": "Sizning akkauntingiz",
+"Имя": "Ism",
+"Почта": "Pochta",
+"Телефон": "Telefon",
+"не указан": "koʻrsatilmagan",
+"подключён": "ulangan",
+"Открыть профиль": "Profilni ochish",
+"Скопировать": "Nusxa olish",
+"Код скопирован": "Kod nusxalandi"
 };
   var k = Object.keys(T);
   I18N.add("uz", k, k.map(function (x) { return T[x]; }));
