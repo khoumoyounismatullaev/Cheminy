@@ -1061,7 +1061,7 @@
     if (unassigned.length) {
       var rowU = function (s) {
         var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
-        return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + '</div><div style="margin-top:6px">' + chip + '</div></div><div class="acts">' +
+        return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + '</div></div><div class="nst-chips">' + chip + '</div><div class="acts">' +
           (ps === 'manual' && canPh ? '<button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button><button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="0">' + __('Отклонить') + '</button>' : '') +
           (canGrp ? '<select aria-label="' + __('Группа') + '">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '">' + __('Добавить в группу') + '</button>' : '') + '</div></div>';
       };
@@ -2298,7 +2298,7 @@
     var opts = D.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
     return '<div class="card hl" style="margin:18px 0"><h3>' + __('Ждут одобрения') + ' (' + w.length + ')</h3>' + w.map(function (s) {
       var ps = phoneState(s), chip = ps === 'ok' ? '<span class="chip ok">' + __('телефон подтверждён') + ' ' + esc(phoneFmt(s.phone)) + '</span>' : ps === 'manual' ? '<span class="chip warn">' + __('просит ручное подтверждение') + ' ' + esc(phoneFmt(s.phone_pending)) + '</span>' : '<span class="chip">' + __('телефон не подтверждён') + '</span>';
-      return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + ' · ' + __('регистрация') + ' ' + dmy(s.created_at) + '</div><div style="margin-top:6px">' + chip + tgChip(s.id) + '</div></div><div class="acts">' +
+      return '<div class="listrow"><div class="nm"><b>' + esc(nm(s)) + '</b><div class="muted small">' + esc(s.email) + ' · ' + __('регистрация') + ' ' + dmy(s.created_at) + '</div></div><div class="nst-chips">' + chip + tgChip(s.id) + '</div><div class="acts">' +
         (ps === 'manual' ? '<button class="btn sm ghost" data-act="phoneApprove" data-id="' + s.id + '" data-v="1">' + __('Подтвердить телефон') + '</button>' : '') +
         (D.groups.length ? '<select aria-label="' + __('Группа') + '">' + opts + '</select><button class="btn sm" data-act="addToGroup" data-id="' + s.id + '">' + __('Одобрить и в группу') + '</button>' : '') +
         '<button class="btn sm ghost" data-act="approveSt" data-id="' + s.id + '">' + (D.groups.length ? __('Одобрить без группы') : __('Одобрить')) + '</button></div></div>';

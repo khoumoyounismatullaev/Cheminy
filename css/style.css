@@ -1841,3 +1841,9 @@ html.lang-loading body { cursor: progress; }
 @media (max-width:760px){ .plinks{grid-template-columns:1fr} }
 #preq{margin-top:14px}
 @media (min-width:901px){ .main>.sec-h h2,.main>.general>.sec-h h2{font-size:clamp(20px,1.7vw,24px)} }
+/* новые ученики: «телефон не подтверждён» и «нет Telegram» — справа от имени и почты, в той же строке */
+.listrow>.nm:has(+.nst-chips){flex:1 1 220px;min-width:0}
+.nst-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.nst-chips .chip{margin:0;white-space:nowrap}
+.nst-chips:empty{display:none}
+@media (max-width:760px){ .nst-chips{justify-content:flex-start;width:100%} }
