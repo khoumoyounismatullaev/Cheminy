@@ -1869,3 +1869,8 @@ html.lang-loading body { cursor: progress; }
 .secpills label:has(input:checked){background:var(--brand);border-color:var(--brand);color:#fff}
 .secpills label:has(input:checked) b{color:#fff}
 .secpills label:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+/* группы в «У кого есть доступ» и «Открыт по оплате»: две колонки на широком экране */
+.foldgrid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+.foldgrid>.fold{margin:0}
+@media (min-width:1100px){ .foldgrid:has(>.fold+.fold){grid-template-columns:repeat(2,minmax(0,1fr))} }
+.foldgrid{margin-top:10px}
