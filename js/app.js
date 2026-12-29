@@ -208,6 +208,26 @@
   }
   function splashGo() { clearTimeout(pageSplash.t); splashOn = false; route(); }
 
+  /* режим обновления: до этой даты ученики и родители видят экран «Сайт обновляется»; в этот день сайт открывается сам.
+     Сотрудники (администратор, учитель, менеджер) входят и работают как обычно. Чтобы выключить раньше — поставьте прошедшую дату. */
+  var MAINT = { until: '2027-01-05' };
+  function maintOn() { return !!MAINT.until && dayStr() < MAINT.until; }
+  function maintDate() {
+    var p = MAINT.until.split('-'), d = +p[2], m = +p[1] - 1;
+    var ru = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    var uz = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+    return I18N.lang === 'uz' ? d + '-' + uz[m] : d + ' ' + ru[m];
+  }
+  function pageMaint() {
+    var left = Math.max(1, Math.round((new Date(MAINT.until + 'T00:00:00') - new Date(dayStr() + 'T00:00:00')) / 864e5));
+    var gear = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6h16M28 6v14L14 46a6 6 0 0 0 5.3 9h25.4A6 6 0 0 0 50 46L36 20V6"/><path d="M19 38h26" opacity=".5"/><circle cx="27" cy="45" r="2.2" fill="currentColor"/><circle cx="35" cy="41" r="1.6" fill="currentColor"/><circle cx="31" cy="49" r="1.3" fill="currentColor"/></svg>';
+    var h = '<div class="card maint"><div class="maint-ic">' + gear + '</div><span class="label">Cheminy</span><h1>' + __('Сайт обновляется') + '</h1>' +
+      '<p class="maint-txt">' + __('Мы добавляем новые материалы и улучшаем сайт.') + '</p>' +
+      '<div class="maint-date"><span>' + __('Доступ откроется') + '</span><b>' + maintDate() + '</b><small>' + __('осталось дней:') + ' ' + left + '</small></div>' +
+      '<p class="muted small" style="margin:14px 0 0">' + __('Ваши результаты и прогресс сохранены.') + '</p>' +
+      (ME ? '<button class="btn ghost" style="margin-top:16px" data-act="logout">' + __('Выйти') + '</button>' : '<a class="link small maint-staff" href="#/auth/student">' + __('Вход для сотрудников') + '</a>') + '</div>';
+    paint(authShell(h, { noLogin: true }));
+  }
   function pageRole() {
     paint(authShell(__('<span class="label">Добро пожаловать</span><h1>Кто вы на сайте?</h1><p class="muted sub">Выберите, кем вы являетесь, чтобы продолжить.</p>') +
       '<div class="rolecards"><a class="rolecard" href="#/auth/student"><span class="ic">' + C.icons.cap + __('</span><h3>Я ученик</h3><p>Хочу учиться, проходить тесты и отслеживать свой прогресс.</p><span class="go">') + C.icons.arrow + '</span></a>' +
@@ -2079,7 +2099,9 @@
     ls.sort(function (a, b) { return String(b.until).localeCompare(String(a.until)); });
     return { until: String(ls[0].until).slice(0, 10), note: ls[0].note || '', ids: ls.map(function (l) { return l.id; }).join(','), grp: ls.some(function (l) { return !l.user_id; }) };
   }
-  function secLockChip(sec, name, st) { return '<span class="chip seclock" title="' + esc(__('Закрыто администратором до') + ' ' + dmy(st.until + 'T12:00:00') + (st.note ? ': ' + st.note : '')) + '">🔒 ' + esc(sec) + ' · ' + esc(name) + ' · ' + __('до') + ' ' + dmy(st.until + 'T12:00:00') + ' <button type="button" class="chipx" data-act="lockLiftSome" data-ids="' + st.ids + '" data-grp="' + (st.grp ? 1 : '') + '" title="' + esc(__('Открыть сейчас')) + '" aria-label="' + esc(__('Открыть сейчас')) + '">🔓</button></span>'; }
+  /* «до 15.01.2027» по-русски и «15.01.2027 gacha» по-узбекски */
+  function tillTxt(d, closed) { var x = dmy(String(d).slice(0, 10) + 'T12:00:00'); return I18N.lang === 'uz' ? x + ' gacha' + (closed ? ' yopiq' : '') : (closed ? 'закрыто до ' : 'до ') + x; }
+  function secLockChip(sec, name, st) { return '<span class="chip seclock" title="' + esc(__('Закрыто администратором') + ': ' + tillTxt(st.until) + (st.note ? ' · ' + st.note : '')) + '">🔒 ' + esc(sec) + ' · ' + esc(name) + ' · ' + tillTxt(st.until) + ' <button type="button" class="chipx" data-act="lockLiftSome" data-ids="' + st.ids + '" data-grp="' + (st.grp ? 1 : '') + '" title="' + esc(__('Открыть сейчас')) + '" aria-label="' + esc(__('Открыть сейчас')) + '">🔓</button></span>'; }
   /* закрыть разделы группам или отдельным ученикам. С датой — до этого дня, без даты — пока не откроете. Результаты не удаляются */
   function lockCard() {
     if (!D.bill) return '';
@@ -2092,7 +2114,7 @@
         : '<b>' + (l.group_id ? __('Группа') + ' ' + esc(grpName(l.group_id)) : __('Все группы')) + '</b><span class="muted small">· ' + __('все ученики') + ' (' + cntIn(l.group_id) + ')</span>';
       return '<div class="listrow"><div class="nm"><div class="lk-who">' + who + '</div>' +
         '<div class="chips" style="margin-top:6px">' + (l.secs || []).map(function (k) { return '<span class="chip seclock">🔒 ' + esc(k) + ' · ' + esc(secShort(k)) + '</span>'; }).join('') + '</div>' +
-        '<div class="small ' + (l.until ? 'lock-until' : 'muted') + '" style="margin-top:4px">' + (l.until ? __('закрыто до') + ' ' + dmy(String(l.until).slice(0, 10) + 'T12:00:00') : __('закрыто, пока вы не откроете')) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-act="lockLift" data-id="' + l.id + '">' + __('Открыть доступ') + '</button></div>'; });
+        '<div class="small ' + (l.until ? 'lock-until' : 'muted') + '" style="margin-top:4px">' + (l.until ? tillTxt(l.until, 1) : __('закрыто, пока вы не откроете')) + (l.note ? ' · ' + esc(l.note) : '') + '</div></div><button class="btn sm" data-act="lockLift" data-id="' + l.id + '">' + __('Открыть доступ') + '</button></div>'; });
     var stu = studentsOnly().filter(function (p) { return p.email; });
     return '<div class="card"><h3>🔒 ' + __('Закрыть разделы') + '</h3>' +
       (act.length ? '<details class="fold lk-open"' + (lkOpen.on ? ' open' : '') + '><summary>🔓 ' + __('Открыть закрытые') + ' (' + act.length + ')</summary>' + act.join('') +
@@ -2148,7 +2170,8 @@
     var names = x.secs.map(function (k) { return '<b>' + esc(k) + ' · ' + esc(secShort(k)) + '</b>'; }).join(', ');
     var h = '<div class="pmodal" id="purgeM" role="dialog" aria-modal="true" aria-labelledby="purgeT"><div class="pm-card">' +
       '<div class="pm-ic">⚠️</div><h3 id="purgeT">' + __('Срок не выбран') + '</h3>' +
-      '<p>' + __('Разделы') + ' ' + names + ' ' + __('закроются для') + ' <b>' + esc(x.who) + '</b>' + (x.cnt ? ' (' + __('учеников:') + ' ' + x.cnt + ')' : '') + ' ' + __('полностью, без срока.') + '</p>' +
+      '<p class="pm-what"><span>' + __('Кому:') + '</span> <b>' + esc(x.who) + '</b>' + (x.cnt ? ' · ' + __('учеников:') + ' ' + x.cnt : '') + '<br><span>' + __('Разделы:') + '</span> ' + names + '</p>' +
+      '<p><b>' + __('Закрывается полностью, без срока.') + '</b></p>' +
       '<ul class="pm-list"><li>' + __('Доступ к этим разделам будет убран, оплаченные подписки на них отменятся.') + '</li><li>' + __('Прочитанные темы и результаты тестов по этим разделам удалятся навсегда — вернуть их нельзя.') + '</li><li>' + __('Если нужно закрыть только на время, нажмите «Отмена» и выберите дату — тогда всё сохранится.') + '</li></ul>' +
       '<label class="pm-ok"><input type="checkbox" id="purgeOk"> ' + __('Я прочитал(а) и уверен(а), что хочу закрыть') + '</label>' +
       '<label class="field pm-word"><span>' + __('Кодовое слово') + '</span><input type="password" id="purgeW" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled></label>' +
@@ -3222,6 +3245,7 @@
     document.body.classList.toggle('pg-compact', /^(group|journal|messages)$/.test(a));
     if (recovery) return pageNewPass();
     if (!ME) {
+      if (maintOn() && !(a === 'auth' && parts[2] !== 'register') && a !== 'forgot' && !(a === 'roles-check' && API.mode === 'demo')) return pageMaint();
       if (a === 'auth') return pageAuth(parts[1] === 'parent' ? 'parent' : 'student', parts[2] === 'register' ? 'register' : 'login');
       if (a === 'login') return go('#/auth/student');
       if (a === 'register') return go('#/auth/' + (parts[1] === 'parent' ? 'parent' : 'student') + '/register');
@@ -3231,6 +3255,7 @@
       return pageRole();
     }
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
+    if (maintOn() && (ME.role === 'student' || ME.role === 'parent')) return pageMaint();
     if (ME.device_blocked) return pageDeviceBlocked();
     var r = ME.role;
     if (r === 'student' && !isApproved() && !/^(profile|info|contact)$/.test(a)) { softRefresh(); return pageAwaitApproval(); }
@@ -3553,7 +3578,7 @@
       if (d && d < dayStr()) return toast(__('Дата уже прошла — выберите сегодняшнюю или позже.'));
       var who = one ? us.map(function (id) { var p = pById(id); return p ? nm(p) : '?'; }).join(', ') : all ? __('Все группы') : gs.map(grpName).join(', ');
       if (!d) return purgeOpen({ gs: gs, us: us, secs: secs, note: n, who: who, cnt: one ? us.length : studentsOnly().filter(function (p) { return all || gs.indexOf(p.group_id) >= 0; }).length });
-      if (!confirm(__('Закрыть разделы') + ' ' + secs.join(', ') + ' — ' + who + (d ? ' — ' + __('до') + ' ' + dmy(d + 'T12:00:00') : ' — ' + __('пока вы не откроете')) + '?\n' + __('Результаты учеников не удалятся.'))) return;
+      if (!confirm(__('Закрыть разделы') + ' ' + secs.join(', ') + ' — ' + who + (d ? ' — ' + tillTxt(d) : ' — ' + __('пока вы не откроете')) + '?\n' + __('Результаты учеников не удалятся.'))) return;
       API.lockSet(gs, secs, d, n, us).then(function () { toast(__('Разделы закрыты.')); return refresh(); }).catch(function (e) {
         if (us.length && /lock_set|function .* does not exist|Could not find the function/i.test(String((e && e.message) || e))) return toast(__('Сначала запустите в Supabase обновлённый файл supabase/billing.sql.'));
         fail(e); });
