@@ -78,10 +78,10 @@
     return '<div class="mol-bg">' + C.molBg() + '</div><div class="auth-wrap"><header class="auth-head"><a class="logo" href="#/">' + C.logoMark(40) + __('<span class="wordmark">Химия</span></a>') +
       (opt.noLogin ? '<span></span>' : __('<a class="link" href="#/role">← Выбрать роль</a>')) + '</header><main class="auth-main">' + inner + '</main></div>' + ribbon();
   }
-  /* длинный список строк: видны первые 3 (третья — наполовину), остальные по кнопке со стрелкой; состояние запоминается */
+  /* «Раскрытие» — длинный список строк: видны первые 3, 4-я наполовину, остальные по кнопке со стрелкой; состояние запоминается */
   var clipOpen = {};
   function clipList(key, rows) {
-    if (rows.length <= 3) return rows.join('');
+    if (rows.length <= 4) return rows.join('');
     var open = !!clipOpen[key];
     return '<div class="cliplist' + (open ? '' : ' clip') + '" data-k="' + key + '">' + rows.join('') + '</div>' +
       '<button type="button" class="morebtn cliptog" data-act="clipTog" data-k="' + key + '" data-n="' + rows.length + '" aria-expanded="' + open + '">' + clipLbl(open, rows.length) + '</button>';
@@ -2046,7 +2046,8 @@
     D.groups.forEach(function (g) {
       var ms = studentsOnly().filter(function (s) { return s.group_id === g.id; });
       h += __('<div class="card"><div class="sec-h" style="margin:0 0 8px"><h3>Группа ') + esc(g.name) + '</h3><span class="muted small">' + ms.length + ' ' + C.plural(ms.length, [__('ученик'), __('ученика'), __('учеников')]) + '</span></div>' +
-        (ms.length ? ms.map(function (s) { return '<div class="listrow"><span>' + esc(nm(s)) + '</span><span class="acts"><a class="btn sm ghost" href="#/view/student/' + s.id + __('">Открыть</a><button class="btn sm ghost" data-act="removeFromGroup" data-id="') + s.id + __('">Убрать из группы</button></span></div>'); }).join('') : __('<p class="muted small" style="margin:0">В группе пока никого нет. Добавьте учеников в разделе «Ученики».</p>')) + '</div>';
+        (ms.length ? clipList('grp' + g.id, ms.map(function (s) { return '<div class="listrow"><span>' + esc(nm(s)) + '</span><span class="acts"><a class="btn sm ghost" href="#/view/student/' + s.id + __('">Открыть</a><button class="btn sm ghost" data-act="removeFromGroup" data-id="') + s.id + __('">Убрать из группы</button></span></div>'); }))
+          : __('<p class="muted small" style="margin:0">В группе пока никого нет. Добавьте учеников в разделе «Ученики».</p>') + '<div class="row" style="margin-top:12px"><button class="btn sm danger" style="flex:0 0 auto" data-act="groupDel" data-id="' + g.id + '">🗑 ' + __('Удалить группу') + '</button></div>') + '</div>';
     });
     paint(shell('#/admin/groups', h));
   }
@@ -3577,6 +3578,15 @@
       var ls = (D.bill.locks || []).filter(function (l) { return ids.indexOf(l.id) >= 0; }), whom = ls.map(function (l) { var u = l.user_id ? pById(l.user_id) : null; return u ? nm(u) : l.group_id ? __('вся группа') + ' ' + grpName(l.group_id) : __('все группы'); }).join(', ');
       if (!confirm(__('Открыть раздел сейчас, не дожидаясь даты?') + '\n' + __('Откроется для:') + ' ' + whom)) return;
       ids.reduce(function (pr, id) { return pr.then(function () { return API.lockLift(id); }); }, Promise.resolve()).then(function () { toast(__('Разделы открыты.')); return refresh(); }).catch(fail);
+    },
+    groupDel: function (el) {
+      var g = D.groups.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!g) return;
+      if (studentsOnly().some(function (p) { return p.group_id === g.id; })) return toast(__('В группе есть ученики — сначала уберите их из группы.'));
+      if (!confirm(__('Удалить пустую группу') + ' ' + g.name + '?')) return;
+      el.disabled = true;
+      API.deleteGroup(g.id).then(function () { toast(__('Группа удалена.')); return refresh(); }).catch(function (e) { el.disabled = false;
+        if (/group_delete/.test(String((e && e.message) || e)) && /function|schema cache/i.test(String((e && e.message) || e))) return toast(__('Сначала запустите в Supabase файл supabase/groups_delete.sql.'));
+        fail(e); });
     },
     purgeX: function () { var m = document.getElementById('purgeM'); if (m) m.remove(); document.body.classList.remove('modal-open'); },
     purgeGo: function (el) {

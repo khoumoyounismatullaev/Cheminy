@@ -1,6 +1,12 @@
 /* Переводы на узбекский: раздел D, закрытие разделов в «Доступ к материалам». Ключ — русская строка, значение — перевод. */
 (function () {
   var T = {
+"Удалить группу": "Guruhni oʻchirish",
+"Удалить пустую группу": "Boʻsh guruhni oʻchirasizmi:",
+"В группе есть ученики — сначала уберите их из группы.": "Guruhda oʻquvchilar bor — avval ularni guruhdan chiqaring.",
+"Группа удалена.": "Guruh oʻchirildi.",
+"Удалять группы может только администратор.": "Guruhlarni faqat administrator oʻchira oladi.",
+"Сначала запустите в Supabase файл supabase/groups_delete.sql.": "Avval Supabase’da supabase/groups_delete.sql faylini ishga tushiring.",
 "Неверное кодовое слово": "Kod soʻz notoʻgʻri",
 "Сначала запустите в Supabase файл supabase/lock_purge.sql.": "Avval Supabase’da supabase/lock_purge.sql faylini ishga tushiring.",
 "Сначала запустите в Supabase обновлённый файл supabase/billing.sql.": "Avval Supabase’da yangilangan supabase/billing.sql faylini ishga tushiring.",

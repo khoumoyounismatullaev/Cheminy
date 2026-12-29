@@ -936,6 +936,13 @@
       if (db.groups.some(function (g) { return g.name.toLowerCase() === name.toLowerCase(); })) return fail(__('Группа с таким названием уже есть.'));
       db.groups.push({ id: uid(), name: name, created_at: new Date().toISOString() }); save(); return ok();
     };
+    A.deleteGroup = function (id) {
+      var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Удалять группы может только администратор.'));
+      if (db.profiles.some(function (p) { return p.role === 'student' && p.group_id === id; })) return fail(__('В группе есть ученики — сначала уберите их из группы.'));
+      db.groups = db.groups.filter(function (g) { return g.id !== id; }); db.teacher_groups = (db.teacher_groups || []).filter(function (x) { return x.group_id !== id; });
+      db.locks = (db.locks || []).filter(function (l) { return l.group_id !== id; }); db.trials = (db.trials || []).filter(function (t) { return t.group_id !== id; });
+      save(); return ok();
+    };
     A.setAvatar = function (id) { var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.')); m.avatar = String(id || '').slice(0, 30); save(); return ok(); };
     A.setMusic = function (url) { var db = load(), m = me(db); if (!m) return fail(__('Войдите в аккаунт.')); m.music_url = String(url || '').trim().slice(0, 300) || null; save(); return ok(); };
     A.clearMusic = function (uid) { var db = load(), m = me(db), s = db.profiles.filter(function (p) { return p.id === uid; })[0]; if (!m || m.role !== 'admin') return fail(__('Нет доступа.')); if (s) s.music_url = null; save(); return ok(); };
@@ -1309,6 +1316,7 @@
         });
       });
     };
+    A.deleteGroup = function (id) { return sb.rpc('group_delete', { p_id: id }).then(function (r) { return chk(r); }); };
     A.createGroup = function (name) {
       name = String(name).trim(); if (!name) return Promise.reject(new Error(__('Введите название группы.')));
       return sb.from('groups').insert({ name: name }).then(function (r) {
