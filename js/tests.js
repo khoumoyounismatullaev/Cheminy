@@ -100,7 +100,12 @@ window.TESTS = (function () {
   /* к русским вариантам ответа добавляем их переводы на uz и en: ученик пишет ответ на языке сайта */
   function acc(list) {
     var D = window.I18N && I18N.dict, out = (list || []).slice();
-    if (D) (list || []).forEach(function (a) { if (/[А-Яа-яЁё]/.test(a)) ['uz', 'en'].forEach(function (l) { var t = D[l] && D[l][a]; if (t != null && out.indexOf(t) < 0) out.push(t); }); });
+    /* I18N.ans[язык][русский ответ] — список принимаемых вариантов на этом языке (синонимы, написание с/без ʻ) */
+    var AN = window.I18N && I18N.ans || {};
+    if (D) (list || []).forEach(function (a) { if (/[А-Яа-яЁё]/.test(a)) ['uz', 'en'].forEach(function (l) {
+      var t = D[l] && D[l][a]; if (t != null && out.indexOf(t) < 0) out.push(t);
+      ((AN[l] && AN[l][a]) || []).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); });
+    }); });
     return out;
   }
   X.acc = acc;

@@ -17,13 +17,13 @@ I18N.data(function () {
     for (var gg = 1; gg <= 18; gg++) s += '<text x="' + (x0 + (gg - 1) * w + 13) + '" y="' + (y0 - 10) + '" font-size="12" text-anchor="middle" class="mu">' + gg + '</text>';
     /* f-блок отдельными строками */
     for (var r = 0; r < 2; r++) for (var k = 0; k < 14; k++) s += '<rect x="' + (x0 + (k + 3) * w) + '" y="' + (y0 + 7 * h + 18 + r * h) + '" width="' + (w - 3) + '" height="' + (h - 3) + '" rx="4" class="hl3"/>';
-    s += __('<text x="' + (x0 + 2.9 * w) + '" y="' + (y0 + 7 * h + 37) + '" font-size="13" text-anchor="end" class="mu">лантаноиды</text>');
-    s += __('<text x="' + (x0 + 2.9 * w) + '" y="' + (y0 + 8 * h + 37) + '" font-size="13" text-anchor="end" class="mu">актиноиды</text>');
+    s += __('<text x="' + (x0 + 2.9 * w) + '" y="' + (y0 + 7 * h + 37) + __('" font-size="13" text-anchor="end" class="mu">лантаноиды</text>'));
+    s += __('<text x="' + (x0 + 2.9 * w) + '" y="' + (y0 + 8 * h + 37) + __('" font-size="13" text-anchor="end" class="mu">актиноиды</text>'));
     var ly = y0 + 9 * h + 40;
-    s += '<rect x="46" y="' + ly + '" width="18" height="18" rx="4" class="hl1"/>' + __('<text x="70" y="' + (ly + 14) + '" font-size="14">s-элементы</text>');
-    s += '<rect x="176" y="' + ly + '" width="18" height="18" rx="4" class="mint" stroke="var(--brand)" stroke-width="1.5"/>' + __('<text x="200" y="' + (ly + 14) + '" font-size="14">p-элементы</text>');
-    s += '<rect x="306" y="' + ly + '" width="18" height="18" rx="4" class="hl2"/>' + __('<text x="330" y="' + (ly + 14) + '" font-size="14">d-элементы</text>');
-    s += '<rect x="436" y="' + ly + '" width="18" height="18" rx="4" class="hl3"/>' + __('<text x="460" y="' + (ly + 14) + '" font-size="14">f-элементы</text>');
+    s += '<rect x="46" y="' + ly + '" width="18" height="18" rx="4" class="hl1"/>' + __('<text x="70" y="' + (ly + 14) + __('" font-size="14">s-элементы</text>'));
+    s += '<rect x="176" y="' + ly + '" width="18" height="18" rx="4" class="mint" stroke="var(--brand)" stroke-width="1.5"/>' + __('<text x="200" y="' + (ly + 14) + __('" font-size="14">p-элементы</text>'));
+    s += '<rect x="306" y="' + ly + '" width="18" height="18" rx="4" class="hl2"/>' + __('<text x="330" y="' + (ly + 14) + __('" font-size="14">d-элементы</text>'));
+    s += '<rect x="436" y="' + ly + '" width="18" height="18" rx="4" class="hl3"/>' + __('<text x="460" y="' + (ly + 14) + __('" font-size="14">f-элементы</text>'));
     s += __('<text x="10" y="20" font-size="14" class="mu">номер группы (длинная форма) →</text>');
     return svgFig('0 0 600 ' + (ly + 30), s);
   };

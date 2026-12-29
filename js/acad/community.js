@@ -56,13 +56,13 @@
       var mine = list.some(function (c) { return c.user_id === me.id; }), open = staff || mine || !cur;
       list.sort(function (a, b) { return (b.pinned - a.pinned) || (a.created_at < b.created_at ? -1 : 1); });
       var vis = open ? list : list.filter(function (c) { return c.user_id === me.id; });
-      var h = '<p class="muted small">Ответов: ' + list.length + (open ? '' : ' · ответы других откроются после вашего') + '</p>';
+      var h = '<p class="muted small">' + __('Ответов:') + ' ' + list.length + (open ? '' : __(' · ответы других откроются после вашего')) + '</p>';
       h += vis.map(function (c) {
         var tools = (staff ? '<button type="button" class="ax-chip" data-pin="' + c.id + '">' + (c.pinned ? 'снять 📌' : '📌 лучший') + '</button><button type="button" class="ax-chip" data-hide="' + c.id + '">' + (c.hidden ? 'показать' : 'скрыть') + '</button>' : '') +
           ((c.user_id === me.id || me.role === 'admin') ? '<button type="button" class="ax-chip" data-del="' + c.id + '">удалить</button>' : '');
         return '<div class="axq-c' + (c.pinned ? ' pin' : '') + (c.hidden ? ' hid' : '') + '"><div class="axq-h"><b>' + esc(c.author || 'Участник') + '</b><span>' + (c.author_role === 'teacher' ? 'учитель' : c.author_role === 'admin' ? 'администратор' : 'ученик') + ' · ' + day(c.created_at) + (c.pinned ? ' · 📌 лучший ответ' : '') + (c.hidden ? ' · скрыт' : '') + '</span></div><p>' + esc(c.body).replace(/\n/g, '<br>') + '</p>' + (tools ? '<div class="ax-chips sm">' + tools + '</div>' : '') + '</div>';
       }).join('');
-      LIST.innerHTML = h || '<p class="muted">Пока никто не ответил — будьте первым.</p>';
+      LIST.innerHTML = h || __('<p class="muted">Пока никто не ответил — будьте первым.</p>');
     }
     function reload() { API.acadComments(w).then(draw).catch(function (e) { LIST.innerHTML = '<p class="muted">' + esc(API.niceError ? API.niceError(e) : e.message) + '</p>'; }); }
     var T = document.getElementById('axqT');
@@ -70,7 +70,7 @@
       T.addEventListener('input', function () { document.getElementById('axqN').textContent = T.value.length + ' / 2000'; });
       document.getElementById('axqSend').addEventListener('click', function () {
         var b = this; b.disabled = true;
-        API.acadAddComment(w, T.value).then(function () { T.value = ''; ctx.toast && ctx.toast('Ответ опубликован.'); reload(); }).catch(ctx.fail).then(function () { b.disabled = false; });
+        API.acadAddComment(w, T.value).then(function () { T.value = ''; ctx.toast && ctx.toast(__('Ответ опубликован.')); reload(); }).catch(ctx.fail).then(function () { b.disabled = false; });
       });
     }
     root.addEventListener('click', function (e) {
@@ -126,7 +126,7 @@
     var BOX = document.getElementById('axpostIn');
     if (P) API.acadPosts().then(function (ps) {
       var p = ps.filter(function (x) { return x.id === P.dataset.id; })[0], box = BOX;
-      if (!p) { box.innerHTML = '<p class="muted">Статья не найдена или ещё не опубликована.</p>'; return; }
+      if (!p) { box.innerHTML = __('<p class="muted">Статья не найдена или ещё не опубликована.</p>'); return; }
       var own = p.author_id === me.id, adm = me.role === 'admin', st = ST[p.status];
       var h = '<article class="ax-art"><header class="ax-ahead"><div class="ax-chips sm"><span class="ax-chip on">' + BLK[p.blk] + '</span><span class="ax-chip axu-st ' + st[1] + '">' + st[0] + '</span></div><h1>' + esc(p.title) + '</h1>' + (p.dek ? '<p class="ax-dek">' + esc(p.dek) + '</p>' : '') +
         '<div class="ax-by">Автор: ' + esc(p.author) + (p.published_at ? ' · опубликовано ' + day(p.published_at) : ' · изменено ' + day(p.updated_at)) + ' · ✓ проверка администратора' + (p.status === 'approved' ? ' пройдена' : ' ещё не пройдена') + '</div></header>' +
@@ -144,7 +144,7 @@
         var b = e.target.closest('[data-act]'); if (!b) return; var a = b.dataset.act, note = (document.getElementById('axNote') || {}).value || '';
         var done = function (m) { return function () { ctx.toast && ctx.toast(m); var t = a === 'del' ? '#/e/au' : '#/e/au/p/' + p.id; if (location.hash === t) { if (A.rerender) A.rerender(); } else location.hash = t; }; };
         if (a === 'approve') API.acadReview(p.id, 'approved', note).then(done('Статья опубликована.')).catch(ctx.fail);
-        if (a === 'reject') { if (!note.trim()) { ctx.toast && ctx.toast('Напишите отзыв: что исправить.'); return; } API.acadReview(p.id, 'rejected', note).then(done('Статья возвращена автору.')).catch(ctx.fail); }
+        if (a === 'reject') { if (!note.trim()) { ctx.toast && ctx.toast(__('Напишите отзыв: что исправить.')); return; } API.acadReview(p.id, 'rejected', note).then(done(__('Статья возвращена автору.'))).catch(ctx.fail); }
         if (a === 'unpub') API.acadReview(p.id, 'draft', note).then(done('Статья снята с публикации.')).catch(ctx.fail);
         if (a === 'send') API.acadSavePost(Object.assign({}, p, { status: 'pending' })).then(done('Отправлено на проверку.')).catch(ctx.fail);
         if (a === 'del' && confirm('Удалить статью безвозвратно?')) API.acadDeletePost(p.id).then(done('Статья удалена.')).catch(ctx.fail);
@@ -159,7 +159,7 @@
       E.addEventListener('click', function (e) {
         var b = e.target.closest('[data-sv]'); if (!b) return; b.disabled = true;
         API.acadSavePost({ id: id || null, blk: $('edB').value, title: $('edT').value, dek: $('edD').value, body: $('edX').value, sources: $('edS').value, status: b.dataset.sv })
-          .then(function (nid) { ctx.toast && ctx.toast(b.dataset.sv === 'pending' ? 'Отправлено на проверку администратору.' : 'Черновик сохранён.'); location.hash = '#/e/au/p/' + (nid || id); })
+          .then(function (nid) { ctx.toast && ctx.toast(b.dataset.sv === 'pending' ? __('Отправлено на проверку администратору.') : __('Черновик сохранён.')); location.hash = '#/e/au/p/' + (nid || id); })
           .catch(ctx.fail).then(function () { b.disabled = false; });
       });
     }

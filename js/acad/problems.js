@@ -45,9 +45,9 @@
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-wc]'); if (!b) return;
       var i = +b.dataset.wc, p = W[i], v = num(root.querySelector('[data-wa="' + i + '"]').value), r = document.getElementById('axwr' + i);
-      if (isNaN(v)) { r.textContent = 'Введите число.'; return; }
+      if (isNaN(v)) { r.textContent = __('Введите число.'); return; }
       var ok = Math.abs(v - p.ans) <= Math.max(p.tol, Math.abs(p.ans) * 0.005);
-      r.innerHTML = ok ? '✅ <b>Верно!</b> ' + p.sol : '❌ Пока нет. Откройте следующую подсказку и проверьте единицы и округление.';
+      r.innerHTML = ok ? __('✅ <b>Верно!</b> ') + p.sol : __('❌ Пока нет. Откройте следующую подсказку и проверьте единицы и округление.');
       try { if (ok) { var s = JSON.parse(localStorage.getItem('cheminy_week') || '{}'); s[i] = 1; localStorage.setItem('cheminy_week', JSON.stringify(s)); } } catch (x) {}
     });
   });

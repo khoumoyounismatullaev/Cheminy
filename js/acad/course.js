@@ -139,11 +139,11 @@
         else sc += +(el.dataset.got || 0);
       });
       var pct = Math.round(100 * sc / total);
-      res.innerHTML = '<b>' + sc + ' из ' + total + '</b> · ' + pct + '%';
+      res.innerHTML = '<b>' + sc + __(' из ') + total + '</b> · ' + pct + '%';
       res.className = 'ax-qres ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
       return sc;
     }
-    f.addEventListener('change', function (e) { if (checked && e.target.closest('.ax-ms')) { recount(); if (saved) { saved = false; sv.hidden = false; sv.textContent = 'Сохранить новые баллы'; } } });
+    f.addEventListener('change', function (e) { if (checked && e.target.closest('.ax-ms')) { recount(); if (saved) { saved = false; sv.hidden = false; sv.textContent = __('Сохранить новые баллы'); } } });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       f.querySelectorAll('.ax-xp').forEach(function (el) {
@@ -166,8 +166,8 @@
         }
         el.dataset.got = got; box.innerHTML = html; box.hidden = false;
       });
-      checked = true; recount(); sv.hidden = !ctx.save; saved = false; sv.textContent = 'Сохранить баллы';
-      f.querySelector('button[type="submit"]').textContent = 'Проверить ещё раз';
+      checked = true; recount(); sv.hidden = !ctx.save; saved = false; sv.textContent = __('Сохранить баллы');
+      f.querySelector('button[type="submit"]').textContent = __('Проверить ещё раз');
     });
     sv.addEventListener('click', function () {
       var sc = recount(); if (ctx.save) ctx.save(A.BASE + a.n, sc, total, []); saved = true; sv.hidden = true;

@@ -66,7 +66,7 @@
   function artCard(ctx, a) {
     var st = stat(ctx, a.n), b = A.blk(a.blk);
     return '<a class="ax-card" href="#/e/a/' + a.n + '"><div class="ax-card-top"><span class="ax-kick">' + esc(b.t) + '</span>' + (st.read ? '<span class="ax-done">✓ прочитано</span>' : st.opened ? '<span class="ax-open">открыто</span>' : '<span class="ax-new">новое</span>') + '</div>' +
-      '<h3>' + a.title + '</h3><p>' + a.dek + '</p><div class="ax-card-meta">' + a.levels.map(lvChip).join('') + '<span class="ax-mins">' + a.mins + ' мин</span>' +
+      '<h3>' + a.title + '</h3><p>' + a.dek + '</p><div class="ax-card-meta">' + a.levels.map(function (l) { return lvChip(l); }).join('') + '<span class="ax-mins">' + a.mins + ' мин</span>' +
       (st.best >= 0 ? '<span class="ax-best">«Проверь себя»: ' + st.best + '%</span>' : '') + '</div></a>';
   }
 
@@ -216,18 +216,18 @@
       e.preventDefault();
       var a = A.byN[+f.dataset.n], q = a.quiz, ok = 0, miss = [], blank = 0;
       q.forEach(function (x, i) { if (!f.querySelector('input[name="q' + i + '"]:checked')) blank++; });
-      if (blank) { var r0 = document.getElementById('axqres'); r0.textContent = 'Ответьте на все вопросы (осталось: ' + blank + ').'; r0.className = 'ax-qres warn'; return; }
+      if (blank) { var r0 = document.getElementById('axqres'); r0.textContent = __('Ответьте на все вопросы (осталось: ') + blank + ').'; r0.className = 'ax-qres warn'; return; }
       q.forEach(function (x, i) {
         var box = f.querySelector('.ax-q[data-i="' + i + '"]'), v = +f.querySelector('input[name="q' + i + '"]:checked').value, good = v === x.a;
         if (good) ok++; else miss.push(i);
         box.classList.remove('good', 'bad'); box.classList.add(good ? 'good' : 'bad');
         box.querySelectorAll('.ax-opt').forEach(function (l, j) { l.classList.toggle('right', j === x.a); l.classList.toggle('wrong', j === v && !good); });
-        var w = box.querySelector('.ax-why'); w.hidden = false; w.querySelector('b').textContent = good ? 'Верно.' : 'Неверно.';
+        var w = box.querySelector('.ax-why'); w.hidden = false; w.querySelector('b').textContent = good ? __('Верно.') : __('Неверно.');
       });
       var pct = Math.round(100 * ok / q.length), res = document.getElementById('axqres');
-      res.innerHTML = '<b>' + ok + ' из ' + q.length + '</b> · ' + pct + '%' + (pct >= 80 ? ' — отлично!' : pct >= 50 ? ' — хорошо, перечитайте объяснения.' : ' — стоит перечитать статью.');
+      res.innerHTML = '<b>' + ok + __(' из ') + q.length + '</b> · ' + pct + '%' + (pct >= 80 ? __(' — отлично!') : pct >= 50 ? __(' — хорошо, перечитайте объяснения.') : __(' — стоит перечитать статью.'));
       res.className = 'ax-qres ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
-      f.querySelector('button[type="submit"]').textContent = 'Проверить ещё раз';
+      f.querySelector('button[type="submit"]').textContent = __('Проверить ещё раз');
       if (ctx.save) ctx.save(A.BASE + a.n, ok, q.length, miss);
     });
   };

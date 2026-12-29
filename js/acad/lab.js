@@ -64,8 +64,8 @@
       var t = S.ti, V = t.added, pH = C.pH(0.1 * V / 1000, t.c * 0.025, (25 + V) / 1000, null), rd = t.start + V;
       $('tiFl').style.setProperty('--fl', C.indColor(t.ind, pH));
       $('buLiq').style.height = Math.max(0, 100 - rd * 2) + '%'; $('buRd').textContent = fmt(rd, 2); $('buRd').style.top = Math.min(92, rd * 2) + '%';
-      $('tiSt').innerHTML = 'Начальный отсчёт: <b>' + fmt(t.start, 2) + '</b> cm³ · сейчас: <b>' + fmt(rd, 2) + '</b> cm³<br><span class="muted small">Добавлено ' + fmt(V, 2) + ' cm³. Окраска меняется у конечной точки — дальше не лейте!</span>';
-      $('tiTbl').innerHTML = t.rows.length ? A.table(['№', 'Начальный', 'Конечный', 'Титр, cm³'], t.rows.map(function (r, i) { return [i ? i : 'ориент.', fmt(r[0], 2), fmt(r[1], 2), '<b>' + fmt(r[1] - r[0], 2) + '</b>']; })) : '';
+      $('tiSt').innerHTML = __('Начальный отсчёт: <b>') + fmt(t.start, 2) + __('</b> cm³ · сейчас: <b>') + fmt(rd, 2) + __('</b> cm³<br><span class="muted small">Добавлено ') + fmt(V, 2) + __(' cm³. Окраска меняется у конечной точки — дальше не лейте!</span>');
+      $('tiTbl').innerHTML = t.rows.length ? A.table(['№', __('Начальный'), __('Конечный'), __('Титр, cm³')], t.rows.map(function (r, i) { return [i ? i : __('ориент.'), fmt(r[0], 2), fmt(r[1], 2), '<b>' + fmt(r[1] - r[0], 2) + '</b>']; })) : '';
     }
     $('tiInd').value = S.ti.ind;
     $('tiInd').addEventListener('change', function () { S.ti.ind = this.value; tiDraw(); });
@@ -75,7 +75,7 @@
     });
     $('tiChk').addEventListener('click', function () {
       var v = num($('tiAns').value), ok = Math.abs(v - S.ti.c) / S.ti.c <= 0.01;
-      $('tiRes').innerHTML = isNaN(v) ? 'Введите число.' : ok ? '✅ <b>Верно!</b> Истинная концентрация ' + fmt(S.ti.c, 4) + ' моль/дм³. Расчёт: c(NaOH) = 0,100 · V(титра) / 25,0.' : '❌ Не совпадает (допуск 1 %). Проверьте: n(HCl) = 0,100 · V/1000; n(NaOH) = n(HCl); c = n / 0,0250. Считайте среднее только по согласующимся титрам.';
+      $('tiRes').innerHTML = isNaN(v) ? __('Введите число.') : ok ? __('✅ <b>Верно!</b> Истинная концентрация ') + fmt(S.ti.c, 4) + __(' моль/дм³. Расчёт: c(NaOH) = 0,100 · V(титра) / 25,0.') : __('❌ Не совпадает (допуск 1 %). Проверьте: n(HCl) = 0,100 · V/1000; n(NaOH) = n(HCl); c = n / 0,0250. Считайте среднее только по согласующимся титрам.');
     });
     $('tiNew').addEventListener('click', function () { newTitr(); $('tiInd').value = 'pp'; $('tiAns').value = ''; $('tiRes').innerHTML = ''; tiDraw(); });
     tiDraw();
@@ -83,7 +83,7 @@
     if (!S.qa) newSalt();
     function tube(label, sol, ppt) { return '<div class="axl-tube"><small>' + label + '</small><i style="background:' + (sol || 'rgba(200,220,235,.25)') + '"></i>' + (ppt ? '<em style="background:' + ppt + '"></em>' : '') + '</div>'; }
     function qaLog(t) { var l = $('qaLog'); l.innerHTML += '<p>' + t + '</p>'; l.scrollTop = 1e6; }
-    function qaReset() { $('qaTubes').innerHTML = tube('0', CAT[S.qa.c].sol); $('qaLog').innerHTML = '<p class="muted">Раствор ' + (CAT[S.qa.c].sol ? 'окрашен' : 'бесцветный') + '. Выберите реактив.</p>'; $('qaFlame').hidden = true; $('qaRes').innerHTML = ''; $('qaC').value = ''; $('qaA').value = ''; }
+    function qaReset() { $('qaTubes').innerHTML = tube('0', CAT[S.qa.c].sol); $('qaLog').innerHTML = __('<p class="muted">Раствор ') + (CAT[S.qa.c].sol ? __('окрашен') : __('бесцветный')) + __('. Выберите реактив.</p>'); $('qaFlame').hidden = true; $('qaRes').innerHTML = ''; $('qaC').value = ''; $('qaA').value = ''; }
     $('l-qa').addEventListener('click', function (e) {
       var b = e.target.closest('[data-qa]'); if (!b) return;
       var k = b.dataset.qa, c = CAT[S.qa.c], a = S.qa.a, obs = 'без видимых изменений', sol = c.sol, ppt = 0;
@@ -101,9 +101,9 @@
       qaLog('<b>' + b.textContent + ':</b> ' + obs + '.');
     });
     $('qaChk').addEventListener('click', function () {
-      var c = $('qaC').value, a = $('qaA').value; if (!c || !a) { $('qaRes').textContent = 'Выберите катион и анион.'; return; }
-      var ok = c === S.qa.c && a === S.qa.a; $('qaRes').innerHTML = ok ? '✅ <b>Верно!</b> Использовано проб: ' + S.qa.n + '.' : '❌ ' + (c === S.qa.c ? 'Катион верный, анион — нет.' : a === S.qa.a ? 'Анион верный, катион — нет.' : 'Оба неверны.') + ' Попробуйте ещё реактивы. <button class="btn ghost" type="button" id="qaShow">Показать ответ</button>';
-      var sh = $('qaShow'); if (sh) sh.addEventListener('click', function () { $('qaRes').innerHTML = 'Ответ: <b>' + S.qa.c + ' и ' + S.qa.a + '</b>.'; });
+      var c = $('qaC').value, a = $('qaA').value; if (!c || !a) { $('qaRes').textContent = __('Выберите катион и анион.'); return; }
+      var ok = c === S.qa.c && a === S.qa.a; $('qaRes').innerHTML = ok ? __('✅ <b>Верно!</b> Использовано проб: ') + S.qa.n + '.' : '❌ ' + (c === S.qa.c ? __('Катион верный, анион — нет.') : a === S.qa.a ? __('Анион верный, катион — нет.') : __('Оба неверны.')) + __(' Попробуйте ещё реактивы. <button class="btn ghost" type="button" id="qaShow">Показать ответ</button>');
+      var sh = $('qaShow'); if (sh) sh.addEventListener('click', function () { $('qaRes').innerHTML = __('Ответ: <b>') + S.qa.c + __(' и ') + S.qa.a + '</b>.'; });
     });
     $('qaNew').addEventListener('click', function () { newSalt(); qaReset(); });
     qaReset();
@@ -112,7 +112,7 @@
     function rtTime(V, t) { var c = 0.15 * V / 50, T = t + 273; return 6.0 / c * Math.exp(55 / 8.314e-3 * (1 / T - 1 / 298)) * rnd(0.97, 1.03); }
     function rtDraw() {
       $('rtVv').textContent = $('rtV').value; $('rtTv').textContent = $('rtT').value;
-      $('rtTbl').innerHTML = S.rt.length ? A.table(['V(Na₂S₂O₃), cm³', 'c, моль/дм³', 't, °C', 'время, с', '1/t, с⁻¹'], S.rt.map(function (r) { return [r.V, fmt(0.15 * r.V / 50, 3), r.T, fmt(r.s, 1), fmt(1 / r.s, 4)]; })) : '';
+      $('rtTbl').innerHTML = S.rt.length ? A.table(['V(Na₂S₂O₃), cm³', __('c, моль/дм³'), 't, °C', __('время, с'), __('1/t, с⁻¹')], S.rt.map(function (r) { return [r.V, fmt(0.15 * r.V / 50, 3), r.T, fmt(r.s, 1), fmt(1 / r.s, 4)]; })) : '';
       var sameT = S.rt.filter(function (r) { return r.T === S.rt[S.rt.length - 1].T; }), sameV = S.rt.filter(function (r) { return r.V === S.rt[S.rt.length - 1].V; });
       var g = '';
       function plot(pts, xl, yl, title) {
@@ -126,27 +126,27 @@
       var p1 = plot(sameT.map(function (r) { return [0.15 * r.V / 50, 1 / r.s]; }), 'c(Na₂S₂O₃), моль/дм³', '1/t, с⁻¹', 'при ' + (sameT[0] || {}).T + ' °C');
       var p2 = plot(sameV.map(function (r) { return [1000 / (r.T + 273), Math.log(1 / r.s)]; }), '1000/T, К⁻¹', 'ln(1/t)', 'Аррениус, V = ' + (sameV[0] || {}).V + ' cm³');
       if (p1) g += p1.svg; if (p2) g += p2.svg + '<p class="axm-info">Наклон = −Ea/R → Ea ≈ <b>' + fmt(-p2.k * 1000 * 8.314e-3, 0) + ' кДж/моль</b> (в модели заложено 55).</p>';
-      $('rtGr').innerHTML = g ? '<div class="axm-row">' + g + '</div>' : '<p class="muted small">Сделайте 2+ опыта при одной температуре (разная концентрация) и 2+ при одной концентрации (разная температура) — появятся графики.</p>';
+      $('rtGr').innerHTML = g ? '<div class="axm-row">' + g + '</div>' : __('<p class="muted small">Сделайте 2+ опыта при одной температуре (разная концентрация) и 2+ при одной концентрации (разная температура) — появятся графики.</p>');
     }
     ['rtV', 'rtT'].forEach(function (id) { $(id).addEventListener('input', rtDraw); });
     $('rtGo').addEventListener('click', function () {
       var V = +$('rtV').value, T = +$('rtT').value, s = rtTime(V, T), x = $('rtX'), t0 = performance.now(), dur = Math.min(3500, s * 40), btn = this; btn.disabled = true;
-      (function step(now) { var f = Math.min(1, (now - t0) / dur); x.style.setProperty('--sl', (f * 0.97).toFixed(3)); $('rtSt').innerHTML = 'Секундомер: <b>' + fmt(f * s, 1) + ' с</b>'; if (f < 1) requestAnimationFrame(step); else { S.rt.push({ V: V, T: T, s: s }); btn.disabled = false; rtDraw(); setTimeout(function () { x.style.setProperty('--sl', 0); }, 900); } })(t0);
+      (function step(now) { var f = Math.min(1, (now - t0) / dur); x.style.setProperty('--sl', (f * 0.97).toFixed(3)); $('rtSt').innerHTML = __('Секундомер: <b>') + fmt(f * s, 1) + __(' с</b>'); if (f < 1) requestAnimationFrame(step); else { S.rt.push({ V: V, T: T, s: s }); btn.disabled = false; rtDraw(); setTimeout(function () { x.style.setProperty('--sl', 0); }, 900); } })(t0);
     });
     rtDraw();
     /* ---- электролиз ---- */
     var EL = {
-      cug: ['Cu', 'O₂', 'CuSO₄(aq)', function (n) { return ['медь: ' + fmt(n / 2 * 63.5, 3) + ' г (Cu²⁺ + 2e⁻ → Cu)', 'кислород: ' + fmt(n / 4 * 24000, 0) + ' cm³ (4OH⁻ → O₂ + 2H₂O + 4e⁻)', 'раствор бледнеет, становится кислым (H₂SO₄)']; }],
-      cuc: ['Cu', 'Cu²⁺', 'CuSO₄(aq)', function (n) { return ['катод тяжелеет на ' + fmt(n / 2 * 63.5, 3) + ' г', 'анод теряет ' + fmt(n / 2 * 63.5, 3) + ' г (Cu → Cu²⁺ + 2e⁻)', 'цвет раствора не меняется — так очищают медь']; }],
-      nacl: ['H₂', 'Cl₂', 'конц. NaCl(aq)', function (n) { return ['водород: ' + fmt(n / 2 * 24000, 0) + ' cm³', 'хлор: ' + fmt(n / 2 * 24000, 0) + ' cm³ (часть растворяется)', 'в растворе накапливается NaOH']; }],
-      h2so4: ['H₂', 'O₂', 'разб. H₂SO₄', function (n) { return ['водород: ' + fmt(n / 2 * 24000, 0) + ' cm³', 'кислород: ' + fmt(n / 4 * 24000, 0) + ' cm³ — вдвое меньше', 'по сути разлагается вода']; }],
-      pbbr: ['Pb', 'Br₂', 'расплав PbBr₂', function (n) { return ['свинец: ' + fmt(n / 2 * 207, 3) + ' г', 'бром: ' + fmt(n / 2 * 160, 3) + ' г (бурые пары)', 'без воды — только ионы соли']; }]
+      cug: ['Cu', 'O₂', 'CuSO₄(aq)', function (n) { return [__('медь: ') + fmt(n / 2 * 63.5, 3) + __(' г (Cu²⁺ + 2e⁻ → Cu)'), __('кислород: ') + fmt(n / 4 * 24000, 0) + ' cm³ (4OH⁻ → O₂ + 2H₂O + 4e⁻)', __('раствор бледнеет, становится кислым (H₂SO₄)')]; }],
+      cuc: ['Cu', 'Cu²⁺', 'CuSO₄(aq)', function (n) { return [__('катод тяжелеет на ') + fmt(n / 2 * 63.5, 3) + __(' г'), __('анод теряет ') + fmt(n / 2 * 63.5, 3) + __(' г (Cu → Cu²⁺ + 2e⁻)'), __('цвет раствора не меняется — так очищают медь')]; }],
+      nacl: ['H₂', 'Cl₂', 'конц. NaCl(aq)', function (n) { return [__('водород: ') + fmt(n / 2 * 24000, 0) + ' cm³', __('хлор: ') + fmt(n / 2 * 24000, 0) + __(' cm³ (часть растворяется)'), __('в растворе накапливается NaOH')]; }],
+      h2so4: ['H₂', 'O₂', 'разб. H₂SO₄', function (n) { return [__('водород: ') + fmt(n / 2 * 24000, 0) + ' cm³', __('кислород: ') + fmt(n / 4 * 24000, 0) + __(' cm³ — вдвое меньше'), __('по сути разлагается вода')]; }],
+      pbbr: ['Pb', 'Br₂', 'расплав PbBr₂', function (n) { return [__('свинец: ') + fmt(n / 2 * 207, 3) + __(' г'), __('бром: ') + fmt(n / 2 * 160, 3) + __(' г (бурые пары)'), __('без воды — только ионы соли')]; }]
     };
     function el() {
       var e = EL[$('elE').value], I = +$('elI').value, t = +$('elT').value, Q = I * t * 60, n = Q / 96500, r = e[3](n);
       $('elIv').textContent = fmt(I, 1); $('elTv').textContent = t;
-      $('elFig').innerHTML = A.CF ? A.CF.cell(e[0], e[1], e[2]) : '';
-      $('elOut').innerHTML = '<p>Q = I·t = ' + fmt(I, 1) + ' · ' + t * 60 + ' = <b>' + fmt(Q, 0) + ' Кл</b>; n(e⁻) = Q/F = <b>' + fmt(n, 5) + ' моль</b></p><p>Катод: ' + r[0] + '</p><p>Анод: ' + r[1] + '</p><p class="muted small">' + r[2] + '. Объёмы газов — при комнатных условиях (24 дм³/моль).</p>';
+      $('elFig').innerHTML = A.CF ? I18N.html(A.CF.cell(e[0], e[1], e[2])) : '';
+      $('elOut').innerHTML = '<p>Q = I·t = ' + fmt(I, 1) + ' · ' + t * 60 + ' = <b>' + fmt(Q, 0) + __(' Кл</b>; n(e⁻) = Q/F = <b>') + fmt(n, 5) + __(' моль</b></p><p>Катод: ') + r[0] + __('</p><p>Анод: ') + r[1] + '</p><p class="muted small">' + r[2] + __('. Объёмы газов — при комнатных условиях (24 дм³/моль).</p>');
     }
     ['elE', 'elI', 'elT'].forEach(function (id) { $(id).addEventListener('input', el); }); el();
   });

@@ -762,7 +762,7 @@
   function leftSec(r) { return Math.max(0, Math.round((new Date(r.started).getTime() + r.limitMin * 60000 - Date.now()) / 1000)); }
   function clock(sec) { var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function fullDt(iso) { var d = new Date(iso); return d.toLocaleDateString(I18N.loc, { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + d.toLocaleTimeString(I18N.loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
-  function topicOf(tid) { if (isET(tid)) { var ea = window.ACAD && ACAD.byN[tid - 400]; return ea ? { id: tid, n: ea.n, num: ea.n, title: ea.title } : null; } if (isCT(tid)) { var ct0 = cById(tid); return ct0 ? { id: tid, n: ct0.n, num: ct0.n, title: ct0.title } : null; } if (isHT(tid)) { var o = hOf(tid), ht = hTopic(o.g, o.n); var ct = H.contents[o.g] && H.contents[o.g][o.n - 1]; return ht || ct ? { id: tid, n: o.n, g: o.g, title: __(ht ? ht.title : ct) } : null; } return T.filter(function (x) { return x.id === tid; })[0]; }
+  function topicOf(tid) { if (isET(tid)) { var ea = window.ACAD && ACAD.byN[tid - 400]; return ea ? { id: tid, n: ea.n, num: ea.n, title: __(ea.title) } : null; } if (isCT(tid)) { var ct0 = cById(tid); return ct0 ? { id: tid, n: ct0.n, num: ct0.n, title: ct0.title } : null; } if (isHT(tid)) { var o = hOf(tid), ht = hTopic(o.g, o.n); var ct = H.contents[o.g] && H.contents[o.g][o.n - 1]; return ht || ct ? { id: tid, n: o.n, g: o.g, title: __(ht ? ht.title : ct) } : null; } return T.filter(function (x) { return x.id === tid; })[0]; }
   function attemptsOf(uid, tid) { return D.results.filter(function (r) { return r.user_id === uid && (!tid || r.topic_id === tid); }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); }
   function attemptRows(list, showTopic) {
     return '<div class="tblwrap"><table class="tbl' + (showTopic ? ' stack' : '') + '"><thead><tr>' + (showTopic ? __('<th>Тема</th>') : '') + __('<th>Начало</th><th>Время</th><th>Баллы</th><th>Результат</th><th></th></tr></thead><tbody>') + list.map(function (r) {
@@ -2097,7 +2097,7 @@
       { k: 'B', name: __('Органическая химия'), list: cl(window.ORG, 300) },
       { k: 'C', name: __('Неорганическая химия'), list: cl(window.INORG, 200) },
       { k: 'D', name: __('скоро'), list: [] },
-      { k: 'E', name: __('Педагогическая химия'), list: (window.ACAD ? ACAD.items() : []).map(function (a) { return { tid: 400 + a.n, label: (a.track ? ACAD.tracks[a.track].code + ' · ' + a.k : a.n) + '. ' + a.title }; }) }
+      { k: 'E', name: __('Педагогическая химия'), list: (window.ACAD ? ACAD.items() : []).map(function (a) { return { tid: 400 + a.n, label: (a.track ? ACAD.tracks[a.track].code + ' · ' + a.k : a.n) + '. ' + __(a.title) }; }) }
     ];
     var tot = { o: 0, r: 0, t: 0 };
     reads.forEach(function (r) { if (!isHT(r.topic_id)) { tot.o++; if (r.read_at) tot.r++; } });
@@ -2424,7 +2424,7 @@
   function pageLabel(p) {
     var m, T_ = window.TOPICS || [];
     if ((m = /^#\/topic\/(\d+)(\/test|\/run)?/.exec(p))) { var t = topicOf ? topicOf(+m[1]) : null; return (m[2] ? __('Тест') + ' · ' : '') + __('Тема') + ' ' + m[1] + (t ? '. ' + t.title : ''); }
-    if ((m = /^#\/e\/(a|t)\/(\d+)/.exec(p)) && window.ACAD) { var it = ACAD.items().filter(function (x) { return x.n === +m[2]; })[0]; return 'E · ' + (it ? it.title : m[2]); }
+    if ((m = /^#\/e\/(a|t)\/(\d+)/.exec(p)) && window.ACAD) { var it = ACAD.items().filter(function (x) { return x.n === +m[2]; })[0]; return 'E · ' + (it ? __(it.title) : m[2]); }
     if ((m = /^#\/(c|b)\/t\/(\d+)/.exec(p))) return m[1].toUpperCase() + ' · ' + __('тема') + ' ' + m[2];
     if ((m = /^#\/exam\//.exec(p))) return __('Экзамен');
     var names = { '#/': __('Главная'), '#/sections': __('Разделы'), '#/topics': __('Темы'), '#/tests': __('Тесты'), '#/formulas': __('Формулы'), '#/e': 'E · ' + __('Педагогическая химия'), '#/c': 'C · ' + __('Неорганическая химия'), '#/b': 'B · ' + __('Органическая химия'), '#/profile': __('Профиль'), '#/group': __('Группа'), '#/messages': __('Сообщения'), '#/calendar': __('Календарь'), '#/info': __('Информация'), '#/journal': __('Журнал'), '#/exams': __('Экзамены'), '#/sec/A': 'A · ' + __('Общая химия'), '#/sec/B': 'B · ' + __('Органическая химия'), '#/sec/C': 'C · ' + __('Неорганическая химия'), '#/sec/D': 'D', '#/sec/E': 'E · ' + __('Педагогическая химия') };
@@ -3033,7 +3033,7 @@
     var L = ACAD.items().filter(function (a) { var h = '#/topic/' + tid; return (a.topic && a.topic.href === h) || (a.also || []).indexOf(h) >= 0; }); if (!L.length) return '';
     var open = hasSec('E') || isStaff();
     return '<section class="deeper-e"><span class="dk">' + __('Раздел E · Глубже') + '</span><h3>' + __('Хотите понять, почему это так?') + '</h3>' + L.map(function (a) {
-      return '<a href="#/e/' + (a.track ? 't/' : 'a/') + a.n + '"><b>' + a.title + '</b><small>' + (open ? a.mins + ' ' + __('мин · разбор') : '🔒 ' + __('откроется вместе с разделом «Педагогическая химия»')) + '</small><span>→</span></a>';
+      return '<a href="#/e/' + (a.track ? 't/' : 'a/') + a.n + '"><b>' + __(a.title) + '</b><small>' + (open ? a.mins + ' ' + __('мин · разбор') : '🔒 ' + __('откроется вместе с разделом «Педагогическая химия»')) + '</small><span>→</span></a>';
     }).join('') + '</section>';
   }
   /* раздел E — академическая химия (js/acad) */
@@ -3064,7 +3064,7 @@
     else if (parts[1] === 'au' && ACAD.authors) h = ACAD.authors(ctx, parts[2] || '', parts[3] || '');
     if (!h) return go('#/e');
     ACAD.rerender = function () { routeAcad(parts); };
-    paint(shell('#/sections', h));
+    paint(shell('#/sections', I18N.html ? I18N.html(h) : h));
     ACAD.mount(ctx);
     var anc = (location.hash.split('#')[2] || ''); if (anc) setTimeout(function () { var el = document.getElementById(anc); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
     if (own && (parts[1] === 'a' || parts[1] === 't') && ACAD.byN[n]) API.openTopic(400 + n).then(function () { return API.loadAll(); }).then(function (d) { D = d; }).catch(function () {});

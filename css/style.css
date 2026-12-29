@@ -1715,3 +1715,7 @@ html[data-theme="dark"] .sf .b{fill:#8da4ef;stroke:#8da4ef}
 .orderrow.cashrow{background:rgba(232,170,40,.08);border-radius:12px;padding:10px 12px;margin:6px 0}
 .orderrow .acts{flex-wrap:wrap;gap:6px}
 @media (max-width:560px){.paybtns{grid-template-columns:1fr}.orderrow{flex-wrap:wrap}.orderrow .acts{width:100%;justify-content:flex-start;margin-top:8px}}
+
+/* пока подгружается словарь языка */
+html.lang-loading #langbar { opacity: .55; pointer-events: none; }
+html.lang-loading body { cursor: progress; }

@@ -48,6 +48,40 @@
   I.data = function (fn, key) { if (key) { lazy[key] = { fn: fn, lang: lang }; fn(); return; } builders.push(fn); fn(); };
   I.need = function (key) { var x = lazy[key]; if (x && x.lang !== lang) { x.lang = lang; try { x.fn(); } catch (e) { if (window.console) console.error(e); } } };
   I.on = function (fn) { listeners.push(fn); };
+  /* I18N.html(h): перевод готовой html-страницы (раздел E пишет тексты прямо в разметке).
+     Страница режется на куски текста между блочными тегами; строчные теги (<b>, <i>, <sub>…) остаются внутри куска,
+     поэтому ключ словаря — целый абзац или пункт списка вместе с выделениями. Подписи aria-label/title/alt переводятся отдельно. */
+  var INL = /^(b|i|em|strong|sub|sup|span|a|small|u|mark|abbr|code|tspan|br|wbr|q|s|del|ins|kbd|var|cite|dfn)$/i, CYR = /[А-Яа-яЁё]/,
+      ATTR = /(\s(?:aria-label|title|alt|placeholder|data-l)=")([^"]*[А-Яа-яЁё][^"]*)"/g;
+  function runs(h, fn) {
+    var out = '', run = '', toks = String(h).split(/(<\/?[a-zA-Z!][^>]*>)/), skip = false;
+    function flush() { if (run) { out += CYR.test(run) ? fn(run) : run; run = ''; } }
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i]; if (!t) continue;
+      var m = t.charAt(0) === '<' ? /^<(\/?)([a-zA-Z!][a-zA-Z0-9]*)[^>]*>$/.exec(t) : null;
+      if (m) {
+        var tag = m[2].toLowerCase();
+        if (tag === 'script' || tag === 'style') { flush(); skip = !m[1]; out += t; continue; }
+        if (!skip && INL.test(tag)) { run += t; continue; }
+        flush(); out += fn(t, 1);
+      } else if (skip) out += t; else run += t;
+    }
+    flush(); return out;
+  }
+  function trRun(r, isTag) {
+    if (isTag) return CYR.test(r) ? r.replace(ATTR, function (all, a, v) { return a + __(v.trim()) + '"'; }) : r;
+    var k = r.trim(), a = r.indexOf(k); return r.slice(0, a) + __(k) + r.slice(a + k.length);
+  }
+  I.html = function (h) { return lang === 'ru' || !h ? h : runs(h, trRun); };
+  /* для сборки словаря: все ключи, которые I18N.html станет искать на странице */
+  I.htmlKeys = function (h) {
+    var keys = [];
+    runs(h, function (r, isTag) {
+      if (isTag) { r.replace(ATTR, function (all, a, v) { keys.push(v.trim()); return all; }); return r; }
+      keys.push(r.trim()); return r;
+    });
+    return keys;
+  };
   /* выполнить fn так, будто выбран язык l (язык сайта не меняется): нужно, чтобы узнать, на каком языке сохранён старый тест */
   I.inLang = function (l, fn) { var pl = lang, pc = cache; lang = l; cache = caches[l] || (caches[l] = {}); try { return fn(); } finally { lang = pl; cache = pc; } };
   I.cur = function () { return lang; };   /* текущий язык сборки (учитывает inLang) */
@@ -58,8 +92,28 @@
     [].forEach.call(document.querySelectorAll('[data-lang]'), function (b) { var on = b.dataset.lang === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
   /* Смена языка без перезагрузки: страница сразу перерисовывается на новом языке. */
+  /* Большие словари одного языка (например, весь узбекский перевод тем) грузятся только когда этот язык выбран:
+     I18N.lazy[язык] = [адреса скриптов]. При первом переключении на язык скрипты подгружаются, затем страница перерисовывается. */
+  I.lazy = I.lazy || {};
+  var lazyDone = {}, lazyWait = {};
+  function loadLazy(l, done) {
+    var list = I.lazy[l] || [];
+    if (lazyDone[l] || !list.length) { lazyDone[l] = true; done(); return; }
+    if (lazyWait[l]) { lazyWait[l].push(done); return; }
+    lazyWait[l] = [done];
+    var i = 0, root = document.documentElement;
+    root.classList.add('lang-loading');
+    (function next() {
+      if (i >= list.length) { lazyDone[l] = true; root.classList.remove('lang-loading'); var w = lazyWait[l]; lazyWait[l] = null; w.forEach(function (f) { f(); }); return; }
+      var sc = document.createElement('script'); sc.src = list[i++]; sc.onload = next;
+      sc.onerror = function () { if (window.console) console.error('language file failed: ' + sc.src); next(); };
+      document.head.appendChild(sc);
+    })();
+  }
+  I.lazyLoaded = function (l) { lazyDone[l] = true; };
   I.set = function (l) {
     if (LANGS.indexOf(l) < 0 || l === lang) return;
+    if (I.lazy[l] && !lazyDone[l]) { loadLazy(l, function () { I.set(l); }); return; }
     try { localStorage.setItem('cheminy_lang', l); } catch (e) {}
     lang = I.lang = l; I.loc = { ru: 'ru-RU', uz: 'en-GB', en: 'en-GB' }[l]; cache = caches[l] || (caches[l] = {});
     builders.forEach(function (fn) { try { fn(); } catch (e) { if (window.console) console.error(e); } });

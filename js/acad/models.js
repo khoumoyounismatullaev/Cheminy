@@ -65,7 +65,7 @@
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="axm-svg"><g font-family="Manrope,system-ui,sans-serif">' +
       '<path d="M' + x0 + ' 20V' + y0 + 'H' + (W - 10) + '" fill="none" stroke="currentColor" stroke-width="2"/>' +
       [0, 5, 10, 15, 20, 25, 30].map(function (e) { return '<text x="' + (x0 + e * sx) + '" y="' + (y0 + 20) + '" text-anchor="middle" font-size="16" fill="currentColor">' + e + '</text>'; }).join('') +
-      '<text x="' + (W / 2) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="17" fill="currentColor">энергия молекул, кДж/моль</text>' +
+      '<text x="' + (W / 2) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="17" fill="currentColor">' + __('энергия молекул, кДж/моль') + '</text>' +
       (ref ? '<path d="' + ref + '" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5" opacity=".45"/>' : '') +
       (area ? '<path d="' + area + 'L' + (x0 + 30 * sx) + ' ' + y0 + 'Z" fill="#c0392b" opacity=".28"/>' : '') +
       '<path d="' + d + '" fill="none" stroke="#0b7a69" stroke-width="3.5"/>' +
@@ -90,7 +90,7 @@
       '<path d="M' + (x0 + 25 * sx) + ' 20V' + y0 + '" stroke="currentColor" stroke-dasharray="4 5" opacity=".35"/>' +
       '<path d="' + d + '" fill="none" stroke="#0b7a69" stroke-width="3.5"/>' +
       '<circle cx="' + (x0 + Vb * sx) + '" cy="' + (y0 - pc * sy) + '" r="7" fill="#c0392b" stroke="#fff" stroke-width="2"/>' +
-      '<text x="' + (W / 2) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="16" fill="currentColor">V(NaOH 0,100 М), cm³ → в колбе 25,0 cm³ кислоты 0,100 М</text></g></svg>' };
+      '<text x="' + (W / 2) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="16" fill="currentColor">' + __('V(NaOH 0,100 М), cm³ → в колбе 25,0 cm³ кислоты 0,100 М') + '</text></g></svg>' };
   }
 
   /* ---------- 5. Цвет комплекса ---------- */
@@ -129,7 +129,7 @@
     function fmt(x, d) { return String(x.toFixed(d)).replace('.', ','); }
     function sci(x) { if (x === 0) return '0'; var e = Math.floor(Math.log10(x)), m = x / Math.pow(10, e); return e >= -2 && e <= 3 ? fmt(x, e < 0 ? 4 : 2) : fmt(m, 2) + '·10<sup>' + String(e).replace('-', '−') + '</sup>'; }
     /* орбитали */
-    function orb(k) { var o = drawOrb($('orbcv'), k); $('orbinfo').innerHTML = '<p><b>' + k + '</b>: n = ' + o.n + ', l = ' + o.l + '.</p><p>Радиальных узлов (сфер): <b>' + (o.n - o.l - 1) + '</b>; угловых (плоскостей/конусов): <b>' + o.l + '</b>; всего n − 1 = ' + (o.n - 1) + '.</p><p class="muted small">Плоскость сечения: ' + (ORB[k].xy ? 'xy' : 'xz') + '. Масштаб: ±' + ORB[k].R + ' a₀ (a₀ = 0,053 нм).</p>'; document.querySelectorAll('#orbbtn [data-orb]').forEach(function (b) { b.classList.toggle('on', b.dataset.orb === k); }); }
+    function orb(k) { var o = drawOrb($('orbcv'), k); $('orbinfo').innerHTML = '<p><b>' + k + '</b>: n = ' + o.n + ', l = ' + o.l + __('.</p><p>Радиальных узлов (сфер): <b>') + (o.n - o.l - 1) + __('</b>; угловых (плоскостей/конусов): <b>') + o.l + __('</b>; всего n − 1 = ') + (o.n - 1) + __('.</p><p class="muted small">Плоскость сечения: ') + (ORB[k].xy ? 'xy' : 'xz') + __('. Масштаб: ±') + ORB[k].R + __(' a₀ (a₀ = 0,053 нм).</p>'); document.querySelectorAll('#orbbtn [data-orb]').forEach(function (b) { b.classList.toggle('on', b.dataset.orb === k); }); }
     $('orbbtn').addEventListener('click', function (e) { var b = e.target.closest('[data-orb]'); if (b) orb(b.dataset.orb); }); orb('1s');
     /* Больцман */
     function bz() {
@@ -137,14 +137,14 @@
       $('bzsvg').innerHTML = boltzSvg(T, Ea, cat);
       var x = Ee / (R * T), fr = C.erfc(Math.sqrt(x)) + 2 * Math.sqrt(x / Math.PI) * Math.exp(-x), x0 = Ea / (R * 300), fr0 = C.erfc(Math.sqrt(x0)) + 2 * Math.sqrt(x0 / Math.PI) * Math.exp(-x0);
       var k = Math.exp(-Ee / (R * T)) / Math.exp(-Ea / (R * 300));
-      $('bzout').innerHTML = '<p>Доля молекул с E ≥ Ea: <b>' + sci(fr) + '</b> (при 300 К без катализатора: ' + sci(fr0) + ').</p><p>Константа скорости по Аррениусу относительно 300 К без катализатора: <b>×' + (k >= 100 ? Math.round(k).toLocaleString('ru') : fmt(k, 2)) + '</b>.</p><p class="muted small">RT = ' + fmt(R * T, 2) + ' кДж/моль — средняя тепловая энергия на моль.</p>';
+      $('bzout').innerHTML = __('<p>Доля молекул с E ≥ Ea: <b>') + sci(fr) + __('</b> (при 300 К без катализатора: ') + sci(fr0) + __(').</p><p>Константа скорости по Аррениусу относительно 300 К без катализатора: <b>×') + (k >= 100 ? Math.round(k).toLocaleString('ru') : fmt(k, 2)) + '</b>.</p><p class="muted small">RT = ' + fmt(R * T, 2) + __(' кДж/моль — средняя тепловая энергия на моль.</p>');
     }
     ['bzT', 'bzE', 'bzC'].forEach(function (id) { $(id).addEventListener('input', bz); }); bz();
     /* равновесие */
     function eq() {
       var T = +$('eqT').value, P = +$('eqP').value, r = n2o4(T, P); $('eqTv').textContent = T; $('eqPv').textContent = fmt(P, 1);
       var cNO2 = r.xNO2 * P / (0.08314 * T); $('eqgas').style.background = 'rgba(150,62,20,' + Math.min(0.95, cNO2 * 22).toFixed(3) + ')';
-      $('eqout').innerHTML = '<p>Kp = <b>' + sci(r.Kp) + '</b> бар · степень диссоциации α = <b>' + fmt(100 * r.a, 1) + ' %</b></p><div class="axm-bars"><div><span>NO₂</span><i style="width:' + (100 * r.xNO2).toFixed(1) + '%;background:#a5501f"></i><b>' + fmt(100 * r.xNO2, 1) + ' %</b></div><div><span>N₂O₄</span><i style="width:' + (100 * r.xN2O4).toFixed(1) + '%;background:#7a8a99"></i><b>' + fmt(100 * r.xN2O4, 1) + ' %</b></div></div><p class="muted small">Нагрев → больше NO₂ (прямая реакция эндотермична). Сжатие → больше N₂O₄ (меньше молей газа), хотя цвет сначала темнеет: концентрация растёт от сжатия.</p>';
+      $('eqout').innerHTML = '<p>Kp = <b>' + sci(r.Kp) + __('</b> бар · степень диссоциации α = <b>') + fmt(100 * r.a, 1) + ' %</b></p><div class="axm-bars"><div><span>NO₂</span><i style="width:' + (100 * r.xNO2).toFixed(1) + '%;background:#a5501f"></i><b>' + fmt(100 * r.xNO2, 1) + ' %</b></div><div><span>N₂O₄</span><i style="width:' + (100 * r.xN2O4).toFixed(1) + '%;background:#7a8a99"></i><b>' + fmt(100 * r.xN2O4, 1) + __(' %</b></div></div><p class="muted small">Нагрев → больше NO₂ (прямая реакция эндотермична). Сжатие → больше N₂O₄ (меньше молей газа), хотя цвет сначала темнеет: концентрация растёт от сжатия.</p>');
     }
     ['eqT', 'eqP'].forEach(function (id) { $(id).addEventListener('input', eq); }); eq();
     /* титрование */
@@ -152,14 +152,14 @@
       var a = $('tiA').value, i = $('tiI').value, V = +$('tiV').value, r = titrSvg(a, i, V); $('tiVv').textContent = fmt(V, 1);
       $('tisvg').innerHTML = r.svg; $('tifl').style.setProperty('--fl', C.indColor(i, r.pH));
       var eqp = C.pH(0.0025, 0.0025, 0.05, ACIDS[a].Ka);
-      $('tiout').innerHTML = '<p>pH в колбе: <b>' + fmt(r.pH, 2) + '</b></p><p>pH в точке эквивалентности (25,0 cm³): <b>' + fmt(eqp, 2) + '</b>.' + (ACIDS[a].Ka ? ' При 12,5 cm³ (полунейтрализация) pH = pKa = ' + fmt(-Math.log10(ACIDS[a].Ka), 2) + '.' : '') + '</p><p class="muted small">' + C.ind[i].t + ': переход ' + fmt(C.ind[i].a, 1) + '–' + fmt(C.ind[i].b, 1) + '. ' + (eqp > 7.5 && i === 'mo' ? 'Для слабой кислоты не годится — изменит цвет задолго до эквивалентности.' : 'Посмотрите, лежит ли полоса на вертикальном участке.') + '</p>';
+      $('tiout').innerHTML = __('<p>pH в колбе: <b>') + fmt(r.pH, 2) + __('</b></p><p>pH в точке эквивалентности (25,0 cm³): <b>') + fmt(eqp, 2) + '</b>.' + (ACIDS[a].Ka ? __(' При 12,5 cm³ (полунейтрализация) pH = pKa = ') + fmt(-Math.log10(ACIDS[a].Ka), 2) + '.' : '') + '</p><p class="muted small">' + __(C.ind[i].t) + __(': переход ') + fmt(C.ind[i].a, 1) + '–' + fmt(C.ind[i].b, 1) + '. ' + (eqp > 7.5 && i === 'mo' ? __('Для слабой кислоты не годится — изменит цвет задолго до эквивалентности.') : __('Посмотрите, лежит ли полоса на вертикальном участке.')) + '</p>';
     }
     ['tiA', 'tiI', 'tiV'].forEach(function (id) { $(id).addEventListener('input', ti); }); ti();
     /* цвет */
     function cf() {
       var D = +$('cfD').value, w = 119627 / D, rgb = wl2rgb(w), s = seen(w); $('cfDv').textContent = D;
       $('cfabs').style.background = 'rgb(' + rgb.join(',') + ')'; $('cfsee').style.background = s[2];
-      $('cfout').innerHTML = '<p>λ поглощения = <b>' + Math.round(w) + ' нм</b> · раствор выглядит <b>' + s[1] + '</b>.</p><p class="muted small">Сильнее лиганд → больше Δ → поглощение сдвигается в синюю сторону. Цвета приближённые (цветовой круг).</p>';
+      $('cfout').innerHTML = __('<p>λ поглощения = <b>') + Math.round(w) + __(' нм</b> · раствор выглядит <b>') + __(s[1]) + __('</b>.</p><p class="muted small">Сильнее лиганд → больше Δ → поглощение сдвигается в синюю сторону. Цвета приближённые (цветовой круг).</p>');
     }
     $('cfD').addEventListener('input', cf); $('cfbtn').addEventListener('click', function (e) { var b = e.target.closest('[data-cf]'); if (b) { $('cfD').value = b.dataset.cf; cf(); } }); cf();
   });
