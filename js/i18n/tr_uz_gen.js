@@ -5056,7 +5056,9 @@
 "подключён": "ulangan",
 "Открыть профиль": "Profilni ochish",
 "Скопировать": "Nusxa olish",
-"Код скопирован": "Kod nusxalandi"
+"Код скопирован": "Kod nusxalandi",
+"Покажите его родителям, чтобы они могли следить за вашими успехами.": "Ota-onangizga koʻrsating, shunda ular yutuqlaringizni kuzatib borishlari mumkin.",
+"Покажите этот код родителям при регистрации. Доступ откроется после подтверждения администратором или учителем.": "Roʻyxatdan oʻtishda bu kodni ota-onangizga koʻrsating. Kirish administrator yoki oʻqituvchi tasdiqlagandan keyin ochiladi."
 };
   var k = Object.keys(T);
   I18N.add("uz", k, k.map(function (x) { return T[x]; }));
