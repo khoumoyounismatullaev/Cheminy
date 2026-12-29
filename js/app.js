@@ -3809,20 +3809,27 @@
     if (run && run.items) run.items = TS.localize(run.items);
     if (splashOn) { var hn = document.querySelector('.splash .hint'); if (hn) hn.textContent = __('нажмите, чтобы продолжить'); return; }
     if (!ready) return;
-    var y = window.scrollY, vals = [];
+    var y = window.scrollY, vals = [], opened = [].map.call($app.querySelectorAll('details'), function (d) { return d.open; });
     $app.querySelectorAll('input,textarea,select').forEach(function (el) {
       var key = el.name || el.id || (el.dataset.oq != null ? 'oq' + el.dataset.oq : ''); if (!key || el.type === 'file') return;
       var f = el.closest('[data-form]'); vals.push({ k: (f ? f.dataset.form : '') + '|' + key, v: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value, c: el.type === 'checkbox' || el.type === 'radio', r: el.type === 'radio' ? el.value : null });
     });
     keepScroll = true;
     try { route(); } finally { keepScroll = false; }
+    /* вернуть введённое и выбранное; если значение отличается от нового «по умолчанию» — заново применить его
+       (фильтр формул, поиск, выбор параграфа, переключатели «кому»), чтобы страница не сбрасывалась к началу */
+    var redo = [];
     vals.forEach(function (x) {
       $app.querySelectorAll('input,textarea,select').forEach(function (el) {
         var key = el.name || el.id || (el.dataset.oq != null ? 'oq' + el.dataset.oq : ''), f = el.closest('[data-form]');
         if ((f ? f.dataset.form : '') + '|' + key !== x.k || (x.r != null && el.value !== x.r)) return;
-        if (x.c) el.checked = x.v; else if (el.value !== x.v) el.value = x.v;
+        if (x.c) { if (el.checked !== x.v) { el.checked = x.v; if (el.type === 'radio' && x.v) redo.push([el, 'change']); } }
+        else if (el.value !== x.v) { el.value = x.v; redo.push([el, el.tagName === 'SELECT' ? 'change' : 'input']); }
       });
     });
+    redo.forEach(function (r) { if (r[0].dataset.act) return; try { r[0].dispatchEvent(new Event(r[1], { bubbles: true })); } catch (e) {} });
+    /* раскрытые блоки — по порядку; списки, которые дозагружаются позже, идут в конце страницы и не сбивают порядок */
+    [].forEach.call($app.querySelectorAll('details'), function (d, i) { if (i < opened.length && d.open !== opened[i]) d.open = opened[i]; });
     var sb = document.getElementById('startbtn'), ok = document.getElementById('rulesok'); if (sb && ok) sb.disabled = !ok.checked;
     window.scrollTo(0, y);
     if (ph) phoneRender();
