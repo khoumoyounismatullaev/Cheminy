@@ -497,7 +497,7 @@
     if (!(hasSec('D') || isStaff())) return pageSecSoon('D');
     var y = parseInt(parts[1], 10), v = parseInt(parts[2], 10), C = window.CERT, ttl = __('Подготовка к сертификату'), h;
     if (C.YEARS.indexOf(y) < 0 || (!C.list(y).length && !C.planned(y))) {
-      h = '<span class="label">' + __('Раздел') + ' D</span><h1>' + ttl + '</h1><p class="muted">' + __('Варианты по годам; 2019 год — полный сборник по темам. Выберите год.') + '</p>' + C.years();
+      h = '<span class="label">' + __('Раздел') + ' D</span><h1>' + ttl + '</h1><p class="muted">' + __('Варианты по годам; 2019–2022 годы — полные сборники по темам. Выберите год.') + '</p>' + C.years();
       return paint(shell('#/d', h));
     }
     var vs = C.list(y), tp = C.isTopics(y), k = vs.indexOf(v);

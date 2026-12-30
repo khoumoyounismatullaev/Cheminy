@@ -7,9 +7,9 @@
   /* подписи раздела на узбекском (сами вопросы пока только на русском) */
   if (window.I18N && I18N.add) I18N.add('uz',
     ['Подготовка к сертификату', 'Варианты 2004–2026 годов, сертификационные варианты.', 'Варианты 2004–2026 годов и сертификационные варианты. Выберите год, затем вариант.', 'Выберите вариант.',
-     'Готово вариантов:', 'готовится', 'Вариант', 'вопросов', 'Этот вариант пока готовится.', 'Все варианты', 'Сертификат', 'нет вариантов', 'тем', 'Тема', 'Все темы', 'Выберите тему.', 'Пока вопросов нет.', 'Варианты по годам; 2019 год — полный сборник по темам. Выберите год.'],
+     'Готово вариантов:', 'готовится', 'Вариант', 'вопросов', 'Этот вариант пока готовится.', 'Все варианты', 'Сертификат', 'нет вариантов', 'тем', 'Тема', 'Все темы', 'Выберите тему.', 'Пока вопросов нет.', 'Варианты по годам; 2019–2022 годы — полные сборники по темам. Выберите год.'],
     ['Sertifikatga tayyorgarlik', '2004–2026-yillar variantlari, sertifikat variantlari.', '2004–2026-yillar variantlari va sertifikat variantlari. Avval yilni, soʻng variantni tanlang.', 'Variantni tanlang.',
-     'Tayyor variantlar:', 'tayyorlanmoqda', 'Variant', 'ta savol', 'Bu variant hali tayyorlanmoqda.', 'Barcha variantlar', 'Sertifikat', 'variant yoʻq', 'ta mavzu', 'Mavzu', 'Barcha mavzular', 'Mavzuni tanlang.', 'Hozircha savollar yoʻq.', 'Yillar boʻyicha variantlar; 2019-yil — mavzular boʻyicha toʻliq toʻplam. Yilni tanlang.']);
+     'Tayyor variantlar:', 'tayyorlanmoqda', 'Variant', 'ta savol', 'Bu variant hali tayyorlanmoqda.', 'Barcha variantlar', 'Sertifikat', 'variant yoʻq', 'ta mavzu', 'Mavzu', 'Barcha mavzular', 'Mavzuni tanlang.', 'Hozircha savollar yoʻq.', 'Yillar boʻyicha variantlar; 2019–2022-yillar — mavzular boʻyicha toʻliq toʻplamlar. Yilni tanlang.']);
   var C = window.CERT = { YEARS: (function () { var a = []; for (var y = 2004; y <= 2026; y++) a.push(y); return a; })(), VARIANTS: 5, data: {} };
   /* у вопроса может быть узбекский оригинал: uq — текст, uo — варианты; он попадает в словарь, и при UZ показывается он */
   /* meta: { t: 'название варианта или темы' } — у сборников 2020+ варианты идут по темам, у 2019 — только темы */
