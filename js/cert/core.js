@@ -52,7 +52,7 @@
     return '<div class="cert-grid cert-years">' + C.YEARS.map(function (y) {
       var vs = C.list(y);
       if (!vs.length) return '<div class="cert-yr none"><span class="cert-card yr" aria-disabled="true"><b>' + y + '</b><small>' + __('нет вариантов') + '</small></span></div>';
-      if (C.isTopics(y)) return '<div class="cert-yr main"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b><small>' + vs.length + ' ' + __('тем') + ' · ' + C.total(y) + ' ' + __('вопросов') + '</small></a></div>';
+      if (C.isTopics(y)) return '<div class="cert-yr tpc"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b><small>' + vs.length + ' ' + __('тем') + ' · ' + C.total(y) + ' ' + __('вопросов') + '</small></a></div>';
       var pop = vs.map(function (v) { var t = C.title(y, v);
         return '<a href="#/d/' + y + '/' + v + '"><b>' + __('Вариант') + ' ' + v + '</b><span>' + (t ? __(t) + ' · ' : '') + C.data[y][v].length + ' ' + __('вопросов') + '</span></a>'; }).join('');
       return '<div class="cert-yr"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a><div class="cert-pop"><div class="cert-pop-h">' + y + '</div>' + pop + '</div></div>';
@@ -60,7 +60,7 @@
   };
   var big = function () { return window.matchMedia && matchMedia('(min-width:901px)').matches; };
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('.cert-yr:not(.main):not(.none)>.yr, .cert-pop-h') : null, open = document.querySelectorAll('.cert-yr.open');
+    var t = e.target.closest ? e.target.closest('.cert-yr:not(.tpc):not(.none)>.yr, .cert-pop-h') : null, open = document.querySelectorAll('.cert-yr.open');
     if (t && big()) { e.preventDefault(); var box = t.parentNode, was = box.classList.contains('open');
       for (var i = 0; i < open.length; i++) open[i].classList.remove('open');
       if (!was) box.classList.add('open'); return; }
