@@ -2013,11 +2013,11 @@ html[data-theme="dark"] .cert-img{filter:invert(1);mix-blend-mode:screen}
 .cert-card.tp{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:14px;padding:14px 18px;min-height:72px}
 .cert-card.tp em{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;background:#f4e3e5;color:#6e2430}
 .cert-card.tp b{flex:1 1 auto;min-width:0;font-size:15.5px;font-weight:700;letter-spacing:0;line-height:1.35}
-.cert-card.tp span{flex:none;white-space:nowrap;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--mint);color:var(--brand-dark,#075e51)}
+.cert-card.tp span{flex:none;white-space:nowrap;font-size:13px;color:var(--muted);font-weight:600}
 [data-theme="dark"] .cert-card.tp em{background:#3a2629;color:#f0d3d7}
 @media (max-width:900px){
   .cert-grid.cert-topics{grid-template-columns:minmax(0,1fr);gap:10px}
   .cert-grid.cert-topics .cert-card.tp{flex-direction:row;align-items:center;justify-content:flex-start;padding:12px 14px;min-height:0}
   .cert-grid.cert-topics .cert-card.tp b{font-size:15px}
-  .cert-grid.cert-topics .cert-card.tp span{font-size:12px;padding:3px 8px}
+  .cert-grid.cert-topics .cert-card.tp span{font-size:12px}
 }
