@@ -1998,9 +1998,13 @@ html[data-theme="dark"] .cert-img{filter:invert(1);mix-blend-mode:screen}
 
 /* раздел D: год-сборник 2019 (тёмно-красный), годы без вариантов (тёмно-серые), карточки тем */
 .cert-card.yr small{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px;text-align:center}
-.cert-yr.tpc>.yr{background:#7a1f2b;border-color:#7a1f2b;color:#fff}
-.cert-yr.tpc>.yr small{color:#f3d6da}
-.cert-yr.tpc>a.yr:hover{border-color:#5c1520;background:#8a2532}
+.cert-yr.tpc>.yr{background:#f4e3e5;border-color:#e2bcc2;color:#6e2430}
+.cert-yr.tpc>.yr b{color:#6e2430}
+.cert-yr.tpc>.yr small{color:#8a4a54}
+.cert-yr.tpc>a.yr:hover{border-color:#b7707b;background:#efd8db}
+[data-theme="dark"] .cert-yr.tpc>.yr{background:#3a2629;border-color:#5a383e;color:#f0d3d7}
+[data-theme="dark"] .cert-yr.tpc>.yr b{color:#f0d3d7}
+[data-theme="dark"] .cert-yr.tpc>.yr small{color:#d4a9b0}
 .cert-yr.none>.yr{background:#d9dcdc;border-color:#c9cdcd;box-shadow:none;cursor:not-allowed;color:#5f6767}
 .cert-yr.none>.yr b{color:#5f6767}
 [data-theme="dark"] .cert-yr.none>.yr{background:#2b3131;border-color:#394141;color:#9aa3a3}
