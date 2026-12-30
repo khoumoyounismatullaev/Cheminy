@@ -496,18 +496,22 @@
     if (!window.CERT) return go('#/sections');
     if (!(hasSec('D') || isStaff())) return pageSecSoon('D');
     var y = parseInt(parts[1], 10), v = parseInt(parts[2], 10), C = window.CERT, ttl = __('Подготовка к сертификату'), h;
-    if (C.YEARS.indexOf(y) < 0) {
-      h = '<span class="label">' + __('Раздел') + ' D</span><h1>' + ttl + '</h1><p class="muted">' + __('Варианты 2004–2026 годов и сертификационные варианты. Выберите год, затем вариант.') + '</p>' + C.years();
+    if (C.YEARS.indexOf(y) < 0 || !C.list(y).length) {
+      h = '<span class="label">' + __('Раздел') + ' D</span><h1>' + ttl + '</h1><p class="muted">' + __('Варианты по годам; 2019 год — полный сборник по темам. Выберите год.') + '</p>' + C.years();
       return paint(shell('#/d', h));
     }
-    if (!(v >= 1 && v <= C.VARIANTS)) {
-      h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + '</h1><p class="muted">' + __('Выберите вариант.') + '</p>' + C.variants(y);
+    var vs = C.list(y), tp = C.isTopics(y), k = vs.indexOf(v);
+    if (k < 0) {
+      h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + '</h1><p class="muted">' + (tp ? __('Выберите тему.') : __('Выберите вариант.')) + '</p>' + C.variants(y);
       return paint(shell('#/d', h));
     }
-    var nav = '<div class="cert-nav">' + (v > 1 ? '<a class="btn ghost sm" href="#/d/' + y + '/' + (v - 1) + '">← ' + __('Вариант') + ' ' + (v - 1) + '</a>' : '<span></span>') +
-      '<a class="btn ghost sm" href="#/d/' + y + '">' + __('Все варианты') + ' ' + y + '</a>' +
-      (v < C.VARIANTS ? '<a class="btn ghost sm" href="#/d/' + y + '/' + (v + 1) + '">' + __('Вариант') + ' ' + (v + 1) + ' →</a>' : '<span></span>') + '</div>';
-    h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + ' · ' + __('Вариант') + ' ' + v + '</h1>' + C.questions(y, v) + nav;
+    var lab = function (n) { return tp ? __('Тема') + ' ' + n : __('Вариант') + ' ' + n; };
+    var nav = '<div class="cert-nav">' + (k > 0 ? '<a class="btn ghost sm" href="#/d/' + y + '/' + vs[k - 1] + '">← ' + lab(vs[k - 1]) + '</a>' : '<span></span>') +
+      '<a class="btn ghost sm" href="#/d/' + y + '">' + (tp ? __('Все темы') : __('Все варианты')) + ' ' + y + '</a>' +
+      (k < vs.length - 1 ? '<a class="btn ghost sm" href="#/d/' + y + '/' + vs[k + 1] + '">' + lab(vs[k + 1]) + ' →</a>' : '<span></span>') + '</div>';
+    var t = C.title(y, v);
+    h = '<span class="label">' + __('Раздел') + ' D · ' + ttl + '</span><h1>' + y + ' · ' + (tp ? __(t) : __('Вариант') + ' ' + v) + '</h1>' +
+      (!tp && t ? '<p class="muted">' + __(t) + '</p>' : '') + C.questions(y, v) + nav;
     paint(shell('#/d', h));
   }
   function pageStudentHome() {
