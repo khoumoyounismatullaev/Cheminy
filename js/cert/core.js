@@ -58,7 +58,7 @@
     var qs = C.variant(year, v);
     if (!qs) return '<div class="card"><p class="muted" style="margin:0">' + __('Этот вариант пока готовится.') + '</p></div>';
     return '<ol class="cert-qs">' + qs.map(function (x, i) {
-      return '<li class="cert-q"><div class="cert-qh"><span class="cert-n">' + (i + 1) + '</span><div class="cert-qt">' + fmt(__(esc(x.q))) + '</div></div>' +
+      return '<li class="cert-q"><div class="cert-qh"><span class="cert-n">' + (i + 1) + '</span><div class="cert-qt">' + fmt(__(esc(x.q))) + (x.img ? '<img class="cert-img" src="' + x.img + '" alt="" loading="lazy">' : '') + '</div></div>' +
         '<ul class="cert-opts">' + (x.o || []).map(function (o, j) { return '<li><b>' + L[j] + ')</b> <span>' + fmt(__(esc(o))) + '</span></li>'; }).join('') + '</ul></li>';
     }).join('') + '</ol>';
   };

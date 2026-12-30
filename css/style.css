@@ -1993,3 +1993,5 @@ body.modal-open{overflow:hidden}
 .cert-qt{white-space:normal}
 /* раздел D: тонкая линия между текстом вопроса и вариантами ответов */
 .cert-opts{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.cert-img{display:block;max-width:min(100%,340px);height:auto;margin:10px 0 2px;mix-blend-mode:multiply}
+html[data-theme="dark"] .cert-img{filter:invert(1);mix-blend-mode:screen}
