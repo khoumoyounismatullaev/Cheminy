@@ -2021,3 +2021,16 @@ html[data-theme="dark"] .cert-img{filter:invert(1);mix-blend-mode:screen}
   .cert-grid.cert-topics .cert-card.tp b{font-size:15px}
   .cert-grid.cert-topics .cert-card.tp span{font-size:12px}
 }
+
+/* телефон: ничего не должно выходить за ширину экрана */
+.cert-qt,.cert-opts span,.vc,.listrow .nm{overflow-wrap:anywhere}
+@media (max-width:900px){
+  .acc-two{grid-template-columns:minmax(0,1fr)}
+  .acc-two>*,.card,.elcard>*,.cols>*,.grid>*{min-width:0}
+  .elcard{grid-template-columns:minmax(0,1fr)}
+  .elside{flex-wrap:wrap;min-width:0}
+  .elside svg{max-width:100%;height:auto}
+  .elfacts{min-width:0}
+  .chip{max-width:100%;white-space:normal}
+  .secpills{flex-wrap:wrap;overflow:visible}
+}
