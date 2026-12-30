@@ -11,7 +11,17 @@
     ['Sertifikatga tayyorgarlik', '2004–2026-yillar variantlari, sertifikat variantlari.', '2004–2026-yillar variantlari va sertifikat variantlari. Avval yilni, soʻng variantni tanlang.', 'Variantni tanlang.',
      'Tayyor variantlar:', 'tayyorlanmoqda', 'Variant', 'ta savol', 'Bu variant hali tayyorlanmoqda.', 'Barcha variantlar', 'Sertifikat']);
   var C = window.CERT = { YEARS: (function () { var a = []; for (var y = 2004; y <= 2026; y++) a.push(y); return a; })(), VARIANTS: 5, data: {} };
-  C.add = function (year, v, qs) { (C.data[year] = C.data[year] || {})[v] = qs; };
+  /* у вопроса может быть узбекский оригинал: uq — текст, uo — варианты; он попадает в словарь, и при UZ показывается он */
+  C.add = function (year, v, qs) {
+    (C.data[year] = C.data[year] || {})[v] = qs;
+    if (!(window.I18N && I18N.add)) return;
+    var k = [], u = [];
+    qs.forEach(function (x) {
+      if (x.uq) { k.push(x.q); u.push(x.uq); }
+      (x.uo || []).forEach(function (o, j) { if (o && x.o[j] != null && o !== x.o[j]) { k.push(x.o[j]); u.push(o); } });
+    });
+    if (k.length) I18N.add('uz', k, u);
+  };
   C.variant = function (year, v) { return (C.data[year] || {})[v] || null; };
   C.ready = function (year) { var d = C.data[year] || {}, n = 0; for (var v = 1; v <= C.VARIANTS; v++) if (d[v] && d[v].length) n++; return n; };
   var L = ['A', 'B', 'C', 'D', 'E'];
