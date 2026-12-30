@@ -16,6 +16,15 @@
   C.ready = function (year) { var d = C.data[year] || {}, n = 0; for (var v = 1; v <= C.VARIANTS; v++) if (d[v] && d[v].length) n++; return n; };
   var L = ['A', 'B', 'C', 'D', 'E'];
   var esc = function (s) { return String(s == null ? '' : s); };   /* тексты вопросов — свои данные сайта, в них разрешена разметка формул */
+  /* короткая запись формул в данных: H_2SO_4 → H<sub>2</sub>SO<sub>4</sub>, CO_3^{2-} → …<sup>2−</sup>, _{n} и ^{…} — любые;
+     «->» → стрелка, «<=>» → обратимая; [[+Zn]] — подпись над стрелкой схемы превращений */
+  var fmt = C.fmt = function (t) {
+    return String(t)
+      .replace(/\[\[([^\]]+)\]\]/g, '<span class="cert-ar"><small>$1</small>⟶</span>')
+      .replace(/<=>/g, '⇄').replace(/->/g, '→')
+      .replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/_(\d+)/g, '<sub>$1</sub>')
+      .replace(/\^\{([^}]*)\}/g, function (m, x) { return '<sup>' + x.replace(/-/g, '−') + '</sup>'; });
+  };
 
   /* список годов. На большом экране при наведении (или нажатии) год выделяется и под ним раскрываются 5 вариантов;
      на телефоне нажатие открывает отдельную страницу года, как раньше. */
@@ -49,8 +58,8 @@
     var qs = C.variant(year, v);
     if (!qs) return '<div class="card"><p class="muted" style="margin:0">' + __('Этот вариант пока готовится.') + '</p></div>';
     return '<ol class="cert-qs">' + qs.map(function (x, i) {
-      return '<li class="cert-q"><div class="cert-qh"><span class="cert-n">' + (i + 1) + '</span><div class="cert-qt">' + __(esc(x.q)) + '</div></div>' +
-        '<ul class="cert-opts">' + (x.o || []).map(function (o, j) { return '<li><b>' + L[j] + ')</b> <span>' + __(esc(o)) + '</span></li>'; }).join('') + '</ul></li>';
+      return '<li class="cert-q"><div class="cert-qh"><span class="cert-n">' + (i + 1) + '</span><div class="cert-qt">' + fmt(__(esc(x.q))) + '</div></div>' +
+        '<ul class="cert-opts">' + (x.o || []).map(function (o, j) { return '<li><b>' + L[j] + ')</b> <span>' + fmt(__(esc(o))) + '</span></li>'; }).join('') + '</ul></li>';
     }).join('') + '</ol>';
   };
 })();
