@@ -56,7 +56,7 @@
       var vs = C.list(y);
       if (!vs.length && C.planned(y)) return '<div class="cert-yr soon"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a></div>';
       if (!vs.length) return '<div class="cert-yr none"><span class="cert-card yr" aria-disabled="true"><b>' + y + '</b><small>' + __('нет вариантов') + '</small></span></div>';
-      if (C.isTopics(y)) return '<div class="cert-yr tpc"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b><small>' + vs.length + ' ' + __('тем') + ' · ' + C.total(y) + ' ' + __('вопросов') + '</small></a></div>';
+      if (C.isTopics(y)) return '<div class="cert-yr tpc"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a></div>';
       var pop = vs.map(function (v) { var t = C.title(y, v);
         return '<a href="#/d/' + y + '/' + v + '"><b>' + __('Вариант') + ' ' + v + '</b><span>' + (t ? __(t) + ' · ' : '') + C.data[y][v].length + ' ' + __('вопросов') + '</span></a>'; }).join('');
       return '<div class="cert-yr"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a><div class="cert-pop"><div class="cert-pop-h">' + y + '</div>' + pop + '</div></div>';
