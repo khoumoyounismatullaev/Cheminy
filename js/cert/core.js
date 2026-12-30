@@ -7,9 +7,9 @@
   /* подписи раздела на узбекском (сами вопросы пока только на русском) */
   if (window.I18N && I18N.add) I18N.add('uz',
     ['Подготовка к сертификату', 'Варианты 2004–2026 годов, сертификационные варианты.', 'Варианты 2004–2026 годов и сертификационные варианты. Выберите год, затем вариант.', 'Выберите вариант.',
-     'Готово вариантов:', 'готовится', 'Вариант', 'вопросов', 'Этот вариант пока готовится.', 'Все варианты', 'Сертификат', 'нет вариантов', 'тем', 'Тема', 'Все темы', 'Выберите тему.', 'Варианты этого года скоро появятся. Пока 0 вопросов.', 'Варианты по годам; 2019 год — полный сборник по темам. Выберите год.'],
+     'Готово вариантов:', 'готовится', 'Вариант', 'вопросов', 'Этот вариант пока готовится.', 'Все варианты', 'Сертификат', 'нет вариантов', 'тем', 'Тема', 'Все темы', 'Выберите тему.', 'Пока вопросов нет.', 'Варианты по годам; 2019 год — полный сборник по темам. Выберите год.'],
     ['Sertifikatga tayyorgarlik', '2004–2026-yillar variantlari, sertifikat variantlari.', '2004–2026-yillar variantlari va sertifikat variantlari. Avval yilni, soʻng variantni tanlang.', 'Variantni tanlang.',
-     'Tayyor variantlar:', 'tayyorlanmoqda', 'Variant', 'ta savol', 'Bu variant hali tayyorlanmoqda.', 'Barcha variantlar', 'Sertifikat', 'variant yoʻq', 'ta mavzu', 'Mavzu', 'Barcha mavzular', 'Mavzuni tanlang.', 'Bu yil variantlari tez orada qoʻshiladi. Hozircha 0 ta savol.', 'Yillar boʻyicha variantlar; 2019-yil — mavzular boʻyicha toʻliq toʻplam. Yilni tanlang.']);
+     'Tayyor variantlar:', 'tayyorlanmoqda', 'Variant', 'ta savol', 'Bu variant hali tayyorlanmoqda.', 'Barcha variantlar', 'Sertifikat', 'variant yoʻq', 'ta mavzu', 'Mavzu', 'Barcha mavzular', 'Mavzuni tanlang.', 'Hozircha savollar yoʻq.', 'Yillar boʻyicha variantlar; 2019-yil — mavzular boʻyicha toʻliq toʻplam. Yilni tanlang.']);
   var C = window.CERT = { YEARS: (function () { var a = []; for (var y = 2004; y <= 2026; y++) a.push(y); return a; })(), VARIANTS: 5, data: {} };
   /* у вопроса может быть узбекский оригинал: uq — текст, uo — варианты; он попадает в словарь, и при UZ показывается он */
   /* meta: { t: 'название варианта или темы' } — у сборников 2020+ варианты идут по темам, у 2019 — только темы */
@@ -48,13 +48,13 @@
 
   /* список годов. На большом экране при наведении (или нажатии) год выделяется и под ним раскрываются 5 вариантов;
      на телефоне нажатие открывает отдельную страницу года, как раньше. */
-  /* годы, по которым варианты точно есть, но ещё не добавлены: обычная карточка с «0 вопросов» */
-  C.PLANNED = [2011, 2023];
+  /* годы, по которым варианты есть, но ещё не добавлены: обычная карточка, внутри «Пока вопросов нет» */
+  C.PLANNED = [2011, 2023, 2024];
   C.planned = function (y) { return C.PLANNED.indexOf(y) >= 0; };
   C.years = function () {
     return '<div class="cert-grid cert-years">' + C.YEARS.map(function (y) {
       var vs = C.list(y);
-      if (!vs.length && C.planned(y)) return '<div class="cert-yr soon"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b><small>0 ' + __('вопросов') + '</small></a></div>';
+      if (!vs.length && C.planned(y)) return '<div class="cert-yr soon"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b></a></div>';
       if (!vs.length) return '<div class="cert-yr none"><span class="cert-card yr" aria-disabled="true"><b>' + y + '</b><small>' + __('нет вариантов') + '</small></span></div>';
       if (C.isTopics(y)) return '<div class="cert-yr tpc"><a class="cert-card yr" href="#/d/' + y + '"><b>' + y + '</b><small>' + vs.length + ' ' + __('тем') + ' · ' + C.total(y) + ' ' + __('вопросов') + '</small></a></div>';
       var pop = vs.map(function (v) { var t = C.title(y, v);
@@ -73,7 +73,7 @@
   /* варианты одного года */
   C.variants = function (year) {
     var tp = C.isTopics(year);
-    if (!C.list(year).length) return '<div class="card"><p class="muted" style="margin:0">' + __('Варианты этого года скоро появятся. Пока 0 вопросов.') + '</p></div>';
+    if (!C.list(year).length) return '<div class="card" style="margin-top:14px"><p class="muted" style="margin:0">' + __('Пока вопросов нет.') + '</p></div>';
     return '<div class="cert-grid' + (tp ? ' cert-topics' : '') + '">' + C.list(year).map(function (v) {
       var t = C.title(year, v), n = C.data[year][v].length + ' ' + __('вопросов');
       return '<a class="cert-card' + (tp ? ' tp' : '') + '" href="#/d/' + year + '/' + v + '">' + (tp ? '<em>' + v + '</em><b>' + __(t) + '</b><span>' + n + '</span>' :
