@@ -28,6 +28,17 @@
     });
     if (k.length) I18N.add('uz', k, u);
   };
+  /* узбекский перевод вопросов: js/cert/uz/yГОД.js, по номерам вопросов варианта: [текст, [варианты ответов]], 0 — без перевода */
+  C.uzAdd = function (year, v, arr) {
+    var qs = (C.data[year] || {})[v]; if (!qs || !(window.I18N && I18N.add)) return;
+    var k = [], u = [];
+    arr.forEach(function (e, i) {
+      var x = qs[i]; if (!x || !e) return;
+      if (e[0] && !x.uq) { k.push(x.q); u.push(e[0]); }
+      (e[1] || []).forEach(function (o, j) { if (o && x.o && x.o[j] != null) { k.push(x.o[j]); u.push(o); } });
+    });
+    if (k.length) I18N.add('uz', k, u);
+  };
   C.variant = function (year, v) { return (C.data[year] || {})[v] || null; };
   /* номера вариантов (или тем) года по порядку; год-«сборник по темам» помечается C.topicsYear(2019) */
   C.list = function (year) { return Object.keys(C.data[year] || {}).map(Number).sort(function (a, b) { return a - b; }); };
