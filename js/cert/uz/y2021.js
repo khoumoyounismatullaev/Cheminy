@@ -1,7 +1,7 @@
 /* Раздел D · 2021 год: узбекский перевод вопросов и вариантов ответов */
 (function () {
   var C = window.CERT; if (!C || !C.uzAdd) return;
-  C.uzAdd(2021, 1, [0,0,0,0,0,0,0,0,0,0,0,0,0,[0,["faqat 1","faqat 2",0,"1 va 2"]],0,0,0,0,0,0,0,0,[0,[0,"uglerod","oltingugurt","kremniy"]],0,0,0,[0,[0,"xrom","temir",0]],0,[0,["fosfor","temir","bor","alyuminiy"]],[0,["rux","kalsiy","magniy","mis"]],0,[0,["Lomonosov",0,"Lavuazye",0]],0,0,0,0,0,0,0,0,[0,[0,0,"oltingugurt","kremniy"]],0,0,0,0,0,0]);
+  C.uzAdd(2021, 1, [0,0,0,0,0,0,0,0,0,0,0,0,0,[0,["faqat 1","faqat 2",0,"1 va 2"]],0,0,0,0,0,0,0,0,[0,[0,"uglerod","oltingugurt","kremniy"]],0,0,0,[0,["marganes","xrom","temir",0]],0,[0,["fosfor","temir","bor","alyuminiy"]],[0,["rux","kalsiy","magniy","mis"]],0,[0,["Lomonosov",0,"Lavuazye",0]],0,0,0,0,0,0,0,0,[0,["selen",0,"oltingugurt","kremniy"]],0,0,0,0,0,0]);
   C.uzAdd(2021, 2, [0,0,0,[0,["azot","kislorod",0,"vodorod"]],0,0,0,0,0,[0,["oltingugurt","yod","brom",0]],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]);
   C.uzAdd(2021, 3, [[0,["markaziy atomning valentligi",0,"protonlarning umumiy soni",0]],0,0,[0,[0,0,0,"1 va 3"]],[0,[0,"ion","metall",0]],0,0,0,0,0,0,0,0,0,0,[0,["atom","molekulyar","metall","ion"]],[0,["azot(V) oksid",0,"ammiak",0]],0,0,0,0,0,0,0,0,[0,["ion","atom",0,0]],0,0,0]);
   C.uzAdd(2021, 4, [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,[0,["faqat 2",0,0,0]],0,0,0,0,0,0]);
