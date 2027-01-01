@@ -2034,3 +2034,25 @@ html[data-theme="dark"] .cert-img{filter:invert(1);mix-blend-mode:screen}
   .chip{max-width:100%;white-space:normal}
   .secpills{flex-wrap:wrap;overflow:visible}
 }
+
+/* пример к формуле с полным решением (решение свёрнуто) */
+.fc-ex.fx{display:block}
+.fx .fc-k{display:block;margin-bottom:4px}
+.fx-q{margin:0 0 6px;line-height:1.45;font-size:14px}
+.fx-det summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--brand);padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface2)}
+.fx-det summary::-webkit-details-marker{display:none}
+.fx-det summary::after{content:'';width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.fx-det[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.fx-det .fx-close,.fx-det[open] .fx-open{display:none}
+.fx-det[open] .fx-close{display:inline}
+.fx-det[open]>summary{margin-bottom:4px}
+.fx-h{font-weight:700;font-size:13px;margin:6px 0 2px}
+.fx-d,.fx-s{margin:0;padding-left:18px;line-height:1.4;font-size:13.5px}
+.fx-d li,.fx-s li{margin:2px 0;overflow-wrap:anywhere}
+.fx-s li>span:first-child{display:block}
+.fx-m{display:inline-block;margin:3px 0 1px;padding:4px 8px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;font-family:'STIX Two Text',Cambria,'Times New Roman',serif;font-size:15px;max-width:100%}
+.fx-m .frac{vertical-align:middle}
+.fx-a{margin-top:6px;padding:5px 9px;border-radius:8px;background:var(--mint);line-height:1.4;font-size:13.5px}
+/* длинная формула словами переносится на телефоне, а не обрезается */
+.fc-math{white-space:normal;overflow-wrap:break-word}
+.fc-math .frac,.fc-math sub,.fc-math sup{white-space:nowrap}
