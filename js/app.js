@@ -23,14 +23,14 @@
   var FREE_E = true;
   /* новые примеры к формулам: пока учитель их не проверил, видят только администратор и учителя. Проверили — поставить true */
   var FEX_OK = false;
-  function hasSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ADMIN_ONLY.indexOf(s) >= 0) return false; if (ME.role === 'student' && !isApproved()) return false; if (secLocked(s)) return false; if (s === 'E' && FREE_E && starter()) return true; return (ME.chem_access || []).indexOf(s) >= 0 || accHas(s); }
+  function hasSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ADMIN_ONLY.indexOf(s) >= 0) return false; if (secLocked(s)) return false; if (s === 'E' && FREE_E && starter()) return true; if (ME.role === 'student' && !isApproved()) return false; return (ME.chem_access || []).indexOf(s) >= 0 || accHas(s); }
   /* раздел открыт по доступу (куплен, пробный или выдан), без бесплатного раздела E */
   function paidSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ME.role === 'student' && !isApproved()) return false; if (secLocked(s)) return false; return (ME.chem_access || []).indexOf(s) >= 0 || accHas(s); }
   /* формулы и справочные таблицы открыты, если открыт хотя бы один раздел; закрыты все разделы — закрыты и формулы */
   /* администратор может открыть формулы отдельно (раздел F в «Доступе к материалам») или закрыть их блокировкой F */
   function formOpen() { if (!ME) return false; if (isStaff()) return true; if (!starter() || secLocked('F')) return false; return ['A', 'B', 'C', 'D'].some(paidSec) || (ME.chem_access || []).indexOf('F') >= 0 || accHas('F'); }
-  /* стартовый доступ (бесплатные темы, педагогическая химия) — только ученику, которого приняли в группу */
-  function starter() { return !ME || ME.role !== 'student' || (isApproved() && !!ME.group_id); }
+  /* стартовый доступ (бесплатные темы, педагогическая химия) — каждому, кто зарегистрировался и вошёл; группа и одобрение не нужны */
+  function starter() { return !!ME; }
   /* раздел временно закрыт администратором для группы ученика (результаты при этом сохраняются) */
   function LOCKNOTE() { var on = ['A', 'B', 'C', 'D', 'E'].some(secLocked); return on ? '<div class="notice info" style="margin:8px 0 0">🛠 ' + __('Раздел временно закрыт на обновление. Ваши результаты сохранены — всё вернётся, когда раздел откроют.') + '</div>' : ''; }
   function secLocked(s) { return !!ME && ME.role === 'student' && !!ME.acc && (ME.acc.locks || []).some(function (l) { return (l.secs || []).indexOf(s) >= 0 && (!l.until || dayStr() <= String(l.until).slice(0, 10)); }); }
@@ -65,7 +65,7 @@
   function resUrl(id, tid) { return (isHT(tid) ? '#/h/result/' : '#/result/') + id; }
   function wasRead(uid, tid) { return D.reads.some(function (r) { return r.user_id === uid && r.topic_id === tid && r.read_at; }); }
   var HMIN = 100, RUNRE = /#\/(topic\/\d+|h\/\d+\/t\/\d+|c\/t\/\d+)\/run/;
-  function canStudy(p) { return p && (p.role === 'admin' || p.role === 'teacher' || (p.role === 'student' && p.group_id)); }
+  function canStudy(p) { return p && (p.role === 'admin' || p.role === 'teacher' || p.role === 'student'); }
   function pct(a, b) { return b ? a / b * 100 : 0; }   /* без округления: показывается через TS.fmtPct (правило ,5) */
 
   function prog(uid) {
@@ -109,8 +109,7 @@
     var mh = /^#\/([bc])(\/|$)/.exec(location.hash), sk = mh ? mh[1] : secChosen() === 'C' ? 'c' : secChosen() === 'B' ? 'b' : '', tpH = sk ? '#/' + sk : '#/topics', tsH = sk ? '#/' + sk + '/tests' : '#/tests';
     var nav = '', r = ME.role, pend = D.links.filter(function (l) { return l.status === 'pending'; }).length;
     var waitSt = r === 'student' && !isApproved();
-    if (waitSt) nav = nvl('#/', __('Главная'), cur);
-    else if (r === 'student') { nav = nvl('#/sections', __('Разделы'), cur) + nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl(tpH, __('Темы'), cur) + nvl('#/formulas', __('Формулы'), cur) + nvl(tsH, __('Тесты'), cur); }
+    if (r === 'student') { nav = nvl('#/sections', __('Разделы'), cur) + nvl('#/', __('Главная'), cur); if (canStudy(ME)) nav += nvl(tpH, __('Темы'), cur) + nvl('#/formulas', __('Формулы'), cur) + nvl(tsH, __('Тесты'), cur); }
     else if (r === 'parent') nav = nvl('#/', __('Главная'), cur);
     else if (r === 'manager') nav = '<div class="nav-h">' + __('Менеджер') + '</div>' + nvl('#/admin/billing', __('Группы и оплаты'), cur) + nvl('#/admin', __('Новые ученики'), cur, D.profiles.filter(function (p) { return p.role === 'student' && !isApproved(p); }).length) + nvl('#/admin/parents', __('Родители'), cur);
     else {
@@ -529,8 +528,9 @@
     if (!ME.group_id) return paint(shell('#/', pendingStudent()));
     paint(shell('#/', accNotice() + studentDash(ME.id, false)));
   }
+  function freeBtn() { return '<a class="chip" style="background:#fff;color:#075e51;text-decoration:none" href="#/sections">' + __('Выбрать раздел') + ' →</a>'; }
   function pendingStudent() {
-    var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + __('!</h1><p>Аккаунт создан. Администратор скоро добавит вас в группу, и откроются темы и тесты. А пока почитайте то, что приготовила команда.</p><span class="chip" style="background:#fff;color:#075e51">Ждём добавления в группу</span></section>');
+    var h = __('<section class="hero"><span class="label">Добро пожаловать</span><h1>Здравствуйте, ') + esc(ME.first_name || __('гость')) + '!</h1><p>' + __('Аккаунт создан. Бесплатные темы уже открыты — выберите раздел. Когда администратор добавит вас в группу, откроются группа, экзамены и журнал.') + '</p>' + freeBtn() + '</section>';
     /* шаги и код для родителя — рядом; ниже общие материалы (на широком экране в две колонки) */
     h += pendTop() + generalHtml('s', GENERAL.title, GENERAL.intro).replace('<div class="general">', '<div class="general gen2">');
     return h;
@@ -562,7 +562,7 @@
     return __('<div class="card stepper"><h3>Ваш путь к занятиям</h3><ol>') +
       '<li class="done"><i>✓</i><div><b>' + __('Регистрация') + '</b><span>' + __('Аккаунт создан') + '</span></div></li>' +
       '<li class="' + st2 + '"><i>' + (st2 === 'done' ? '✓' : '2') + '</i><div><b>' + __('Подтверждение телефона') + '</b><span>' + d2 + '</span>' + btn2 + '</div></li>' +
-      '<li class="' + st3 + '"><i>' + (st3 === 'done' ? '✓' : '3') + '</i><div><b>' + __('Одобрение администратором') + '</b><span>' + (hasG ? __('Вы в группе') : !isApproved(u) ? __('Ждём одобрения администратора') : __('Администратор добавит вас в группу, и откроются темы и тесты')) + '</span></div></li></ol></div>';
+      '<li class="' + st3 + '"><i>' + (st3 === 'done' ? '✓' : '3') + '</i><div><b>' + __('Одобрение администратором') + '</b><span>' + (hasG ? __('Вы в группе') : !isApproved(u) ? __('Ждём одобрения администратора') : __('Администратор добавит вас в группу: откроются группа, экзамены и журнал')) + '</span></div></li></ol></div>';
   }
   var ph = null;
   function phoneClose() { var o = document.getElementById('phov'); if (o) o.remove(); ph = null; }
@@ -2396,7 +2396,7 @@
     return tn;
   }
   function pageAwaitApproval() {
-    var h = '<section class="hero"><span class="label">' + __('Добро пожаловать') + '</span><h1>✅ ' + __('Регистрация успешно завершена') + '</h1><p>' + __('Подтвердите номер телефона и дождитесь одобрения администратора.') + '</p></section>' + pendTop() +
+    var h = '<section class="hero"><span class="label">' + __('Добро пожаловать') + '</span><h1>✅ ' + __('Регистрация успешно завершена') + '</h1><p>' + __('Подтвердите номер телефона и дождитесь одобрения администратора. Бесплатные темы уже открыты.') + '</p>' + freeBtn() + '</section>' + pendTop() +
       generalHtml('s', GENERAL.title, GENERAL.intro).replace('<div class="general">', '<div class="general gen2">');
     paint(shell('#/', h));
     clearInterval(waitTimer2);
@@ -3270,7 +3270,7 @@
     if (a === 'roles-check' && API.mode === 'demo') return pageDemo();
     if (ME.device_blocked) return pageDeviceBlocked();
     var r = ME.role;
-    if (r === 'student' && !isApproved() && !/^(profile|info|contact)$/.test(a)) { softRefresh(); return pageAwaitApproval(); }
+    if (r === 'student' && !isApproved() && (!a || /^(group|messages|exams|exam|journal|calendar)$/.test(a))) { softRefresh(); return pageAwaitApproval(); }
     document.body.classList.toggle('subj-hist', a === 'h' && canHist());
     themeColor(a === 'h' && canHist());
     if (a === 'h' && I18N.lang === 'en' && canHist()) { I18N.set('ru'); return; }
@@ -3283,7 +3283,7 @@
     if (a === 'd' && r !== 'parent') return pageCert(parts);
     if ((a === 'c' || a === 'b') && r !== 'parent') return routeInorg(parts);
     if (!a && r === 'student' && !secChosen()) return pageSections();
-    if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar|result)$/.test(a)) return go('#/');
+    if (r === 'student' && !ME.group_id && /^(group|messages|exams|exam|journal|calendar)$/.test(a)) return go('#/');
     if (a === 'profile') return pageProfile(parts[1] || null);
     if (a === 'child' && r === 'parent') return pageChild(parts[1]);
     if (a === 'result') return pageResult(parts[1]);
@@ -3356,7 +3356,7 @@
       empty[0].value = fNum(r); empty[0].classList.add('got'); out.innerHTML = '<b>' + empty[0].parentNode.querySelector('span').textContent + ' = ' + fNum(r) + '</b>';
     },
     fclear: function (el) { var box = el.closest('.fcalc'); [].forEach.call(box.querySelectorAll('input'), function (i) { i.value = ''; i.classList.remove('got'); }); box.querySelector('.fc-out').textContent = ''; },
-    pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' ? '#/' : '#/topics') : id === 'C' ? '#/c' : id === 'B' ? '#/b' : id === 'E' ? '#/e' : id === 'D' ? '#/d' : '#/sec/' + id); },
+    pickSec: function (el) { var id = el.dataset.s; try { sessionStorage.setItem(secKey(), id); } catch (e) {} go(id === 'A' ? (ME.role === 'student' && ME.group_id && isApproved() ? '#/' : '#/topics') : id === 'C' ? '#/c' : id === 'B' ? '#/b' : id === 'E' ? '#/e' : id === 'D' ? '#/d' : '#/sec/' + id); },
     logoutConfirm: function () { if (confirm(__('Выйти из аккаунта? Чтобы зайти снова, понадобятся почта и пароль.'))) acts.logout(); },
     logout: function () { MUSIC.stop(); actFlush(); if (ACT.sess) API.actEnd(ACT.sess); ACT.sess = null; ACT.uid = null; ACT.last = null; API.signOut().then(function () { ME = null; D = null; run = null; clearInterval(runTimer); try { sessionStorage.removeItem('chem_splash'); } catch (e) {} go('#/role'); route(); }); },
     subjMenu: function () { menuClose(); var o = document.querySelector('.subjov'); if (o) return o.remove(); document.body.insertAdjacentHTML('beforeend', subjMenuHtml()); var f = document.querySelector('.subjitem'); if (f) f.focus(); },
