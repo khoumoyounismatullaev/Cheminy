@@ -4,6 +4,7 @@
     'Раздел виден в списке, но доступ к нему пока закрыт.': 'Boʻlim roʻyxatda koʻrinadi, lekin unga kirish hozircha yopiq.',
     'Эта тема видна в списке, но конспект и тест к ней пока закрыты.': 'Bu mavzu roʻyxatda koʻrinadi, lekin uning konspekti va testi hozircha yopiq.',
     'Пока ни у кого нет доступа. Всем, кого приняли, открыты: общая химия — темы 1–5, неорганика — 1–4, органика — 1–3 и педагогическая химия.': 'Hozircha hech kimda kirish yoʻq. Qabul qilinganlarning barchasiga ochiq: umumiy kimyo — 1–5-mavzular, anorganik — 1–4, organik — 1–3 va pedagogik kimyo.',
+    'Формулы и таблицы': 'Formulalar va jadvallar',
     'Дано': 'Berilgan',
     'Решение': 'Yechish',
     'Ответ': 'Javob',

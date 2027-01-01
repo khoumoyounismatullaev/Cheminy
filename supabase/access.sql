@@ -42,7 +42,7 @@ $$;
 
 create or replace function public.chem_secs(p_secs text) returns text[]
 language sql immutable as $$
-  select coalesce(array_agg(distinct x order by x), '{}') from regexp_split_to_table(upper(coalesce(p_secs, '')), '') x where x in ('A', 'B', 'C', 'D', 'E');
+  select coalesce(array_agg(distinct x order by x), '{}') from regexp_split_to_table(upper(coalesce(p_secs, '')), '') x where x in ('A', 'B', 'C', 'D', 'E', 'F');
 $$;
 
 -- 3. команды

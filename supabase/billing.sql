@@ -218,6 +218,7 @@ language sql stable security definer set search_path = public as $$
   select not public.sec_locked(p_uid, p_sec) and exists (
     select 1 from public.profiles p where p.id = p_uid and (
       p.role::text = 'admin' or p_sec = any(coalesce(p.chem_access, '{}'))
+      or (p_sec = 'E' and (p.role::text in ('teacher', 'manager') or (p.role::text = 'student' and p.approved_at is not null and p.group_id is not null)))
       or exists (select 1 from public.subscriptions s where s.user_id = p.id and s.sec = p_sec and s.canceled_at is null and now() >= s.starts_at and now() < s.ends_at)
       or exists (select 1 from public.group_trials g where g.group_id = p.group_id and p_sec = any(g.secs) and (now() at time zone 'Asia/Tashkent')::date <= g.until)));
 $$;
@@ -229,6 +230,10 @@ begin
   select * into p from public.profiles where id = new.user_id;
   if p.role::text = 'student' and new.topic_id < 600 and p.approved_at is null then
     raise exception 'CHEM_APPROVE: аккаунт ещё не одобрен администратором';
+  end if;
+  -- бесплатные темы открываются только ученику, которого приняли в группу
+  if p.role::text = 'student' and p.group_id is null and (new.topic_id between 1 and 5 or new.topic_id between 201 and 204 or new.topic_id between 301 and 303) then
+    raise exception 'CHEM_GROUP: ученик ещё не в группе';
   end if;
   -- без доступа открыты: общая химия темы 1–5, неорганика 1–4 (201–204), органика 1–3 (301–303)
   if (new.topic_id between 1 and 5 and public.sec_locked(p.id, 'A')) or (new.topic_id between 201 and 204 and public.sec_locked(p.id, 'C'))

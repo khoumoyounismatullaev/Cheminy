@@ -410,7 +410,7 @@
     /* заказ разделов: оплата картой на счёт владельца; доступ открывается после подтверждения оплаты */
     A.lockSet = function (groups, secs, until, note, users) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Закрывать разделы может только администратор.'));
-      secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
+      secs = (secs || []).filter(function (x) { return 'ABCDEF'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
       if (!db.locks) db.locks = [];
       var add = function (g, u) { db.locks.push({ id: uid(), group_id: g, user_id: u || null, secs: secs, until: until || null, note: String(note || '').slice(0, 200), created_by: m.id, created_at: new Date().toISOString(), lifted_at: null }); };
       if (users && users.length) users.forEach(function (u) { add(null, u); }); else (groups && groups.length ? groups : [null]).forEach(function (g) { add(g); });
@@ -420,7 +420,7 @@
     A.lockPurge = function (groups, users, secs, word, note) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Закрывать разделы может только администратор.'));
       if (word !== 'DEMO') return fail(__('Неверное кодовое слово'));
-      secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
+      secs = (secs || []).filter(function (x) { return 'ABCDEF'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
       var st = db.profiles.filter(function (p) { return p.role === 'student' && (users && users.length ? users.indexOf(p.id) >= 0 : !(groups && groups.length) || groups.indexOf(p.group_id) >= 0); }), ids = st.map(function (p) { return p.id; });
       var hit = function (t) { return (secs.indexOf('A') >= 0 && t >= 1 && t <= 63) || (secs.indexOf('C') >= 0 && t > 200 && t < 300) || (secs.indexOf('B') >= 0 && t > 300 && t < 400) || (secs.indexOf('E') >= 0 && t > 400 && t < 500); };
       st.forEach(function (p) { p.chem_access = (p.chem_access || []).filter(function (x) { return secs.indexOf(x) < 0; }); });
@@ -433,7 +433,7 @@
     A.orderCreate = function (sid, secs, method) {
       var db = load(), m = me(db), s_ = stOf(db, sid), cash = method === 'cash'; if (!billStaff(m)) return fail(__('Только администратор или менеджер.')); if (!s_) return fail(__('Ученик не найден.'));
       if (!cash && !db.pay) return fail(__('Онлайн-оплата картой ещё не подключена.'));
-      secs = (secs || []).filter(function (x) { return 'ABCDE'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
+      secs = (secs || []).filter(function (x) { return 'ABCDEF'.indexOf(x) >= 0; }); if (!secs.length) return fail(__('Выберите раздел.'));
       var t = periodOf(db, sid); if (!t) return fail(__('Сначала отметьте оплату обучения: с неё начинается период доступа.'));
       var end = new Date(t.ends_at).getTime(), need = secs.filter(function (sec) { return !db.subs.some(function (x) { return x.user_id === sid && x.sec === sec && !x.canceled_at && new Date(x.ends_at).getTime() >= end; }); });
       if (!need.length) return fail(__('Эти разделы уже открыты до конца периода.'));
@@ -499,7 +499,7 @@
     };
     A.trialSet = function (gid, until, secs) {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Пробный доступ задаёт только администратор.'));
-      db.trials = db.trials.filter(function (t) { return t.group_id !== gid; }); if (until) db.trials.push({ group_id: gid, until: until, secs: secs || ['A', 'B', 'C', 'E'] }); save(); return ok();
+      db.trials = db.trials.filter(function (t) { return t.group_id !== gid; }); if (until) db.trials.push({ group_id: gid, until: until, secs: secs || ['A', 'B', 'C'] }); save(); return ok();
     };
     A.setSectionPrice = function (v) { var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail(__('Цену меняет только администратор.')); v = parseInt(v, 10); if (!(v >= 0)) return fail(__('Неверная цена.')); db.price = v; save(); return ok(); };
     A.setManager = function (email, on) {
@@ -1008,7 +1008,7 @@
       save(); return ok();
     };
     /* доступ к материалам (темы 6+ раздела A, разделы B, C, E) */
-    function accSecs(secs) { return (secs || []).filter(function (x, i, a) { return 'ABCDE'.indexOf(x) >= 0 && a.indexOf(x) === i; }).sort(); }
+    function accSecs(secs) { return (secs || []).filter(function (x, i, a) { return 'ABCDEF'.indexOf(x) >= 0 && a.indexOf(x) === i; }).sort(); }
     A.accessList = function () {
       var db = load(), m = me(db); if (!m || m.role !== 'admin') return fail('CHEM_ADMIN');
       return ok(db.profiles.filter(function (p) { return (p.chem_access || []).length; }).sort(function (a, b) { return a.email < b.email ? -1 : 1; })
@@ -1348,7 +1348,7 @@
     A.tuitionUpdate = function (id, start, amount, method, note) { return BILL('tuition_update', { p_id: id, p_start: start || null, p_amount: parseInt(amount, 10), p_method: method || 'cash', p_note: note || null }); };
     A.tuitionDelete = function (id) { return BILL('tuition_delete', { p_id: id }); };
     A.tuitionRestore = function (id) { return BILL('tuition_restore', { p_id: id }); };
-    A.trialSet = function (gid, until, secs) { return BILL('trial_set', { p_group: gid, p_until: until || null, p_secs: (secs || ['A', 'B', 'C', 'E']).join('') }); };
+    A.trialSet = function (gid, until, secs) { return BILL('trial_set', { p_group: gid, p_until: until || null, p_secs: (secs || ['A', 'B', 'C']).join('') }); };
     A.setSectionPrice = function (v) { return BILL('set_section_price', { p_price: parseInt(v, 10) }); };
     A.setManager = function (email, on) { return BILL('set_manager', { p_email: String(email || '').trim(), p_on: on !== false }); };
     A.tgLinkStart = function () { return BILL('tg_link_start', {}); };

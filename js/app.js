@@ -21,11 +21,16 @@
   var ADMIN_ONLY = [];
   /* раздел E (педагогическая химия) по умолчанию открыт всем, кого приняли; администратор может закрыть его блокировкой */
   var FREE_E = true;
-  function hasSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ADMIN_ONLY.indexOf(s) >= 0) return false; if (ME.role === 'student' && !isApproved()) return false; if (secLocked(s)) return false; if (s === 'E' && FREE_E) return true; return (ME.chem_access || []).indexOf(s) >= 0 || accHas(s); }
+  /* новые примеры к формулам: пока учитель их не проверил, видят только администратор и учителя. Проверили — поставить true */
+  var FEX_OK = false;
+  function hasSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ADMIN_ONLY.indexOf(s) >= 0) return false; if (ME.role === 'student' && !isApproved()) return false; if (secLocked(s)) return false; if (s === 'E' && FREE_E && starter()) return true; return (ME.chem_access || []).indexOf(s) >= 0 || accHas(s); }
   /* раздел открыт по доступу (куплен, пробный или выдан), без бесплатного раздела E */
   function paidSec(s) { if (!ME) return false; if (ME.role === 'admin') return true; if (ME.role === 'student' && !isApproved()) return false; if (secLocked(s)) return false; return (ME.chem_access || []).indexOf(s) >= 0 || accHas(s); }
   /* формулы и справочные таблицы открыты, если открыт хотя бы один раздел; закрыты все разделы — закрыты и формулы */
-  function formOpen() { return !!ME && (isStaff() || ['A', 'B', 'C', 'D', 'E'].some(paidSec)); }
+  /* администратор может открыть формулы отдельно (раздел F в «Доступе к материалам») или закрыть их блокировкой F */
+  function formOpen() { if (!ME) return false; if (isStaff()) return true; if (!starter() || secLocked('F')) return false; return ['A', 'B', 'C', 'D'].some(paidSec) || (ME.chem_access || []).indexOf('F') >= 0 || accHas('F'); }
+  /* стартовый доступ (бесплатные темы, педагогическая химия) — только ученику, которого приняли в группу */
+  function starter() { return !ME || ME.role !== 'student' || (isApproved() && !!ME.group_id); }
   /* раздел временно закрыт администратором для группы ученика (результаты при этом сохраняются) */
   function LOCKNOTE() { var on = ['A', 'B', 'C', 'D', 'E'].some(secLocked); return on ? '<div class="notice info" style="margin:8px 0 0">🛠 ' + __('Раздел временно закрыт на обновление. Ваши результаты сохранены — всё вернётся, когда раздел откроют.') + '</div>' : ''; }
   function secLocked(s) { return !!ME && ME.role === 'student' && !!ME.acc && (ME.acc.locks || []).some(function (l) { return (l.secs || []).indexOf(s) >= 0 && (!l.until || dayStr() <= String(l.until).slice(0, 10)); }); }
@@ -42,7 +47,7 @@
   }
   /* без доступа открыты первые темы: общая химия — 1–5, неорганика — 1–4, органика — 1–3 (если раздел не закрыт администратором) */
   var FREE_C = 4, FREE_B = 3;
-  function topicOpen(tid) { if (isCT(tid)) { var sc = secOf(tid); return hasSec(sc) || (tid - secBase(tid) <= (sc === 'C' ? FREE_C : FREE_B) && !secLocked(sc)); } return isHT(tid) || (tid <= FREE_TOPICS && !secLocked('A')) || hasSec('A'); }
+  function topicOpen(tid) { if (isCT(tid)) { var sc = secOf(tid); return hasSec(sc) || (starter() && tid - secBase(tid) <= (sc === 'C' ? FREE_C : FREE_B) && !secLocked(sc)); } return isHT(tid) || (starter() && tid <= FREE_TOPICS && !secLocked('A')) || hasSec('A'); }
   function lockChip() { return '<span class="chip lockc">🔒 ' + __('доступ закрыт') + '</span>'; }
   function inHist() { return location.hash.indexOf('#/h') === 0; }
   function isHT(tid) { return tid >= 600; }               /* id теста по истории = класс*100 + номер темы */
@@ -751,7 +756,7 @@
     var h = '<div class="fcard" data-fk="' + k + '" data-tp=",' + f.topics.join(',') + ',"><div class="fc-name">' + f.n + '</div><div class="fc-math">' + fMath(f.f) + '</div>';
     if (f.v && f.v.length) h += '<dl class="fc-vars">' + f.v.map(function (v) { return '<div><dt>' + v[0] + '</dt><dd>' + v[1] + (v[2] && v[2] !== '—' ? ' <span class="fv-u">' + v[2] + '</span>' : '') + '</dd></div>'; }).join('') + '</dl>';
     if (f.alt && f.alt.length) h += '<div class="fc-alt"><span class="fc-k">' + __('Отсюда') + '</span>' + f.alt.map(function (a) { return '<span class="fc-chip">' + fMath(a) + '</span>'; }).join('') + '</div>';
-    var fx = window.FEX && FEX[k];
+    var fx = window.FEX && (FEX_OK || isStaff()) && FEX[k];
     if (fx) h += fExample(I18N.pick(fx));
     else if (f.ex && typeof f.ex === 'object') h += fExample(f.ex);
     else if (f.ex) h += '<div class="fc-ex"><span class="fc-k">' + __('Пример') + '</span><span>' + fMath(f.ex) + '</span></div>';
@@ -2094,8 +2099,8 @@
 
   /* доступ к материалам по почте: темы 6+ раздела A, разделы B, C, E */
   /* короткие названия разделов для переключателей в одну строку; полное название — во всплывающей подсказке */
-  function secShort(k) { return { A: __('Общая'), B: __('Органика'), C: __('Неорганика'), D: __('Сертификат'), E: __('Педагогика') }[k] || k; }
-  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Подготовка к сертификату')], ['E', __('Педагогическая химия')]]; }
+  function secShort(k) { return { A: __('Общая'), B: __('Органика'), C: __('Неорганика'), D: __('Сертификат'), E: __('Педагогика'), F: __('Формулы') }[k] || k; }
+  function accSecs() { return [['A', __('Общая химия: темы 6 и дальше')], ['B', __('Органическая химия')], ['C', __('Неорганическая химия')], ['D', __('Подготовка к сертификату')], ['E', __('Педагогическая химия')], ['F', __('Формулы и таблицы')]]; }
   var lkOpen = { on: false };
   document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('lk-open')) lkOpen.on = e.target.open; }, true);
   /* закрытые разделы ученика: замок на него самого, на его группу или на все группы */
@@ -2131,7 +2136,7 @@
       '<div id="lkGroupF"><div class="pill-h">' + __('Группы') + '</div><div class="secpills"><label><input type="checkbox" name="lkall" checked><b>' + __('Все группы') + '</b></label>' + D.groups.map(function (g) { return '<label><input type="checkbox" name="lkg" value="' + g.id + '">' + esc(g.name) + '</label>'; }).join('') + '</div></div>' +
       '<div id="lkStuF" style="display:none"><div class="row lk-add"><label class="field grow" style="margin:0"><span>' + __('Ученик: имя или почта') + '</span><input id="lkq" list="lkdl" autocomplete="off" placeholder="' + esc(__('начните вводить…')) + '"></label><button type="button" class="btn ghost" data-act="lkAdd">' + __('Добавить') + '</button></div>' +
       '<datalist id="lkdl">' + stu.map(function (p) { return '<option value="' + esc(nm(p) + ' · ' + p.email) + '">'; }).join('') + '</datalist><div class="chips" id="lkus" style="margin:8px 0 4px"></div></div>' +
-      '<div class="pill-h">' + __('Разделы') + '</div><div class="secpills">' + ['A', 'B', 'C', 'D', 'E'].map(function (k) { return '<label title="' + esc(nmOf[k] || k) + '"><input type="checkbox" name="lks" value="' + k + '"><b>' + k + '</b>' + esc(secShort(k)) + '</label>'; }).join('') + '</div>' +
+      '<div class="pill-h">' + __('Разделы') + '</div><div class="secpills">' + ['A', 'B', 'C', 'D', 'E', 'F'].map(function (k) { return '<label title="' + esc(nmOf[k] || k) + '"><input type="checkbox" name="lks" value="' + k + '"><b>' + k + '</b>' + esc(secShort(k)) + '</label>'; }).join('') + '</div>' +
       '<div class="row billform"><label class="field"><span>' + __('По (необязательно)') + '</span><input id="lkd" type="date"></label><label class="field grow"><span>' + __('Причина') + '</span><input id="lkn" maxlength="200" placeholder="' + esc(__('например: обновление материалов')) + '"></label><button class="btn" data-act="lockSet">' + __('Закрыть') + '</button></div></div>';
   }
   /* открыт по оплате: появляется сам после оплаты разделов и исчезает, когда период кончается */
@@ -2296,7 +2301,7 @@
   }
   /* ---------- оплаты: доступ ученика, страница «Оплаты», карточка ученика, подробная активность ---------- */
   function SECN(k) { return { A: __('Общая химия'), B: __('Органическая химия'), C: __('Неорганическая химия'), D: __('Раздел D'), E: __('Педагогическая химия') }[k] || k; }
-  var BILL_SECS = ['A', 'B', 'C', 'E'], waitTimer2 = null, bf = { q: '', g: '', st: '' };
+  var BILL_SECS = ['A', 'B', 'C'], waitTimer2 = null, bf = { q: '', g: '', st: '' };
   function sumF(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + __('сум'); }
   function dmy(x) { var d = new Date(x); return isNaN(d) ? '—' : ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); }
   function hm(x) { var d = new Date(x); return isNaN(d) ? '' : ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
